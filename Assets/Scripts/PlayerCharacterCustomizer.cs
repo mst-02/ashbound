@@ -324,6 +324,14 @@ public class PlayerCharacterCustomizer : MonoBehaviour
             return;
         }
 
+        // Ground-Unrolled Backpack Crafting Kneel Pose (Green Hell / Sons of the Forest style)
+        bool isCraftingBackpack = DiegeticBackpackController.IsOpen && (cachedMovement != null || NetworkGameBridge.IsLocalOwner(gameObject));
+        if (isCraftingBackpack)
+        {
+            ApplyBackpackCraftingPose(Time.time);
+            return;
+        }
+
         // Mounted Riding Saddle Pose (legs straddling outside horse flanks, hands holding reins, NO ground walking!)
         bool isMounted = PlayerMovement.ActiveMount != null && (cachedMovement != null || NetworkGameBridge.IsLocalOwner(gameObject));
         if (isMounted)
@@ -550,6 +558,29 @@ public class PlayerCharacterCustomizer : MonoBehaviour
             armRPivot.localRotation = Quaternion.Euler(-62f, -14f, -8f);
             forearmRPivot.localRotation = Quaternion.Euler(-74f, 0f, 0f);
         }
+    }
+
+    public void ApplyBackpackCraftingPose(float t)
+    {
+        if (pelvisPivot == null || torsoPivot == null) return;
+        float sortWave = Mathf.Sin(t * 2.6f);
+        float rightWork = Mathf.Sin(t * 3.8f) * 6.5f;
+
+        // Grounded kneeling pose leaning down over open backpack tarp & CraftWorkMat
+        pelvisPivot.localPosition = new Vector3(0f, 0.48f, -0.02f);
+        pelvisPivot.localRotation = Quaternion.Euler(0f, -4f, 0f);
+        torsoPivot.localRotation = Quaternion.Euler(32f, 5f, 0f);
+        headPivot.localRotation = Quaternion.Euler(22f + Mathf.Sin(t * 1.4f) * 2.5f, sortWave * 6f, 0f);
+
+        thighLPivot.localRotation = Quaternion.Euler(-64f, 0f, 6f);
+        calfLPivot.localRotation = Quaternion.Euler(88f, 0f, 0f);
+        thighRPivot.localRotation = Quaternion.Euler(20f, 0f, -6f);
+        calfRPivot.localRotation = Quaternion.Euler(98f, 0f, 0f);
+
+        armLPivot.localRotation = Quaternion.Euler(-52f + sortWave * 3.5f, 14f, 12f);
+        forearmLPivot.localRotation = Quaternion.Euler(-48f - sortWave * 4.5f, 0f, 0f);
+        armRPivot.localRotation = Quaternion.Euler(-58f + rightWork, -18f - sortWave * 5f, -10f);
+        forearmRPivot.localRotation = Quaternion.Euler(-54f - rightWork * 0.8f, 0f, 0f);
     }
 
     private void EnsureFullBodyRig()
@@ -840,7 +871,7 @@ public class PlayerCharacterCustomizer : MonoBehaviour
             AttachAccessoryPrefab("Drop_fur_cloak_Prefab", armorTorsoSocket, new Vector3(0f, -0.15f, -0.04f), Vector3.one * 0.96f);
 
         // 1. Always wear sculpted expedition backpack on Survivor's back (hidden briefly only when opened flat on ground)
-        bool hideBackPackWhileOpen = isLocalFirstPerson && DiegeticBackpackController.IsOpen;
+        bool hideBackPackWhileOpen = (isLocalFirstPerson || NetworkGameBridge.IsLocalOwner(gameObject)) && DiegeticBackpackController.IsOpen;
         if (!hideBackPackWhileOpen)
         {
             AttachAccessoryPrefab("Hero_Backpack_3D", backSocket, Vector3.zero, Vector3.one * 0.96f);

@@ -229,8 +229,8 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         }
         BuildShoreRamp(endPoint, forwardDir);
 
-        SpawnRepairNoteAt(startPoint - forwardDir * 4.2f + rightDir * 2.6f, label);
-        SpawnRepairNoteAt(endPoint + forwardDir * 4.2f - rightDir * 2.6f, label);
+        SpawnRepairNoteAt(startPoint - forwardDir * 3.8f + rightDir * 2.8f, forwardDir, label);
+        SpawnRepairNoteAt(endPoint + forwardDir * 3.8f - rightDir * 2.8f, -forwardDir, label);
 
         SetupInteractionTrigger();
         UpdateFrontierMarker();
@@ -246,7 +246,7 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         if (previewMaterial == null)
         {
             previewMaterial = new Material(shader);
-            previewMaterial.color = new Color(0.25f, 0.80f, 0.95f, 0.12f);
+            previewMaterial.color = new Color(0.25f, 0.85f, 1.0f, 0.36f);
             previewMaterial.SetFloat("_Surface", 1f);
             previewMaterial.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
             previewMaterial.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
@@ -276,8 +276,8 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         interactionTrigger = frontierInteractObj.GetComponent<BoxCollider>();
         if (interactionTrigger == null) interactionTrigger = frontierInteractObj.AddComponent<BoxCollider>();
         interactionTrigger.isTrigger = true;
-        interactionTrigger.center = Vector3.zero;
-        interactionTrigger.size = new Vector3(bridgeWidth + 2.4f, 4.2f, segmentStep * 2.6f);
+        interactionTrigger.center = new Vector3(0f, 1.0f, 0f);
+        interactionTrigger.size = new Vector3(bridgeWidth + 3.2f, 5.2f, segmentStep * 3.4f);
     }
 
     private int GetNextSegmentIndexStart()
@@ -336,7 +336,7 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         }
         if (interactionTrigger != null)
         {
-            interactionTrigger.center = Vector3.zero;
+            interactionTrigger.center = new Vector3(0f, 1.0f, 0f);
             interactionTrigger.enabled = true;
         }
 
@@ -645,43 +645,23 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         else DestroyImmediate(obj);
     }
 
-    private void SpawnRepairNoteAt(Vector3 pos, string targetLabel)
+    private void SpawnRepairNoteAt(Vector3 pos, Vector3 facingBridgeDir, string targetLabel)
     {
         Vector3 groundPos = pos;
-        groundPos.y = GetGroundY(pos, pos.y) + 0.10f;
+        groundPos.y = GetGroundY(pos, pos.y);
 
-        GameObject notePrefab = AshboundAssetRegistry.GetPrefab("BridgeRepairNote_Prefab");
-        GameObject note;
-        if (notePrefab != null)
-        {
-            note = Instantiate(notePrefab, transform);
-            note.name = $"BridgeRepairNote_{targetLabel}";
-            note.transform.position = groundPos;
-            note.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            BoxCollider box = note.AddComponent<BoxCollider>();
-            box.center = new Vector3(0f, 0.6f, 0f);
-            box.size = new Vector3(1.2f, 1.4f, 1.2f);
-            box.isTrigger = true;
-        }
-        else
-        {
-            note = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            note.name = $"BridgeRepairNote_{targetLabel}";
-            note.transform.SetParent(transform, false);
-            note.transform.position = groundPos;
-            note.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            note.transform.localScale = new Vector3(0.55f, 0.08f, 0.40f);
+        GameObject note = new GameObject($"BridgeRepairNote_{targetLabel}");
+        note.transform.SetParent(transform, false);
+        note.transform.position = groundPos;
+        Vector3 flatLook = new Vector3(facingBridgeDir.x, 0f, facingBridgeDir.z);
+        note.transform.rotation = flatLook.sqrMagnitude > 0.01f
+            ? Quaternion.LookRotation(flatLook.normalized, Vector3.up)
+            : Quaternion.identity;
 
-            Renderer r = note.GetComponent<Renderer>();
-            if (r != null && ropeMaterial != null) r.sharedMaterial = ropeMaterial;
-
-            BoxCollider box = note.GetComponent<BoxCollider>();
-            if (box != null)
-            {
-                box.size = new Vector3(2.2f, 4.0f, 2.2f);
-                box.isTrigger = true;
-            }
-        }
+        BoxCollider box = note.AddComponent<BoxCollider>();
+        box.center = new Vector3(0f, 1.15f, -0.32f);
+        box.size = new Vector3(1.5f, 1.8f, 0.7f);
+        box.isTrigger = true;
 
         BridgeRepairNote rn = note.AddComponent<BridgeRepairNote>();
         rn.destinationName = targetLabel;

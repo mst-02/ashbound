@@ -2,16 +2,25 @@ using UnityEngine;
 
 /// <summary>
 /// Interactive shipwreck supply chest washed ashore beside the broken boat hull.
-/// Opens its hinged wooden lid on [E], grants Sailor's Lighter #1, and opens the Survival Note.
+/// Press [E] on the closed chest to swing open the lid; once open, separately aim & press [E]
+/// on Lighter #1 inside to collect it, or on the written 3D Parchment Note to zoom-read it.
 /// </summary>
 public class WreckChestInteractable : MonoBehaviour, IInteractable
 {
     public bool isOpened = false;
-    [TextArea(3, 6)]
-    public string noteMessage = "Day 1 — Washed ashore beside the wrecked bow.\n\nTake this Lighter, chop 2 logs, and build a Campfire (Right-Click Lighter to ignite) — when night falls, cursed beasts hunt in the dark.\n\nScouts reported an Iron Cavern between the Twin Peaks to the south (bring a Pickaxe), and a buried Smuggler Hollow to the west under a mudslide (bring a Shovel).";
+    [TextArea(4, 10)]
+    public string noteMessage =
+        "SURVIVOR LOG — DAY 1\n\n" +
+        "1. Find 3 Lighters to ignite\n   Sacred Fires & escape!\n" +
+        "2. Iron Cavern (South Peaks):\n   Shatter stone with Pickaxe.\n" +
+        "3. Buried Hollow (West):\n   Dig mudslide with Shovel.\n" +
+        "4. Rebuild 3 Island Bridges\n   using Half-Logs & Rope!";
 
     private Transform lidPivot;
     private Transform insideNoteTransform;
+    private BoxCollider chestBoxCol;
+    private BoxCollider lighterPickCol;
+    private BoxCollider noteReadCol;
     private float targetLidAngle = 0f;
     private float currentLidAngle = 0f;
     private float reopenGraceTimer = 0f;
@@ -28,10 +37,9 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
         if (isOpened && !DiegeticStoryBoardReader.IsOpen && reopenGraceTimer <= 0f)
         {
             Transform p = PlayerStats.LocalPlayer != null ? PlayerStats.LocalPlayer.transform : null;
-            if (p != null && Vector3.Distance(p.position, transform.position) > 4.2f)
+            if (p != null && Vector3.Distance(p.position, transform.position) > 4.5f)
             {
-                isOpened = false;
-                targetLidAngle = 0f;
+                SetOpenState(false);
             }
         }
 
@@ -43,24 +51,46 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
         }
     }
 
+    private void SetOpenState(bool open)
+    {
+        isOpened = open;
+        targetLidAngle = open ? -82f : 0f;
+        SyncColliderAccess();
+    }
+
+    private void SyncColliderAccess()
+    {
+        if (chestBoxCol == null) chestBoxCol = GetComponent<BoxCollider>();
+        if (chestBoxCol != null)
+        {
+            // When closed, whole chest triggers Open; when open, shrink base collider below tray so inner Lighter & Note receive direct crosshair raycasts!
+            chestBoxCol.center = isOpened ? new Vector3(0f, 0.14f, 0f) : new Vector3(0f, 0.34f, 0f);
+            chestBoxCol.size = isOpened ? new Vector3(0.92f, 0.28f, 0.68f) : new Vector3(0.92f, 0.68f, 0.68f);
+        }
+        if (lighterPickCol != null) lighterPickCol.enabled = isOpened && lighterPickCol.gameObject.activeSelf;
+        if (noteReadCol != null) noteReadCol.enabled = isOpened;
+    }
+
     public void EnsureVisualAndCollider()
     {
-        BoxCollider col = GetComponent<BoxCollider>();
-        if (col == null) col = gameObject.AddComponent<BoxCollider>();
-        col.isTrigger = false;
-        col.center = new Vector3(0f, 0.34f, 0f);
-        col.size = new Vector3(0.92f, 0.68f, 0.68f);
+        chestBoxCol = GetComponent<BoxCollider>();
+        if (chestBoxCol == null) chestBoxCol = gameObject.AddComponent<BoxCollider>();
+        chestBoxCol.isTrigger = false;
 
         if (transform.Find("Chest_Visual") != null)
         {
             lidPivot = transform.Find("Chest_Visual/LidPivot");
             insideNoteTransform = transform.Find("Chest_Visual/InsideNotePaper");
+            Transform il = transform.Find("Chest_Visual/InsideLighterProp");
+            if (il != null) lighterPickCol = il.GetComponent<BoxCollider>();
+            if (insideNoteTransform != null) noteReadCol = insideNoteTransform.GetComponent<BoxCollider>();
+
             var sailorSync = FindAnyObjectByType<SailorIntroNote>();
-            if (sailorSync != null && sailorSync.lighterClaimed)
+            if (sailorSync != null && sailorSync.lighterClaimed && il != null)
             {
-                Transform il = transform.Find("Chest_Visual/InsideLighterProp");
-                if (il != null) il.gameObject.SetActive(false);
+                il.gameObject.SetActive(false);
             }
+            SyncColliderAccess();
             return;
         }
 
@@ -78,14 +108,12 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
         goldMat.SetFloat("_Smoothness", 0.5f);
         Material insideMat = new Material(urp) { color = new Color(0.14f, 0.09f, 0.05f) };
 
-        // Chest base & iron straps
         AddBox(vis.transform, "ChestBase", new Vector3(0f, 0.21f, 0f), new Vector3(0.84f, 0.42f, 0.56f), woodMat);
         AddBox(vis.transform, "ChestInterior", new Vector3(0f, 0.38f, 0f), new Vector3(0.76f, 0.10f, 0.48f), insideMat);
         AddBox(vis.transform, "IronBandL", new Vector3(-0.30f, 0.21f, 0f), new Vector3(0.06f, 0.44f, 0.58f), ironMat);
         AddBox(vis.transform, "IronBandR", new Vector3(0.30f, 0.21f, 0f), new Vector3(0.06f, 0.44f, 0.58f), ironMat);
         AddBox(vis.transform, "BrassLock", new Vector3(0f, 0.36f, 0.295f), new Vector3(0.12f, 0.14f, 0.04f), goldMat);
 
-        // Hinged back lid pivot
         GameObject pivot = new GameObject("LidPivot");
         pivot.transform.SetParent(vis.transform, false);
         pivot.transform.localPosition = new Vector3(0f, 0.42f, -0.27f);
@@ -95,16 +123,57 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
         AddBox(lidPivot, "LidBandL", new Vector3(-0.30f, 0.095f, 0.27f), new Vector3(0.065f, 0.20f, 0.60f), ironMat);
         AddBox(lidPivot, "LidBandR", new Vector3(0.30f, 0.095f, 0.27f), new Vector3(0.065f, 0.20f, 0.60f), ironMat);
 
-        // Visual note & lighter resting visibly inside chest tray when opened
-        Material paperMat = new Material(urp) { color = new Color(0.90f, 0.84f, 0.68f) };
+        // 1. Readable 3D Parchment Note resting tilted toward front (+Z) inside left tray
+        Material paperMat = new Material(urp) { color = new Color(0.92f, 0.86f, 0.70f) };
         paperMat.SetFloat("_Smoothness", 0.03f);
-        AddBox(vis.transform, "InsideNotePaper", new Vector3(-0.08f, 0.44f, 0.03f), new Vector3(0.30f, 0.015f, 0.34f), paperMat);
-        insideNoteTransform = vis.transform.Find("InsideNotePaper");
-        if (insideNoteTransform != null) insideNoteTransform.localRotation = Quaternion.Euler(-16f, -8f, 0f);
-        AddBox(vis.transform, "InsideLighterProp", new Vector3(0.20f, 0.45f, 0.04f), new Vector3(0.11f, 0.06f, 0.08f), goldMat);
+        GameObject noteObj = AddBox(vis.transform, "InsideNotePaper", new Vector3(-0.14f, 0.46f, 0.03f), new Vector3(0.42f, 0.34f, 0.015f), paperMat);
+        noteObj.transform.localRotation = Quaternion.Euler(44f, 180f, 0f);
+        insideNoteTransform = noteObj.transform;
+
+        GameObject txtGo = new GameObject("ChestNote_3DText");
+        txtGo.transform.SetParent(noteObj.transform, false);
+        txtGo.transform.localPosition = new Vector3(0f, 0.06f, -0.64f);
+        txtGo.transform.localRotation = Quaternion.identity;
+        txtGo.transform.localScale = new Vector3(0.016f / 0.42f, 0.016f / 0.34f, 1f);
+        TextMesh tm = txtGo.AddComponent<TextMesh>();
+        tm.text = noteMessage;
+        tm.fontSize = 28;
+        tm.characterSize = 0.22f;
+        tm.anchor = TextAnchor.MiddleCenter;
+        tm.alignment = TextAlignment.Left;
+        tm.fontStyle = FontStyle.Bold;
+        tm.color = new Color(0.11f, 0.06f, 0.03f);
+        DiegeticStoryBoardReader.ApplyFrontOnlyTextMaterial(tm, tm.color);
+
+        noteReadCol = noteObj.AddComponent<BoxCollider>();
+        noteReadCol.isTrigger = true;
+        noteReadCol.center = new Vector3(0f, 0f, -0.5f);
+        noteReadCol.size = new Vector3(1.1f, 1.1f, 4.0f);
+        var noteInt = noteObj.AddComponent<ChestNoteInteractable>();
+        noteInt.parentChest = this;
+
+        // 2. Separately targetable Lighter #1 resting inside right tray
+        GameObject lighterObj = AddBox(vis.transform, "InsideLighterProp", new Vector3(0.21f, 0.46f, 0.04f), new Vector3(0.11f, 0.08f, 0.08f), goldMat);
+        GameObject flintWheel = AddBox(lighterObj.transform, "LighterCap", new Vector3(0f, 0.65f, 0f), new Vector3(0.8f, 0.45f, 0.8f), ironMat);
+        flintWheel.transform.localScale = new Vector3(0.82f, 0.45f, 0.82f);
+
+        lighterPickCol = lighterObj.AddComponent<BoxCollider>();
+        lighterPickCol.isTrigger = true;
+        lighterPickCol.center = Vector3.zero;
+        lighterPickCol.size = new Vector3(1.8f, 2.5f, 1.8f);
+        var lighterInt = lighterObj.AddComponent<ChestLighterPickup>();
+        lighterInt.parentChest = this;
+
+        var existingSailor = FindAnyObjectByType<SailorIntroNote>();
+        if (existingSailor != null && existingSailor.lighterClaimed)
+        {
+            lighterObj.SetActive(false);
+        }
+
+        SyncColliderAccess();
     }
 
-    private static void AddBox(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat)
+    private static GameObject AddBox(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat)
     {
         GameObject b = GameObject.CreatePrimitive(PrimitiveType.Cube);
         b.name = name;
@@ -118,69 +187,73 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
             else DestroyImmediate(c);
         }
         b.GetComponent<Renderer>().sharedMaterial = mat;
+        return b;
     }
 
     public string GetInteractionPrompt()
     {
         string key = AshboundInput.GetKeyLabel(GameAction.Interact);
-        SailorIntroNote sailor = FindAnyObjectByType<SailorIntroNote>();
-        bool claimed = sailor != null && sailor.lighterClaimed;
-        if (!isOpened)
-            return claimed ? $"[{key}] Open Chest & Read Note" : $"[{key}] Open Chest (Take Lighter & Read Note)";
-        return $"[{key}] Read Note Inside Chest";
+        if (!isOpened) return $"📦 [{key}] Open Supply Chest";
+        return $"📦 [{key}] Close Chest";
     }
 
     public void OnInteract(GameObject interactor)
     {
-        SailorIntroNote sailor = FindAnyObjectByType<SailorIntroNote>();
-        bool claimed = sailor != null && sailor.lighterClaimed;
-
-        isOpened = true;
-        targetLidAngle = -78f;
-        reopenGraceTimer = 0.65f;
-        AshboundAudioManager.PlayBackpackSound(true);
-
-        Transform insideLighter = transform.Find("Chest_Visual/InsideLighterProp");
-        if (insideNoteTransform == null) insideNoteTransform = transform.Find("Chest_Visual/InsideNotePaper");
-        Transform zoomFocus = insideNoteTransform != null ? insideNoteTransform : transform;
-
-        if (!claimed)
+        if (!isOpened)
         {
-            ItemData lighterItem = AshboundAssetRegistry.GetItem("lighter");
-            Inventory inv = interactor != null ? (interactor.GetComponent<Inventory>() ?? Inventory.Instance) : Inventory.Instance;
+            SetOpenState(true);
+            reopenGraceTimer = 0.65f;
+            AshboundAudioManager.PlayBackpackSound(true);
+            UIManager.Instance?.ShowTemporaryPrompt("📦 Chest opened — aim at Lighter [E] or Note [E] inside!", 2.2f);
+        }
+        else
+        {
+            SetOpenState(false);
+            AshboundAudioManager.PlayBackpackSound(false);
+        }
+    }
 
-            if (lighterItem != null && inv != null)
+    public void TryTakeLighter(GameObject interactor)
+    {
+        SailorIntroNote sailor = FindAnyObjectByType<SailorIntroNote>();
+        if (sailor != null && sailor.lighterClaimed) return;
+
+        ItemData lighterItem = AshboundAssetRegistry.GetItem("lighter");
+        Inventory inv = interactor != null ? interactor.GetComponent<Inventory>() : null;
+        if (inv == null) inv = Inventory.Instance;
+        if (lighterItem == null || inv == null) return;
+
+        int added = inv.AddItemReturningAdded(lighterItem, 1);
+        if (added > 0)
+        {
+            if (sailor != null) sailor.lighterClaimed = true;
+            Transform insideLighter = transform.Find("Chest_Visual/InsideLighterProp");
+            if (insideLighter != null) insideLighter.gameObject.SetActive(false);
+
+            if (UIManager.Instance != null)
             {
-                int added = inv.AddItemReturningAdded(lighterItem, 1);
-                if (added > 0)
+                if (AshboundGameModeManager.AreHintsEnabled)
                 {
-                    if (sailor != null) sailor.lighterClaimed = true;
-                    if (insideLighter != null) insideLighter.gameObject.SetActive(false);
-
-                    if (UIManager.Instance != null)
-                    {
-                        if (AshboundGameModeManager.AreHintsEnabled)
-                        {
-                            UIManager.Instance.SetQuest("Ignite the Campfire", "Craft & place a Campfire, then Right-Click with the Lighter to ignite it!");
-                            UIManager.Instance.ShowTemporaryPrompt("Found Lighter #1! Reading Note inside chest...", 2.5f);
-                        }
-                        else
-                        {
-                            UIManager.Instance.ShowTemporaryPrompt("Found Lighter #1.", 2.2f);
-                        }
-                    }
-                    DiegeticStoryBoardReader.OpenInWorldZoom(zoomFocus, "SAILOR'S SURVIVAL LOG", noteMessage, 0.72f, new Vector3(0f, 0.86f, 0.52f).normalized);
-                    return;
+                    UIManager.Instance.SetQuest("Ignite the Campfire", "Craft & place a Campfire, then Right-Click with the Lighter to ignite it!");
                 }
-                else
-                {
-                    UIManager.Instance?.ShowTemporaryPrompt("Inventory Full! Clear 1 slot to take Lighter #1.", 2f);
-                    return;
-                }
+                UIManager.Instance.ShowTemporaryPrompt("🔥 Took Lighter #1!", 2.2f);
             }
         }
+        else
+        {
+            UIManager.Instance?.ShowTemporaryPrompt("Inventory Full! Clear 1 slot to take Lighter #1.", 2f);
+        }
+    }
 
-        if (insideLighter != null) insideLighter.gameObject.SetActive(false);
-        DiegeticStoryBoardReader.OpenInWorldZoom(zoomFocus, "SAILOR'S SURVIVAL LOG", noteMessage, 0.72f, new Vector3(0f, 0.86f, 0.52f).normalized);
+    public void ZoomReadNote()
+    {
+        if (insideNoteTransform == null) insideNoteTransform = transform.Find("Chest_Visual/InsideNotePaper");
+        Transform zoomFocus = insideNoteTransform != null ? insideNoteTransform : transform;
+        DiegeticStoryBoardReader.OpenInWorldZoom(
+            zoomFocus,
+            "SURVIVOR LOG",
+            noteMessage,
+            0.46f,
+            new Vector3(0f, 0.02f, -1f).normalized);
     }
 }

@@ -32,4 +32,4 @@ MonoBehaviour:
   meatSpecies: 0
   meatState: 0
   isReviveStone: 0
-  worldDropPrefab: {fileID: 2426817058226614477, guid: 07fc2643a9c89ea4ba42febff97e05c8, type: 3}
+  worldDropPrefab: {fileID: 5394702704951376127, guid: 41f9408cf57d4de4bab7644c9fb9a6d8, type: 3}

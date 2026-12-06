@@ -69,7 +69,7 @@ public class IslandLoreBoard : MonoBehaviour, IInteractable
         frame.name = "SignFrame";
         frame.transform.SetParent(vis.transform, false);
         frame.transform.localPosition = isWallMounted ? Vector3.zero : new Vector3(0f, 1.32f, 0f);
-        frame.transform.localScale = new Vector3(1.28f, 0.64f, 0.07f);
+        frame.transform.localScale = new Vector3(1.42f, 0.78f, 0.07f);
         DestroySafeCol(frame.GetComponent<Collider>());
         frame.GetComponent<Renderer>().sharedMaterial = woodMat;
 
@@ -77,24 +77,54 @@ public class IslandLoreBoard : MonoBehaviour, IInteractable
         plaque.name = "SignPlaque";
         plaque.transform.SetParent(vis.transform, false);
         plaque.transform.localPosition = isWallMounted ? new Vector3(0f, 0f, -0.025f) : new Vector3(0f, 1.32f, -0.025f);
-        plaque.transform.localScale = new Vector3(1.14f, 0.50f, 0.045f);
+        plaque.transform.localScale = new Vector3(1.28f, 0.64f, 0.05f);
         DestroySafeCol(plaque.GetComponent<Collider>());
         plaque.GetComponent<Renderer>().sharedMaterial = boardMat;
         focusPlaque = plaque.transform;
+
+        string fullText = string.IsNullOrEmpty(boardBody)
+            ? (boardTitle ?? "NOTICE").ToUpperInvariant()
+            : $"{(boardTitle ?? "NOTICE").ToUpperInvariant()}\n\n{WrapSignText(boardBody, 34)}";
 
         GameObject txtGo = new GameObject("Sign_3DText");
         txtGo.transform.SetParent(plaque.transform, false);
         txtGo.transform.localPosition = new Vector3(0f, 0f, -0.58f);
         txtGo.transform.localRotation = Quaternion.identity;
-        txtGo.transform.localScale = new Vector3(0.085f / 1.14f, 0.085f / 0.50f, 1f);
+        txtGo.transform.localScale = new Vector3(0.042f / 1.28f, 0.042f / 0.64f, 1f);
         TextMesh tm = txtGo.AddComponent<TextMesh>();
-        tm.text = string.IsNullOrEmpty(boardTitle) ? "NOTICE" : boardTitle.ToUpperInvariant();
-        tm.fontSize = 34;
+        tm.text = fullText;
+        tm.fontSize = 30;
         tm.characterSize = 0.22f;
         tm.anchor = TextAnchor.MiddleCenter;
         tm.alignment = TextAlignment.Center;
         tm.fontStyle = FontStyle.Bold;
         tm.color = new Color(0.11f, 0.07f, 0.04f);
+        DiegeticStoryBoardReader.ApplyFrontOnlyTextMaterial(tm, tm.color);
+    }
+
+    private static string WrapSignText(string raw, int maxCols)
+    {
+        if (string.IsNullOrEmpty(raw)) return "";
+        var sb = new System.Text.StringBuilder();
+        foreach (string line in raw.Split('\n'))
+        {
+            string trimmed = line.Trim();
+            if (trimmed.Length == 0) { sb.AppendLine(); continue; }
+            int cur = 0;
+            foreach (string word in trimmed.Split(' '))
+            {
+                if (cur > 0 && cur + 1 + word.Length > maxCols)
+                {
+                    sb.AppendLine();
+                    cur = 0;
+                }
+                if (cur > 0) { sb.Append(' '); cur++; }
+                sb.Append(word);
+                cur += word.Length;
+            }
+            sb.AppendLine();
+        }
+        return sb.ToString().TrimEnd();
     }
 
     private static void DestroySafeCol(Collider c)
@@ -106,18 +136,22 @@ public class IslandLoreBoard : MonoBehaviour, IInteractable
 
     public string GetInteractionPrompt()
     {
+        Transform frontRef = focusPlaque != null ? focusPlaque : transform;
+        if (!DiegeticStoryBoardReader.IsInteractorInFront(frontRef, Vector3.back, null)) return "";
         return $"[E] Read Sign: {boardTitle}";
     }
 
     public void OnInteract(GameObject interactor)
     {
         EnsureBoardColliderAndVisual();
+        Transform frontRef = focusPlaque != null ? focusPlaque : transform;
+        if (!DiegeticStoryBoardReader.IsInteractorInFront(frontRef, Vector3.back, interactor)) return;
         DiegeticStoryBoardReader.OpenInWorldZoom(
-            focusPlaque != null ? focusPlaque : transform,
+            frontRef,
             boardTitle,
             boardBody,
-            zoomDist: isWallMounted ? 1.12f : 1.05f,
-            localLookDir: new Vector3(0f, 0.04f, -1f).normalized);
+            zoomDist: isWallMounted ? 1.15f : 1.05f,
+            localLookDir: new Vector3(0f, 0.02f, -1f).normalized);
         if (AshboundGameModeManager.AreHintsEnabled && !string.IsNullOrEmpty(questTitleIfStory) && UIManager.Instance != null)
         {
             UIManager.Instance.SetQuest(questTitleIfStory, questDescIfStory);
@@ -223,16 +257,42 @@ public class DiegeticStoryBoardReader : MonoBehaviour
         reader.closeGuardTimer = 0.25f;
 
         if (reader.boardRigRoot != null) reader.boardRigRoot.SetActive(false);
-        reader.EnsureZoomOverlay();
-        if (reader.zoomTitleLabel != null) reader.zoomTitleLabel.text = string.IsNullOrEmpty(title) ? "NOTE" : title.ToUpperInvariant();
-        if (reader.zoomBodyLabel != null) reader.zoomBodyLabel.text = body ?? "";
-        if (reader.zoomOverlayRoot != null) reader.zoomOverlayRoot.SetActive(true);
+        // Puzzle mode: zoom camera straight onto the physical 3D sign / chest note with ZERO blocking bottom UI box!
+        if (reader.zoomOverlayRoot != null) reader.zoomOverlayRoot.SetActive(false);
 
         if (Application.isPlaying)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             UIManager.Instance?.HideInteractionPrompt();
+        }
+    }
+
+    public static bool IsInteractorInFront(Transform target, Vector3 localFrontDir, GameObject interactor)
+    {
+        if (target == null) return true;
+        Transform p = interactor != null ? interactor.transform : (PlayerStats.LocalPlayer != null ? PlayerStats.LocalPlayer.transform : null);
+        if (p == null) return true;
+        Vector3 fwd = target.TransformDirection(localFrontDir);
+        fwd.y = 0f;
+        if (fwd.sqrMagnitude < 0.001f) return true;
+        Vector3 toPlayer = p.position - target.position;
+        toPlayer.y = 0f;
+        if (toPlayer.sqrMagnitude < 0.001f) return true;
+        return Vector3.Dot(fwd.normalized, toPlayer.normalized) > 0.22f;
+    }
+
+    public static void ApplyFrontOnlyTextMaterial(TextMesh tm, Color inkColor)
+    {
+        if (tm == null) return;
+        MeshRenderer mr = tm.GetComponent<MeshRenderer>();
+        Shader frontShader = Shader.Find("Ashbound/FrontOnly3DText");
+        if (mr != null && frontShader != null && tm.font != null && tm.font.material != null)
+        {
+            Material mat = new Material(frontShader);
+            mat.mainTexture = tm.font.material.mainTexture;
+            mat.SetColor("_Color", inkColor);
+            mr.sharedMaterial = mat;
         }
     }
 

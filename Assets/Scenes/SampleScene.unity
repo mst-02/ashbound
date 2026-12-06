@@ -7944,7 +7944,7 @@ Transform:
   m_GameObject: {fileID: 59506518}
   serializedVersion: 2
   m_LocalRotation: {x: 0.008370571, y: 0.00033912392, z: -0.040479213, w: 0.9991453}
-  m_LocalPosition: {x: 93.820015, y: 3.8955016, z: 114.370056}
+  m_LocalPosition: {x: -98, y: 5.421547, z: 117.999985}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children:
@@ -259379,6 +259379,7 @@ MonoBehaviour:
   maxConsecutiveJumps: 2
   isThirdPersonCamera: 0
   thirdPersonDistance: 3.2
+  thirdPersonCloseDistance: 1.8
 --- !u!143 &2089366843
 CharacterController:
   m_ObjectHideFlags: 0
@@ -259492,8 +259493,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2089366838}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 98.24005, y: 4.3103733, z: 113.09999}
+  m_LocalRotation: {x: 0, y: 0.8433915, z: 0, w: 0.5372996}
+  m_LocalPosition: {x: -94, y: 6.797124, z: 114}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

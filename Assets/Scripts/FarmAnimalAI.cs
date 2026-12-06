@@ -562,7 +562,13 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
         }
 
         UIManager.Instance?.ShowTemporaryPrompt($"🍖 Defeated {species}! Drops scattered on the ground.", 2.0f);
-        Destroy(gameObject, 0.1f);
+        if (Application.isPlaying) Destroy(gameObject, 0.1f);
+        else DestroyImmediate(gameObject);
+    }
+
+    public bool IsInsideFarmPen()
+    {
+        return FarmEnclosure.FindEnclosedPenContaining(transform.position) != null;
     }
 
     public string GetInteractionPrompt()
@@ -576,11 +582,15 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
 
         if (species == FarmAnimalSpecies.Cow && harvestCooldownRemaining <= 0f)
         {
-            return "🥛 [E] Milk Cow (+Fresh Milk)";
+            return IsInsideFarmPen()
+                ? "🥛 [E] Milk Cow (+Fresh Milk)"
+                : "🏠 Lure Cow into a Fenced Pen to Milk";
         }
         if (species == FarmAnimalSpecies.Sheep && harvestCooldownRemaining <= 0f)
         {
-            return "🧶 [E] Shear Sheep (+Wool)";
+            return IsInsideFarmPen()
+                ? "🧶 [E] Shear Sheep (+Wool)"
+                : "🏠 Lure Sheep into a Fenced Pen to Shear";
         }
         return "";
     }
@@ -600,6 +610,11 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
 
         if (species == FarmAnimalSpecies.Cow && harvestCooldownRemaining <= 0f)
         {
+            if (!IsInsideFarmPen())
+            {
+                UIManager.Instance?.ShowTemporaryPrompt("🏠 Build a fenced Farm Pen & lure the Cow inside to milk it!", 2.6f);
+                return;
+            }
             ItemData milk = AshboundAssetRegistry.GetItem("fresh_milk");
             if (milk != null)
             {
@@ -612,6 +627,11 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
 
         if (species == FarmAnimalSpecies.Sheep && harvestCooldownRemaining <= 0f)
         {
+            if (!IsInsideFarmPen())
+            {
+                UIManager.Instance?.ShowTemporaryPrompt("🏠 Put this Sheep in a fenced Farm Pen to shear it alive (or hunt wild Sheep for Wool)!", 2.6f);
+                return;
+            }
             ItemData wool = AshboundAssetRegistry.GetItem("wool");
             if (wool != null)
             {

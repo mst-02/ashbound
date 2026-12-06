@@ -1027,8 +1027,8 @@ public class UIManager : MonoBehaviour
         RectTransform invRt = inventoryModal.GetComponent<RectTransform>();
         if (invRt != null)
         {
-            invRt.localScale = Vector3.one * 0.84f;
-            invRt.anchoredPosition = new Vector2(215f, -10f);
+            invRt.localScale = Vector3.one * 0.80f;
+            invRt.anchoredPosition = new Vector2(275f, -10f);
         }
 
         RefreshRecipeList();

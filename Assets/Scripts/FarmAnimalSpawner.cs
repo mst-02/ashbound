@@ -19,19 +19,19 @@ public class FarmAnimalSpawner : MonoBehaviour
     public int targetRabbits = 0;
     public float respawnCheckInterval = 60f;
 
-    // Widely distributed across ALL corners of Island 1 — never clustered near starting camp (98, 113)!
+    // Widely distributed across ALL Central, Northern, Eastern, and Southern Island 1 clearings — far from Western Spawn (-96, 116)!
     private static readonly Vector2[] PastureCenters = new Vector2[]
     {
-        new Vector2(-46f, 112f),  // NW Meadow
         new Vector2(-10f, 96f),   // N Woods
         new Vector2(36f, 108f),   // North-Central Shore
-        new Vector2(-58f, 66f),   // Far West Hills
+        new Vector2(92f, 108f),   // NE Meadow
         new Vector2(4f, 62f),     // Central Clearing
         new Vector2(56f, 70f),    // East Slope
         new Vector2(86f, 44f),    // SE Forest
         new Vector2(28f, 36f),    // South Foothills
-        new Vector2(-42f, 24f),   // SW Woods
-        new Vector2(68f, 14f)     // Mountain Trail
+        new Vector2(-24f, 24f),   // South-Central Woods
+        new Vector2(68f, 14f),    // Mountain Trail
+        new Vector2(102f, 78f)    // East Coast
     };
 
     private float nextCheckTime = 0f;
@@ -123,7 +123,7 @@ public class FarmAnimalSpawner : MonoBehaviour
         }
     }
 
-    private static readonly Vector2 StartCampXZ = new Vector2(98f, 113f);
+    private static readonly Vector2 StartCampXZ = new Vector2(-96f, 116f);
 
     private bool TryFindDryPasturePoint(out Vector3 point)
     {
@@ -133,7 +133,7 @@ public class FarmAnimalSpawner : MonoBehaviour
             if (attempt == 0) anchorCursor = (anchorCursor + 1) % PastureCenters.Length;
             Vector2 offset = Random.insideUnitCircle * 14f;
             Vector2 xz = center + offset;
-            if (Vector2.Distance(xz, StartCampXZ) < 45f) continue;
+            if (Vector2.Distance(xz, StartCampXZ) < 55f) continue;
 
             Vector3 probe = new Vector3(xz.x, 140f, xz.y);
             if (WorldDropHelper.TrySampleAnimalGround(probe, null, out float gy) && gy >= 1.15f && gy <= 16.0f &&

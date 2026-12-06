@@ -1,19 +1,25 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
 using Debug = UnityEngine.Debug;
 
 /// <summary>
-/// Runtime GitHub Auto-Updater for Ashbound:
+/// Runtime GitHub Delta & Full Auto-Updater for Ashbound:
 /// - Checks GitHub Releases API (with fallback to raw version.json on main) on Main Menu launch.
-/// - Compares semantic version against Application.version cleanly.
-/// - Streams Ashbound_Standalone_Win64.zip with live progress, writes a self-applying PowerShell updater,
-///   exits Ashbound.exe, mirrors updated files preserving player saves, and relaunches cleanly.
+/// - Downloads build_manifest.json (~25 KB) to perform SHA-256 file-level comparison:
+///   1) Direct Patch ZIP (Ashbound_Patch_vX_to_vY.zip) when updating from previous version -> ~1-15 MB.
+///   2) Layer Delta ZIPs (Ashbound_Delta_Core.zip / Ashbound_Delta_Assets.zip) when skipping versions
+///      and Engine/Mono DLLs already match locally.
+///   3) Full ZIP fallback (Ashbound_Standalone_Win64.zip) only when engine files differ or no manifest exists.
+/// - Validates ZIP headers in C# and verifies SHA-256 of every staged file in PowerShell before mirroring
+///   only changed files into the install directory (preserving player saves).
 /// </summary>
 public class AshboundAutoUpdater : MonoBehaviour
 {
@@ -21,8 +27,12 @@ public class AshboundAutoUpdater : MonoBehaviour
     public const string GitHubRepo = "ashbound";
     public const string ReleasesApiUrl = "https://api.github.com/repos/mst-02/ashbound/releases/latest";
     public const string RawVersionFallbackUrl = "https://raw.githubusercontent.com/mst-02/ashbound/main/version.json";
+    public const string RawManifestFallbackUrl = "https://raw.githubusercontent.com/mst-02/ashbound/main/build_manifest.json";
     public const string ReleasesPageUrl = "https://github.com/mst-02/ashbound/releases/latest";
     public const string ExpectedZipAssetName = "Ashbound_Standalone_Win64.zip";
+    public const string ManifestAssetName = "build_manifest.json";
+    public const string CoreDeltaAssetName = "Ashbound_Delta_Core.zip";
+    public const string AssetsDeltaAssetName = "Ashbound_Delta_Assets.zip";
 
     public enum UpdateState
     {
@@ -44,13 +54,17 @@ public class AshboundAutoUpdater : MonoBehaviour
     public string ReleaseNotes { get; private set; } = "";
     public string StatusMessage { get; private set; } = "";
     public float DownloadProgress { get; private set; } = 0f;
+    public string UpdateModeLabel { get; private set; } = "Full";
+    public long PlannedDownloadBytes { get; private set; } = 0L;
 
     public event Action OnStatusChanged;
 
     private bool isBusy = false;
+    private readonly List<DownloadTarget> plannedDownloads = new List<DownloadTarget>();
+    private string cachedManifestJson = null;
 
     [Serializable]
-    private class GitHubReleaseJson
+    public class GitHubReleaseJson
     {
         public string tag_name;
         public string name;
@@ -60,7 +74,7 @@ public class AshboundAutoUpdater : MonoBehaviour
     }
 
     [Serializable]
-    private class GitHubAssetJson
+    public class GitHubAssetJson
     {
         public string name;
         public string browser_download_url;
@@ -74,7 +88,49 @@ public class AshboundAutoUpdater : MonoBehaviour
         public string tag;
         public string assetName;
         public string downloadUrl;
+        public string manifestUrl;
         public string notes;
+    }
+
+    [Serializable]
+    public class ManifestFileEntry
+    {
+        public string path;
+        public string sha256;
+        public long size;
+        public string layer; // "core", "assets", "engine"
+    }
+
+    [Serializable]
+    public class BuildManifestJson
+    {
+        public string version;
+        public string tag;
+        public string patchFromVersion;
+        public string patchAsset;
+        public long patchSizeBytes;
+        public string coreAsset;
+        public long coreSizeBytes;
+        public string assetsAsset;
+        public long assetsSizeBytes;
+        public string fullAsset;
+        public long fullSizeBytes;
+        public ManifestFileEntry[] files;
+    }
+
+    public class DownloadTarget
+    {
+        public string assetName;
+        public string url;
+        public long expectedBytes;
+    }
+
+    public class DeltaPlanResult
+    {
+        public bool isDelta;
+        public string modeLabel;
+        public long totalBytes;
+        public List<DownloadTarget> targets = new List<DownloadTarget>();
     }
 
     public static AshboundAutoUpdater EnsureCreated()
@@ -108,12 +164,12 @@ public class AshboundAutoUpdater : MonoBehaviour
         if (isBusy || !Application.isPlaying) return;
         if (Application.isEditor)
         {
-            Application.OpenURL(string.IsNullOrEmpty(DownloadUrl) ? ReleasesPageUrl : ReleasesPageUrl);
+            Application.OpenURL(ReleasesPageUrl);
             SetState(UpdateState.UpdateAvailable, $"Opened GitHub Release v{RemoteVersion} (Editor mode).");
             return;
         }
 
-        if (string.IsNullOrEmpty(DownloadUrl))
+        if (plannedDownloads.Count == 0 && string.IsNullOrEmpty(DownloadUrl))
         {
             Application.OpenURL(ReleasesPageUrl);
             return;
@@ -124,11 +180,17 @@ public class AshboundAutoUpdater : MonoBehaviour
     private IEnumerator CheckUpdatesRoutine()
     {
         isBusy = true;
+        plannedDownloads.Clear();
+        cachedManifestJson = null;
+        PlannedDownloadBytes = 0L;
+        UpdateModeLabel = "Full";
         SetState(UpdateState.Checking, $"Checking updates (v{LocalVersion})...");
 
         bool resolved = false;
+        GitHubAssetJson[] releaseAssets = null;
+        string manifestUrl = null;
 
-        // 1. Primary: Official GitHub Releases REST API (UnityWebRequest, then .NET HttpClient fallback)
+        // 1. Primary: Official GitHub Releases REST API
         string releaseJson = null;
         using (UnityWebRequest req = UnityWebRequest.Get(ReleasesApiUrl))
         {
@@ -153,7 +215,9 @@ public class AshboundAutoUpdater : MonoBehaviour
                 {
                     RemoteVersion = NormalizeVersion(rel.tag_name);
                     ReleaseNotes = rel.body ?? "";
-                    DownloadUrl = PickAssetUrl(rel.assets) ?? "";
+                    releaseAssets = rel.assets;
+                    DownloadUrl = PickAssetUrl(rel.assets, ExpectedZipAssetName) ?? "";
+                    manifestUrl = PickAssetUrl(rel.assets, ManifestAssetName);
                     resolved = true;
                 }
             }
@@ -163,7 +227,7 @@ public class AshboundAutoUpdater : MonoBehaviour
             }
         }
 
-        // 2. Fallback: Raw version.json on main branch (no API rate limit!)
+        // 2. Fallback: Raw version.json on main branch (no API rate limit)
         if (!resolved)
         {
             string url = $"{RawVersionFallbackUrl}?t={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
@@ -193,6 +257,9 @@ public class AshboundAutoUpdater : MonoBehaviour
                         DownloadUrl = !string.IsNullOrEmpty(mf.downloadUrl)
                             ? mf.downloadUrl
                             : $"https://github.com/{GitHubOwner}/{GitHubRepo}/releases/download/v{RemoteVersion}/{ExpectedZipAssetName}";
+                        manifestUrl = !string.IsNullOrEmpty(mf.manifestUrl)
+                            ? mf.manifestUrl
+                            : $"{RawManifestFallbackUrl}?t={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
                         resolved = true;
                     }
                 }
@@ -203,30 +270,229 @@ public class AshboundAutoUpdater : MonoBehaviour
             }
         }
 
-        isBusy = false;
-
         if (!resolved || string.IsNullOrEmpty(RemoteVersion))
         {
+            isBusy = false;
             SetState(UpdateState.UpToDate, $"v{LocalVersion} (Offline / Up to date)");
             yield break;
         }
 
         int cmp = CompareSemVer(RemoteVersion, NormalizeVersion(LocalVersion));
-        if (cmp > 0)
+        if (cmp <= 0)
         {
-            SetState(UpdateState.UpdateAvailable, $"Update v{RemoteVersion} available!");
-        }
-        else
-        {
+            isBusy = false;
             SetState(UpdateState.UpToDate, $"Up to date (v{LocalVersion})");
+            yield break;
         }
+
+        // 3. Plan minimal Delta Download using build_manifest.json when available
+        BuildManifestJson manifestObj = null;
+        if (!string.IsNullOrEmpty(manifestUrl))
+        {
+            string mJson = null;
+            using (UnityWebRequest mReq = UnityWebRequest.Get(manifestUrl))
+            {
+                mReq.SetRequestHeader("User-Agent", "Ashbound-Game-Updater");
+                mReq.timeout = 12;
+                yield return mReq.SendWebRequest();
+                if (mReq.result == UnityWebRequest.Result.Success) mJson = mReq.downloadHandler.text;
+            }
+            if (string.IsNullOrEmpty(mJson))
+            {
+                Task<string> mt = FetchStringHttpClientAsync(manifestUrl);
+                while (!mt.IsCompleted) yield return null;
+                mJson = mt.Result;
+            }
+            if (!string.IsNullOrEmpty(mJson))
+            {
+                try
+                {
+                    manifestObj = JsonUtility.FromJson<BuildManifestJson>(mJson);
+                    if (manifestObj != null && manifestObj.files != null && manifestObj.files.Length > 0)
+                        cachedManifestJson = mJson;
+                    else
+                        manifestObj = null;
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[AshboundAutoUpdater] build_manifest.json parse failed: {ex.Message}");
+                }
+            }
+        }
+
+        string gameDir = GetInstallDirectory();
+        Task<DeltaPlanResult> planTask = Task.Run(() => PlanDeltaDownload(manifestObj, NormalizeVersion(LocalVersion), RemoteVersion, gameDir, releaseAssets, DownloadUrl));
+        while (!planTask.IsCompleted) yield return null;
+
+        DeltaPlanResult plan = planTask.Result;
+        if (plan != null && plan.targets.Count > 0)
+        {
+            plannedDownloads.AddRange(plan.targets);
+            PlannedDownloadBytes = plan.totalBytes;
+            UpdateModeLabel = plan.modeLabel;
+        }
+        else if (!string.IsNullOrEmpty(DownloadUrl))
+        {
+            plannedDownloads.Add(new DownloadTarget { assetName = ExpectedZipAssetName, url = DownloadUrl, expectedBytes = 0 });
+            UpdateModeLabel = "Full";
+        }
+
+        isBusy = false;
+        string sizeHint = PlannedDownloadBytes > 0
+            ? $" ({FormatMb(PlannedDownloadBytes)} {UpdateModeLabel})"
+            : $" ({UpdateModeLabel})";
+        SetState(UpdateState.UpdateAvailable, $"Update v{RemoteVersion} ready!{sizeHint}");
+    }
+
+    public static DeltaPlanResult PlanDeltaDownload(
+        BuildManifestJson manifest,
+        string localVer,
+        string remoteVer,
+        string gameRootDir,
+        GitHubAssetJson[] releaseAssets,
+        string fullZipFallbackUrl)
+    {
+        var result = new DeltaPlanResult { isDelta = false, modeLabel = "Full" };
+        string baseDownloadPrefix = $"https://github.com/{GitHubOwner}/{GitHubRepo}/releases/download/v{remoteVer}";
+
+        GitHubAssetJson FindAsset(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            if (releaseAssets != null)
+            {
+                for (int i = 0; i < releaseAssets.Length; i++)
+                {
+                    if (releaseAssets[i] != null && string.Equals(releaseAssets[i].name, name, StringComparison.OrdinalIgnoreCase))
+                        return releaseAssets[i];
+                }
+            }
+            return new GitHubAssetJson { name = name, browser_download_url = $"{baseDownloadPrefix}/{name}", size = 0 };
+        }
+
+        // Priority 1: Direct exact-version Smart Patch ZIP (e.g. Ashbound_Patch_v1.1.0_to_v1.2.0.zip)
+        if (manifest != null && !string.IsNullOrEmpty(manifest.patchAsset))
+        {
+            string expectedPatchName = $"Ashbound_Patch_v{localVer}_to_v{remoteVer}.zip";
+            if (string.Equals(manifest.patchAsset, expectedPatchName, StringComparison.OrdinalIgnoreCase))
+            {
+                GitHubAssetJson patchAsset = null;
+                if (releaseAssets != null)
+                {
+                    for (int i = 0; i < releaseAssets.Length; i++)
+                    {
+                        if (releaseAssets[i] != null && string.Equals(releaseAssets[i].name, expectedPatchName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            patchAsset = releaseAssets[i];
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    patchAsset = new GitHubAssetJson
+                    {
+                        name = expectedPatchName,
+                        browser_download_url = $"{baseDownloadPrefix}/{expectedPatchName}",
+                        size = manifest.patchSizeBytes
+                    };
+                }
+
+                if (patchAsset != null && !string.IsNullOrEmpty(patchAsset.browser_download_url))
+                {
+                    long sz = patchAsset.size > 0 ? patchAsset.size : manifest.patchSizeBytes;
+                    result.isDelta = true;
+                    result.modeLabel = "Smart Patch";
+                    result.totalBytes = sz;
+                    result.targets.Add(new DownloadTarget { assetName = expectedPatchName, url = patchAsset.browser_download_url, expectedBytes = sz });
+                    return result;
+                }
+            }
+        }
+
+        // Priority 2: Multi-version skipped SHA-256 layer diff via build_manifest.json
+        if (manifest != null && manifest.files != null && manifest.files.Length > 0 && !string.IsNullOrEmpty(gameRootDir) && Directory.Exists(gameRootDir))
+        {
+            bool engineChanged = false;
+            bool coreChanged = false;
+            bool assetsChanged = false;
+
+            for (int i = 0; i < manifest.files.Length; i++)
+            {
+                ManifestFileEntry entry = manifest.files[i];
+                if (entry == null || string.IsNullOrEmpty(entry.path)) continue;
+
+                string localPath = Path.Combine(gameRootDir, entry.path.Replace('/', Path.DirectorySeparatorChar));
+                bool matches = FilesMatchSha256(localPath, entry.sha256, entry.size);
+                if (matches) continue;
+
+                string layer = (entry.layer ?? "engine").ToLowerInvariant();
+                if (layer == "core") coreChanged = true;
+                else if (layer == "assets") assetsChanged = true;
+                else
+                {
+                    engineChanged = true;
+                    break;
+                }
+            }
+
+            if (!engineChanged)
+            {
+                string coreName = string.IsNullOrEmpty(manifest.coreAsset) ? CoreDeltaAssetName : manifest.coreAsset;
+                string assetsName = string.IsNullOrEmpty(manifest.assetsAsset) ? AssetsDeltaAssetName : manifest.assetsAsset;
+
+                bool hasCoreAsset = releaseAssets == null
+                    ? !string.IsNullOrEmpty(manifest.coreAsset)
+                    : Array.Exists(releaseAssets, a => a != null && string.Equals(a.name, coreName, StringComparison.OrdinalIgnoreCase));
+                bool hasAssetsAsset = releaseAssets == null
+                    ? !string.IsNullOrEmpty(manifest.assetsAsset)
+                    : Array.Exists(releaseAssets, a => a != null && string.Equals(a.name, assetsName, StringComparison.OrdinalIgnoreCase));
+
+                if ((!coreChanged || hasCoreAsset) && (!assetsChanged || hasAssetsAsset))
+                {
+                    if (coreChanged && hasCoreAsset)
+                    {
+                        var ca = FindAsset(coreName);
+                        long cSz = ca.size > 0 ? ca.size : manifest.coreSizeBytes;
+                        result.targets.Add(new DownloadTarget { assetName = coreName, url = ca.browser_download_url, expectedBytes = cSz });
+                        result.totalBytes += cSz;
+                    }
+                    if (assetsChanged && hasAssetsAsset)
+                    {
+                        var aa = FindAsset(assetsName);
+                        long aSz = aa.size > 0 ? aa.size : manifest.assetsSizeBytes;
+                        result.targets.Add(new DownloadTarget { assetName = assetsName, url = aa.browser_download_url, expectedBytes = aSz });
+                        result.totalBytes += aSz;
+                    }
+
+                    if (result.targets.Count > 0)
+                    {
+                        result.isDelta = true;
+                        result.modeLabel = "Delta";
+                        return result;
+                    }
+                }
+            }
+        }
+
+        // Priority 3: Full ZIP fallback
+        GitHubAssetJson fullAsset = FindAsset(ExpectedZipAssetName);
+        string fullUrl = !string.IsNullOrEmpty(fullZipFallbackUrl) ? fullZipFallbackUrl : fullAsset?.browser_download_url;
+        if (!string.IsNullOrEmpty(fullUrl))
+        {
+            long fSz = fullAsset != null && fullAsset.size > 0 ? fullAsset.size : (manifest != null ? manifest.fullSizeBytes : 0);
+            result.isDelta = false;
+            result.modeLabel = "Full";
+            result.totalBytes = fSz;
+            result.targets.Add(new DownloadTarget { assetName = ExpectedZipAssetName, url = fullUrl, expectedBytes = fSz });
+        }
+        return result;
     }
 
     private IEnumerator DownloadAndApplyRoutine()
     {
         isBusy = true;
         DownloadProgress = 0f;
-        SetState(UpdateState.Downloading, $"Downloading v{RemoteVersion} (0%)...");
+        SetState(UpdateState.Downloading, $"Preparing {UpdateModeLabel} update v{RemoteVersion}...");
 
         string updateDir = Path.Combine(Path.GetTempPath(), "AshboundUpdater");
         try
@@ -240,97 +506,177 @@ public class AshboundAutoUpdater : MonoBehaviour
             Directory.CreateDirectory(updateDir);
         }
 
-        string zipPath = Path.Combine(updateDir, "update.zip");
-        bool downloadedOk = false;
-        string lastErr = "";
-        using (UnityWebRequest dl = UnityWebRequest.Get(DownloadUrl))
+        if (plannedDownloads.Count == 0 && !string.IsNullOrEmpty(DownloadUrl))
         {
-            dl.SetRequestHeader("User-Agent", "Ashbound-Game-Updater");
-            dl.downloadHandler = new DownloadHandlerFile(zipPath) { removeFileOnAbort = true };
-            dl.timeout = 0;
-
-            var op = dl.SendWebRequest();
-            while (!op.isDone)
-            {
-                DownloadProgress = Mathf.Clamp01(dl.downloadProgress);
-                int pct = Mathf.RoundToInt(DownloadProgress * 100f);
-                long mb = (long)(dl.downloadedBytes / (1024UL * 1024UL));
-                SetState(UpdateState.Downloading, $"Downloading v{RemoteVersion}... {pct}% ({mb} MB)");
-                yield return null;
-            }
-
-            if (dl.result == UnityWebRequest.Result.Success && File.Exists(zipPath))
-            {
-                downloadedOk = true;
-            }
-            else
-            {
-                lastErr = dl.error;
-            }
+            plannedDownloads.Add(new DownloadTarget { assetName = ExpectedZipAssetName, url = DownloadUrl, expectedBytes = 0 });
         }
 
-        if (!downloadedOk)
+        // Save build_manifest.json into temp so PowerShell verifies SHA-256 hashes before patching live files
+        string manifestFilePath = "";
+        if (!string.IsNullOrEmpty(cachedManifestJson))
         {
-            // Fallback to .NET HttpClient (uses Windows OS trust store cleanly)
-            float fallbackPct = 0f;
-            long fallbackMb = 0;
-            Task<bool> dlTask = DownloadFileHttpClientAsync(DownloadUrl, zipPath, (p, mb) => { fallbackPct = p; fallbackMb = mb; });
-            while (!dlTask.IsCompleted)
+            manifestFilePath = Path.Combine(updateDir, ManifestAssetName);
+            File.WriteAllText(manifestFilePath, cachedManifestJson);
+        }
+
+        var downloadedZips = new List<string>();
+        long totalExpectedAll = 0;
+        for (int i = 0; i < plannedDownloads.Count; i++) totalExpectedAll += Mathf.Max(0, (int)Math.Min(int.MaxValue, plannedDownloads[i].expectedBytes));
+
+        long completedBytesSoFar = 0;
+        for (int i = 0; i < plannedDownloads.Count; i++)
+        {
+            DownloadTarget target = plannedDownloads[i];
+            string zipPath = Path.Combine(updateDir, $"pkg_{i}_{target.assetName}");
+            bool downloadedOk = false;
+            string lastErr = "";
+
+            using (UnityWebRequest dl = UnityWebRequest.Get(target.url))
             {
-                DownloadProgress = fallbackPct;
-                SetState(UpdateState.Downloading, $"Downloading v{RemoteVersion}... {Mathf.RoundToInt(fallbackPct * 100f)}% ({fallbackMb} MB)");
-                yield return null;
+                dl.SetRequestHeader("User-Agent", "Ashbound-Game-Updater");
+                dl.downloadHandler = new DownloadHandlerFile(zipPath) { removeFileOnAbort = true };
+                dl.timeout = 0;
+
+                var op = dl.SendWebRequest();
+                while (!op.isDone)
+                {
+                    float pkgPct = Mathf.Clamp01(dl.downloadProgress);
+                    float overall = plannedDownloads.Count == 1
+                        ? pkgPct
+                        : Mathf.Clamp01((i + pkgPct) / plannedDownloads.Count);
+                    DownloadProgress = overall;
+                    double mbNow = (completedBytesSoFar + (long)dl.downloadedBytes) / (1024.0 * 1024.0);
+                    string totStr = PlannedDownloadBytes > 0 ? $" / {PlannedDownloadBytes / (1024.0 * 1024.0):F1} MB" : "";
+                    SetState(UpdateState.Downloading, $"Downloading v{RemoteVersion} ({UpdateModeLabel})... {Mathf.RoundToInt(overall * 100f)}% ({mbNow:F1}{totStr})");
+                    yield return null;
+                }
+
+                if (dl.result == UnityWebRequest.Result.Success && IsValidZipHeader(zipPath))
+                {
+                    downloadedOk = true;
+                    completedBytesSoFar += new FileInfo(zipPath).Length;
+                }
+                else
+                {
+                    lastErr = dl.error;
+                }
             }
-            downloadedOk = dlTask.Result && File.Exists(zipPath);
+
+            if (!downloadedOk)
+            {
+                float fallbackPct = 0f;
+                long fallbackBytes = 0;
+                int pkgIdx = i;
+                Task<bool> dlTask = DownloadFileHttpClientAsync(target.url, zipPath, (p, bytes) => { fallbackPct = p; fallbackBytes = bytes; });
+                while (!dlTask.IsCompleted)
+                {
+                    float overall = plannedDownloads.Count == 1
+                        ? fallbackPct
+                        : Mathf.Clamp01((pkgIdx + fallbackPct) / plannedDownloads.Count);
+                    DownloadProgress = overall;
+                    double mbNow = (completedBytesSoFar + fallbackBytes) / (1024.0 * 1024.0);
+                    SetState(UpdateState.Downloading, $"Downloading v{RemoteVersion} ({UpdateModeLabel})... {Mathf.RoundToInt(overall * 100f)}% ({mbNow:F1} MB)");
+                    yield return null;
+                }
+                downloadedOk = dlTask.Result && IsValidZipHeader(zipPath);
+                if (downloadedOk) completedBytesSoFar += new FileInfo(zipPath).Length;
+            }
+
+            if (!downloadedOk)
+            {
+                isBusy = false;
+                SetState(UpdateState.Error, $"Download failed ({target.assetName}): {lastErr}");
+                yield break;
+            }
+            downloadedZips.Add(zipPath);
         }
 
-        if (!downloadedOk)
-        {
-            isBusy = false;
-            SetState(UpdateState.Error, $"Download failed: {lastErr}");
-            yield break;
-        }
-
-        FileInfo fi = new FileInfo(zipPath);
-        if (fi.Length < 1024 * 1024)
-        {
-            isBusy = false;
-            SetState(UpdateState.Error, "Downloaded update archive is invalid.");
-            yield break;
-        }
-
-        SetState(UpdateState.Applying, "Applying update & restarting...");
+        SetState(UpdateState.Applying, $"Verifying & applying {UpdateModeLabel} update...");
         yield return null;
 
         try
         {
-            string gameDir = Directory.GetParent(Application.dataPath)?.FullName ?? Environment.CurrentDirectory;
+            string gameDir = GetInstallDirectory();
             string exePath = Process.GetCurrentProcess().MainModule?.FileName ?? Path.Combine(gameDir, "Ashbound.exe");
             int pid = Process.GetCurrentProcess().Id;
             string extractDir = Path.Combine(updateDir, "extracted");
+            string zipListFile = Path.Combine(updateDir, "zips.txt");
             string scriptPath = Path.Combine(updateDir, "apply_update.ps1");
 
+            File.WriteAllLines(zipListFile, downloadedZips.ToArray());
+
             string psScript =
-$@"param([int]$TargetPid, [string]$ZipFile, [string]$ExtractDir, [string]$GameDir, [string]$ExePath)
+@"param([int]$TargetPid, [string]$ZipListFile, [string]$ManifestFile, [string]$ExtractDir, [string]$GameDir, [string]$ExePath)
 $ErrorActionPreference = 'Stop'
 Wait-Process -Id $TargetPid -Timeout 30 -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 600
-if (Test-Path $ExtractDir) {{ Remove-Item $ExtractDir -Recurse -Force }}
+Start-Sleep -Milliseconds 650
+if (Test-Path $ExtractDir) { Remove-Item $ExtractDir -Recurse -Force }
+New-Item -ItemType Directory -Path $ExtractDir | Out-Null
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::ExtractToDirectory($ZipFile, $ExtractDir)
+$zips = Get-Content -Path $ZipListFile | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+foreach ($zf in $zips) {
+    if (Test-Path $zf) {
+        $arc = [System.IO.Compression.ZipFile]::OpenRead($zf)
+        try {
+            foreach ($entry in $arc.Entries) {
+                if ([string]::IsNullOrEmpty($entry.Name)) { continue }
+                $relEntry = $entry.FullName -replace '/','\'
+                $destFile = Join-Path $ExtractDir $relEntry
+                $destParent = Split-Path -Parent $destFile
+                if ($destParent -and -not (Test-Path $destParent)) {
+                    New-Item -ItemType Directory -Path $destParent -Force | Out-Null
+                }
+                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destFile, $true)
+            }
+        }
+        finally {
+            $arc.Dispose()
+        }
+    }
+}
 $srcRoot = $ExtractDir
-$nestedExe = Get-ChildItem -Path $ExtractDir -Filter 'Ashbound.exe' -Recurse -File | Select-Object -First 1
-if ($nestedExe) {{ $srcRoot = $nestedExe.Directory.FullName }}
+$nestedExe = Get-ChildItem -Path $ExtractDir -Filter 'Ashbound.exe' -File | Select-Object -First 1
+if (-not $nestedExe) {
+    $nestedDir = Get-ChildItem -Path $ExtractDir -Filter 'Ashbound_Data' -Directory -Recurse | Select-Object -First 1
+    if ($nestedDir) { $srcRoot = $nestedDir.Parent.FullName }
+}
+if ($ManifestFile -and (Test-Path $ManifestFile)) {
+    $mf = Get-Content -Path $ManifestFile -Raw | ConvertFrom-Json
+    $hashLookup = @{}
+    foreach ($fe in $mf.files) { $hashLookup[($fe.path -replace '\\','/').ToLowerInvariant()] = $fe.sha256.ToUpperInvariant() }
+    $stagedFiles = Get-ChildItem -Path $srcRoot -Recurse -File | Where-Object { $_.Name -ne 'patch_delete_list.json' }
+    foreach ($sf in $stagedFiles) {
+        $rel = $sf.FullName.Substring($srcRoot.Length).TrimStart('\','/') -replace '\\','/'
+        $key = $rel.ToLowerInvariant()
+        if ($hashLookup.ContainsKey($key)) {
+            $actualHash = (Get-FileHash -Path $sf.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+            if ($actualHash -ne $hashLookup[$key]) {
+                throw ""Integrity verification failed for $rel""
+            }
+        }
+    }
+}
+$delListPath = Join-Path $srcRoot 'patch_delete_list.json'
+if (Test-Path $delListPath) {
+    $delObj = Get-Content -Path $delListPath -Raw | ConvertFrom-Json
+    foreach ($dp in $delObj.deletedFiles) {
+        if (-not [string]::IsNullOrWhiteSpace($dp) -and -not $dp.Contains('..')) {
+            $targetDel = Join-Path $GameDir ($dp -replace '/','\')
+            if (Test-Path $targetDel) { Remove-Item $targetDel -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    Remove-Item $delListPath -Force -ErrorAction SilentlyContinue
+}
 robocopy ""$srcRoot"" ""$GameDir"" /E /IS /IT /R:5 /W:1 /NFL /NDL /NJH /NJS | Out-Null
-Remove-Item $ZipFile -Force -ErrorAction SilentlyContinue
-if (Test-Path $ExePath) {{ Start-Process -FilePath $ExePath -WorkingDirectory $GameDir }}
+foreach ($zf in $zips) { Remove-Item $zf -Force -ErrorAction SilentlyContinue }
+if (Test-Path $ExePath) { Start-Process -FilePath $ExePath -WorkingDirectory $GameDir }
 ";
             File.WriteAllText(scriptPath, psScript);
 
             var psi = new ProcessStartInfo
             {
                 FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\" -TargetPid {pid} -ZipFile \"{zipPath}\" -ExtractDir \"{extractDir}\" -GameDir \"{gameDir}\" -ExePath \"{exePath}\"",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\" -TargetPid {pid} -ZipListFile \"{zipListFile}\" -ManifestFile \"{manifestFilePath}\" -ExtractDir \"{extractDir}\" -GameDir \"{gameDir}\" -ExePath \"{exePath}\"",
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
@@ -344,12 +690,56 @@ if (Test-Path $ExePath) {{ Start-Process -FilePath $ExePath -WorkingDirectory $G
         }
     }
 
+    private static string GetInstallDirectory()
+    {
+        if (string.IsNullOrEmpty(Application.dataPath)) return Environment.CurrentDirectory;
+        return Directory.GetParent(Application.dataPath)?.FullName ?? Environment.CurrentDirectory;
+    }
+
+    private static bool IsValidZipHeader(string filePath)
+    {
+        try
+        {
+            if (!File.Exists(filePath)) return false;
+            FileInfo fi = new FileInfo(filePath);
+            if (fi.Length < 22) return false;
+            using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            int b0 = fs.ReadByte();
+            int b1 = fs.ReadByte();
+            return b0 == 0x50 && b1 == 0x4B; // 'PK'
+        }
+        catch { return false; }
+    }
+
+    private static bool FilesMatchSha256(string localPath, string expectedSha256, long expectedSize)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(expectedSha256) || !File.Exists(localPath)) return false;
+            FileInfo fi = new FileInfo(localPath);
+            if (expectedSize > 0 && fi.Length != expectedSize) return false;
+
+            using var sha = SHA256.Create();
+            using var fs = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            byte[] hash = sha.ComputeHash(fs);
+            string hex = BitConverter.ToString(hash).Replace("-", "");
+            return string.Equals(hex, expectedSha256, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    private static string FormatMb(long bytes)
+    {
+        double mb = bytes / (1024.0 * 1024.0);
+        return mb < 1.0 ? $"{Math.Max(1, bytes / 1024L)} KB" : $"{mb:F1} MB";
+    }
+
     private static async Task<string> FetchStringHttpClientAsync(string url)
     {
         try
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Ashbound-Game-Updater/1.0");
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Ashbound-Game-Updater/2.0");
             client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             return await client.GetStringAsync(url);
         }
@@ -361,7 +751,7 @@ if (Test-Path $ExePath) {{ Start-Process -FilePath $ExePath -WorkingDirectory $G
         try
         {
             using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Ashbound-Game-Updater/1.0");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Ashbound-Game-Updater/2.0");
             using var resp = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
             if (!resp.IsSuccessStatusCode) return false;
             long total = resp.Content.Headers.ContentLength ?? -1L;
@@ -375,7 +765,7 @@ if (Test-Path $ExePath) {{ Start-Process -FilePath $ExePath -WorkingDirectory $G
                 await dst.WriteAsync(buf, 0, n);
                 readTotal += n;
                 float pct = total > 0 ? Mathf.Clamp01((float)readTotal / total) : 0.5f;
-                onProgress?.Invoke(pct, readTotal / (1024L * 1024L));
+                onProgress?.Invoke(pct, readTotal);
             }
             return true;
         }
@@ -389,17 +779,12 @@ if (Test-Path $ExePath) {{ Start-Process -FilePath $ExePath -WorkingDirectory $G
         OnStatusChanged?.Invoke();
     }
 
-    private static string PickAssetUrl(GitHubAssetJson[] assets)
+    private static string PickAssetUrl(GitHubAssetJson[] assets, string exactName)
     {
-        if (assets == null) return null;
+        if (assets == null || string.IsNullOrEmpty(exactName)) return null;
         for (int i = 0; i < assets.Length; i++)
         {
-            if (assets[i] != null && string.Equals(assets[i].name, ExpectedZipAssetName, StringComparison.OrdinalIgnoreCase))
-                return assets[i].browser_download_url;
-        }
-        for (int i = 0; i < assets.Length; i++)
-        {
-            if (assets[i] != null && assets[i].name != null && assets[i].name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            if (assets[i] != null && string.Equals(assets[i].name, exactName, StringComparison.OrdinalIgnoreCase))
                 return assets[i].browser_download_url;
         }
         return null;

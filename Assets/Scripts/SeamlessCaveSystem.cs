@@ -498,9 +498,9 @@ public class SeamlessCaveSystem : MonoBehaviour
             var seal = pSeal.AddComponent<PickaxeCaveSeal>();
             seal.EnsureSetup();
 
-            SpawnExteriorWallSign(root.transform, "CaveWallSign_Pickaxe",
-                new Vector3(-3.85f, 1.95f, -2.55f),
-                "IRON CAVERN\n(NEEDS PICKAXE)",
+            SpawnExteriorCaveGroundSign(root.transform, "CaveGroundSign_Pickaxe",
+                new Vector3(-4.8f, 0f, -8.2f),
+                "IRON CAVERN (PICKAXE)",
                 "Heavy granite boulders sealed the Twin-Peak Iron Cavern.\n\nCraft or equip a Pickaxe and swing [LMB] at the blocked boulders to shatter a passage inside!");
         }
 
@@ -512,9 +512,9 @@ public class SeamlessCaveSystem : MonoBehaviour
             var dig = sealGo.AddComponent<ShovelDiggableCaveEntrance>();
             dig.EnsureSetup();
 
-            SpawnExteriorWallSign(root.transform, "CaveWallSign_Shovel",
-                new Vector3(-3.45f, 1.65f, -2.50f),
-                "BURIED HOLLOW\n(NEEDS SHOVEL)",
+            SpawnExteriorCaveGroundSign(root.transform, "CaveGroundSign_Shovel",
+                new Vector3(-4.8f, 0f, -8.2f),
+                "BURIED HOLLOW (SHOVEL)",
                 "Wet mud and broken storm timbers buried this underground smuggler hollow.\n\nGrab the Shovel by the shipwreck (or craft one) and dig [LMB / E] to excavate the tunnel!");
         }
 
@@ -887,32 +887,40 @@ public class SeamlessCaveSystem : MonoBehaviour
         return new Vector3(xz.x, 2f, xz.y);
     }
 
-    private static void SpawnExteriorWallSign(Transform caveRoot, string name, Vector3 localPos, string title, string body)
+    private static void SpawnExteriorCaveGroundSign(Transform caveRoot, string name, Vector3 localOffset, string title, string body)
     {
+        // Standing wooden signpost planted solidly on exterior terrain outside cave stone mouth (ignoring cave apron meshes)
+        Vector3 worldProbe = caveRoot.TransformPoint(localOffset);
+        Vector3 groundPos = SampleGroundPointIgnoring(new Vector2(worldProbe.x, worldProbe.z), caveRoot);
+
         GameObject signGo = new GameObject(name);
         signGo.transform.SetParent(caveRoot, false);
-        signGo.transform.localPosition = localPos;
-        signGo.transform.localRotation = Quaternion.Euler(-4f, 12f, 0f);
+        signGo.transform.position = groundPos;
+        // Face directly outward along the player's approach path (-Z local is readable front -> point +Z into caveRoot.forward!)
+        Vector3 lookInside = caveRoot.forward;
+        lookInside.y = 0f;
+        if (lookInside.sqrMagnitude > 0.01f)
+            signGo.transform.rotation = Quaternion.LookRotation(lookInside.normalized, Vector3.up);
+
         var lb = signGo.AddComponent<IslandLoreBoard>();
-        lb.isWallMounted = true;
+        lb.isWallMounted = false;
         lb.boardTitle = title;
         lb.boardBody = body;
         lb.EnsureBoardColliderAndVisual();
+    }
 
-        // Anchor timber bracket connecting plaque cleanly back into the granite cave wall
-        Shader urp = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        Material woodMat = new Material(urp) { color = new Color(0.30f, 0.19f, 0.10f) };
-        GameObject bracket = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        bracket.name = "WallAnchorBracket";
-        bracket.transform.SetParent(signGo.transform, false);
-        bracket.transform.localPosition = new Vector3(0f, 0f, 0.52f);
-        bracket.transform.localScale = new Vector3(0.24f, 0.22f, 1.05f);
-        Collider bc = bracket.GetComponent<Collider>();
-        if (bc != null)
+    private static Vector3 SampleGroundPointIgnoring(Vector2 xz, Transform ignoreRoot)
+    {
+        RaycastHit[] hits = Physics.RaycastAll(new Vector3(xz.x, 80f, xz.y), Vector3.down, 160f, ~0, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        for (int i = 0; i < hits.Length; i++)
         {
-            if (Application.isPlaying) Destroy(bc);
-            else DestroyImmediate(bc);
+            Collider c = hits[i].collider;
+            if (c == null) continue;
+            if (ignoreRoot != null && c.transform.IsChildOf(ignoreRoot)) continue;
+            if (WorldDropHelper.IsWaterCollider(c)) continue;
+            return hits[i].point;
         }
-        bracket.GetComponent<Renderer>().sharedMaterial = woodMat;
+        return SampleGroundPoint(xz);
     }
 }

@@ -56,13 +56,52 @@ public static class AshboundPhase3WoodSetup
         halfLog.worldDropPrefab = halfLogPrefab;
         EditorUtility.SetDirty(halfLog);
 
+        CreateOrUpdateHalfLogRecipe(halfLog);
+
         AssetDatabase.SaveAssets();
         AshboundRegistryBuilder.SyncRegistry(silent: true);
 
         if (!silent)
         {
-            Debug.Log("[AshboundPhase3WoodSetup] Half-Log item & drop prefab synced!");
+            Debug.Log("[AshboundPhase3WoodSetup] Half-Log item, recipe & drop prefab synced!");
         }
+    }
+
+    private static void CreateOrUpdateHalfLogRecipe(ItemData halfLog)
+    {
+        if (halfLog == null) return;
+        const string recipesDir = "Assets/ScriptableObjects/Recipes";
+        if (!AssetDatabase.IsValidFolder(recipesDir))
+        {
+            Directory.CreateDirectory(recipesDir);
+            AssetDatabase.Refresh();
+        }
+
+        ItemData woodItem = AssetDatabase.LoadAssetAtPath<ItemData>($"{ItemsDir}/wood.asset")
+            ?? AshboundAssetRegistry.GetItem("wood");
+        if (woodItem == null) return;
+
+        string recipePath = $"{recipesDir}/recipe_half_log.asset";
+        CraftingRecipe recipe = AssetDatabase.LoadAssetAtPath<CraftingRecipe>(recipePath);
+        if (recipe == null)
+        {
+            recipe = ScriptableObject.CreateInstance<CraftingRecipe>();
+            AssetDatabase.CreateAsset(recipe, recipePath);
+        }
+
+        recipe.recipeId = "recipe_half_log";
+        recipe.recipeName = "Split Half-Logs";
+        recipe.description = "Split 1 Log into 2 Half-Logs inside your backpack for building bridges and cabins.";
+        recipe.requiredStation = CraftingStationType.HandCrafting;
+        recipe.ingredients = new System.Collections.Generic.List<LevelUpgradeCost>
+        {
+            new LevelUpgradeCost { item = woodItem, amount = 1 }
+        };
+        recipe.resultItem = halfLog;
+        recipe.resultAmount = 2;
+        recipe.craftDuration = 0f;
+        recipe.requiresActiveFire = false;
+        EditorUtility.SetDirty(recipe);
     }
 
     private static GameObject CreateOrUpdateHalfLogPrefab()

@@ -16,18 +16,28 @@ public class BridgeRepairNote : MonoBehaviour, IInteractable
 
     private void Awake()
     {
-        Transform oldGroundBoard = transform.Find("StoryBoard_WorldModel");
-        if (oldGroundBoard != null)
-        {
-            if (Application.isPlaying) Destroy(oldGroundBoard.gameObject);
-            else DestroyImmediate(oldGroundBoard.gameObject);
-        }
+        CleanLegacyChildren();
         EnsureStandingDestinationSign();
     }
 
     private void Start()
     {
+        CleanLegacyChildren();
         EnsureStandingDestinationSign();
+    }
+
+    private void CleanLegacyChildren()
+    {
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            Transform c = transform.GetChild(i);
+            if (c == null) continue;
+            string n = c.name;
+            if (n != "SignPost_Wood" && n != "SignPost_Frame" && n != "SignPost_Plaque")
+            {
+                DestroySafe(c.gameObject);
+            }
+        }
     }
 
     private void EnsureStandingDestinationSign()
@@ -73,24 +83,24 @@ public class BridgeRepairNote : MonoBehaviour, IInteractable
         plaque.GetComponent<Renderer>().sharedMaterial = boardMat;
         focusPlaque = plaque.transform;
 
-        string dirLabel = string.IsNullOrEmpty(destinationName)
-            ? "ROAD TO NEXT ISLAND\n(NEEDS REPAIR)"
-            : $"ROAD TO {destinationName.ToUpperInvariant()}\n(NEEDS REPAIR)";
+        string targetUpper = string.IsNullOrEmpty(destinationName) ? "NEXT ISLAND" : destinationName.ToUpperInvariant();
+        string dirLabel = $"ROAD TO {targetUpper}\n(NEEDS REPAIR)\n\nChop Trees & Split Logs into Half-Logs.\nCraft Rope & press [E] at the broken span.";
 
-        // Crisp dark ink front-facing TextMesh
+        // Crisp dark ink front-facing TextMesh (hardware Cull Back — completely invisible from behind!)
         GameObject txtGo = new GameObject("BridgeSign_3DText");
         txtGo.transform.SetParent(plaque.transform, false);
-        txtGo.transform.localPosition = new Vector3(0f, 0f, -0.62f);
+        txtGo.transform.localPosition = new Vector3(0f, 0f, -0.58f);
         txtGo.transform.localRotation = Quaternion.identity;
-        txtGo.transform.localScale = new Vector3(0.085f / 1.36f, 0.085f / 0.54f, 1f);
+        txtGo.transform.localScale = new Vector3(0.044f / 1.36f, 0.044f / 0.54f, 1f);
         TextMesh tm = txtGo.AddComponent<TextMesh>();
         tm.text = dirLabel;
-        tm.fontSize = 38;
-        tm.characterSize = 0.25f;
+        tm.fontSize = 30;
+        tm.characterSize = 0.22f;
         tm.anchor = TextAnchor.MiddleCenter;
         tm.alignment = TextAlignment.Center;
         tm.fontStyle = FontStyle.Bold;
         tm.color = new Color(0.09f, 0.05f, 0.02f);
+        DiegeticStoryBoardReader.ApplyFrontOnlyTextMaterial(tm, tm.color);
     }
 
     private static void DestroySafe(Object o)
@@ -102,21 +112,26 @@ public class BridgeRepairNote : MonoBehaviour, IInteractable
 
     public string GetInteractionPrompt()
     {
+        Transform frontRef = focusPlaque != null ? focusPlaque : transform;
+        if (!DiegeticStoryBoardReader.IsInteractorInFront(frontRef, Vector3.back, null)) return "";
         return $"[E] Read {destinationName} Signpost";
     }
 
     public void OnInteract(GameObject interactor)
     {
+        Transform frontRef = focusPlaque != null ? focusPlaque : transform;
+        if (!DiegeticStoryBoardReader.IsInteractorInFront(frontRef, Vector3.back, interactor)) return;
+
         string msg = string.IsNullOrEmpty(customNote)
             ? $"The storm tore away the middle spans across to {destinationName}!\n\nChop trees, split Logs with an Axe for Half-Logs, and craft Rope. Walk to the broken edge and press [E] to rebuild each span."
             : customNote;
 
         DiegeticStoryBoardReader.OpenInWorldZoom(
-            focusPlaque != null ? focusPlaque : transform,
+            frontRef,
             $"{destinationName} Bridge Sign",
             msg,
-            zoomDist: 1.08f,
-            localLookDir: new Vector3(0f, 0.04f, -1f).normalized);
+            zoomDist: 1.05f,
+            localLookDir: new Vector3(0f, 0.02f, -1f).normalized);
 
         if (UIManager.Instance != null && AshboundGameModeManager.AreHintsEnabled)
         {

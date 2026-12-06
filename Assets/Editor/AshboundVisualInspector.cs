@@ -160,19 +160,10 @@ public static class AshboundVisualInspector
 
             var pack = DiegeticBackpackController.GetOrCreate();
             pack.ShowOnGround(playerGo);
+            cust.BuildOrRefreshVisuals(forceRebuild: true);
+            cust.ApplyBackpackCraftingPose(0.5f);
 
-            // Apply realistic kneeling pose onto Hero joints in EditMode QA so we inspect kneeling + open tarp!
-            foreach (Transform t in playerGo.GetComponentsInChildren<Transform>(true))
-            {
-                if (t.name == "PelvisPivot") t.localPosition = new Vector3(0f, 0.41f, 0f);
-                else if (t.name == "TorsoPivot") t.localRotation = Quaternion.Euler(26f, 0f, 0f);
-                else if (t.name == "ThighLPivot" || t.name == "ThighRPivot") t.localRotation = Quaternion.Euler(-80f, 0f, 0f);
-                else if (t.name == "CalfLPivot" || t.name == "CalfRPivot") t.localRotation = Quaternion.Euler(124f, 0f, 0f);
-                else if (t.name == "ArmLPivot") t.localRotation = Quaternion.Euler(-38f, 0f, 10f);
-                else if (t.name == "ArmRPivot") t.localRotation = Quaternion.Euler(-42f, 0f, -10f);
-            }
-
-            // Frame 3/4 view looking down at kneeling Survivor & Open 3D Backpack on ground
+            // Frame 3/4 view looking down at kneeling Survivor, empty back, Open 3D Backpack & CraftWorkMat on ground
             Vector3 pPos = playerGo.transform.position;
             Vector3 fwd = new Vector3(playerGo.transform.forward.x, 0f, playerGo.transform.forward.z).normalized;
             Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
@@ -180,6 +171,7 @@ public static class AshboundVisualInspector
             cam.transform.LookAt(pPos + fwd * 0.55f - Vector3.up * 0.65f);
             RenderCameraToPng(cam, Path.Combine(OutputDir, "13_DiegeticBackpack_Ground.png"));
             pack.HideFromGround();
+            cust.BuildOrRefreshVisuals(forceRebuild: true);
         }
 
         // 5. Capture Cave #1 nestled in Twin-Mountain Gorge (V2 caves with Pickaxe Seal & Subterranean Burrow)
@@ -247,9 +239,20 @@ public static class AshboundVisualInspector
             cam.transform.position = wp + new Vector3(5.6f, 2.75f, -5.0f);
             cam.transform.LookAt(wp + new Vector3(0.75f, 0.45f, -0.55f));
             RenderCameraToPng(cam, Path.Combine(OutputDir, "16_Island1_WreckBeach_And_Wildlife.png"));
+
+            if (chestComp != null)
+            {
+                chestComp.OnInteract(playerGo);
+                Transform lid = chestComp.transform.Find("Chest_Visual/LidPivot");
+                if (lid != null) lid.localRotation = Quaternion.Euler(-82f, 0f, 0f);
+                Transform cp = chestComp.transform;
+                cam.transform.position = cp.position + cp.forward * 1.15f + Vector3.up * 1.05f;
+                cam.transform.LookAt(cp.position + Vector3.up * 0.36f);
+                RenderCameraToPng(cam, Path.Combine(OutputDir, "16b_WreckChest_Opened_Lighter_Note.png"));
+            }
         }
 
-        // 7b. Capture Standing 3D Signpost at Desert Bridge
+        // 7b. Capture Standing 3D Signpost at Desert Bridge (Front + Back Side Verification) & Cave Ground Sign
         foreach (var note in UnityEngine.Object.FindObjectsByType<BridgeRepairNote>(FindObjectsInactive.Exclude))
         {
             if (note != null) InvokeLifecycle(note, "Awake");
@@ -260,10 +263,21 @@ public static class AshboundVisualInspector
             var sign = bridge1.GetComponentInChildren<BridgeRepairNote>(true);
             if (sign != null)
             {
-                cam.transform.position = sign.transform.position - sign.transform.forward * 2.8f + Vector3.up * 1.4f;
-                cam.transform.LookAt(sign.transform.position + Vector3.up * 0.9f);
+                cam.transform.position = sign.transform.position - sign.transform.forward * 2.4f + Vector3.up * 1.45f;
+                cam.transform.LookAt(sign.transform.position + Vector3.up * 1.05f);
                 RenderCameraToPng(cam, Path.Combine(OutputDir, "14b_Bridge_Signpost_3DText.png"));
+
+                cam.transform.position = sign.transform.position + sign.transform.forward * 2.4f + Vector3.up * 1.45f;
+                cam.transform.LookAt(sign.transform.position + Vector3.up * 1.05f);
+                RenderCameraToPng(cam, Path.Combine(OutputDir, "14c_Bridge_Signpost_BackView.png"));
             }
+        }
+        GameObject caveSign = GameObject.Find("CaveGroundSign_Pickaxe");
+        if (caveSign != null)
+        {
+            cam.transform.position = caveSign.transform.position - caveSign.transform.forward * 2.5f + Vector3.up * 1.45f;
+            cam.transform.LookAt(caveSign.transform.position + Vector3.up * 1.0f);
+            RenderCameraToPng(cam, Path.Combine(OutputDir, "15f_Cave_Exterior_GroundSign.png"));
         }
 
         // 8. Capture Island 1 Living Wildlife (Farm Cows/Sheep/Boars + Flying Birds)
@@ -1131,17 +1145,25 @@ public static class AshboundVisualInspector
         AshboundRuntimeSceneBootstrap.RunGameplaySceneSetup();
         GameObject hull = GameObject.Find("Wreck_TimberHull");
         int solidHullCols = 0;
+        bool hasEntryRamp = false, hasSternWall = false, hasMastWall = false;
         if (hull != null)
         {
             foreach (Collider c in hull.GetComponentsInChildren<Collider>(true))
                 if (c != null && c.enabled && !c.isTrigger) solidHullCols++;
+            hasEntryRamp = hull.transform.Find("HullCol_EntryRamp") != null;
+            hasSternWall = hull.transform.Find("HullCol_Stern") != null;
+            hasMastWall = hull.transform.Find("HullCol_Mast") != null;
         }
-        if (solidHullCols < 4)
+        GameObject relocatedPlayer = GameObject.FindWithTag("Player") ?? GameObject.Find("player");
+        float campDist = relocatedPlayer != null
+            ? Vector2.Distance(new Vector2(relocatedPlayer.transform.position.x, relocatedPlayer.transform.position.z), new Vector2(-94f, 114f))
+            : 999f;
+        if (solidHullCols < 4 || !hasEntryRamp || hasSternWall || hasMastWall || campDist > 22f)
         {
-            Debug.LogError($"[SelfCheck FAIL] Wreck_TimberHull solid colliders={solidHullCols} (< 4)");
+            Debug.LogError($"[SelfCheck FAIL] Shipwreck/Spawn check: solidCols={solidHullCols}, ramp={hasEntryRamp}, sternWall={hasSternWall}, mastWall={hasMastWall}, campDist={campDist:F1}m");
             failures++;
         }
-        else Debug.Log($"[SelfCheck PASS] Wreck_TimberHull solid colliders={solidHullCols}");
+        else Debug.Log($"[SelfCheck PASS] Wreck_TimberHull walkable (solidCols={solidHullCols}, open entry ramp, no blocking stern/mast walls) & Player relocated West ({campDist:F1}m from target).");
 
         SailorIntroNote sailor = UnityEngine.Object.FindAnyObjectByType<SailorIntroNote>();
         if (sailor == null || sailor is IInteractable)
@@ -1179,13 +1201,59 @@ public static class AshboundVisualInspector
         {
             InvokeLifecycle(chest, "Awake");
             chest.OnInteract(inv.gameObject);
+            var chestLighter = chest.GetComponentInChildren<ChestLighterPickup>(true);
+            var chestNote = chest.GetComponentInChildren<ChestNoteInteractable>(true);
+            bool lighterActive = chestLighter != null && chestLighter.gameObject.activeInHierarchy;
+            bool noteActive = chestNote != null && chestNote.gameObject.activeInHierarchy;
+            if (lighterActive) chestLighter.OnInteract(inv.gameObject);
             int lighters = inv.GetItemCountById("lighter");
-            if (!chest.isOpened || lighters < 1)
+            GameObject probeGo = new GameObject("SelfCheck_FrontProbe");
+            bool noteBlockedBehind = false;
+            bool noteAllowedFront = false;
+            if (chestNote != null)
             {
-                Debug.LogError($"[SelfCheck FAIL] Wreck_SupplyChest interact failed: opened={chest.isOpened}, lighters={lighters}");
+                probeGo.transform.position = chestNote.transform.position + chestNote.transform.forward * 1.5f;
+                noteBlockedBehind = !DiegeticStoryBoardReader.IsInteractorInFront(chestNote.transform, Vector3.back, probeGo);
+                probeGo.transform.position = chestNote.transform.position - chestNote.transform.forward * 1.5f;
+                noteAllowedFront = DiegeticStoryBoardReader.IsInteractorInFront(chestNote.transform, Vector3.back, probeGo);
+            }
+            UnityEngine.Object.DestroyImmediate(probeGo);
+            if (!chest.isOpened || !noteActive || lighters < 1 || !noteBlockedBehind || !noteAllowedFront)
+            {
+                Debug.LogError($"[SelfCheck FAIL] Wreck_SupplyChest check: opened={chest.isOpened}, lighterActive={lighterActive}, lighters={lighters}, noteActive={noteActive}, front={noteAllowedFront}, blockedBehind={noteBlockedBehind}");
                 failures++;
             }
-            else Debug.Log($"[SelfCheck PASS] Wreck_SupplyChest opened={chest.isOpened}, Lighter granted count={lighters}");
+            else Debug.Log($"[SelfCheck PASS] Wreck_SupplyChest opened cleanly -> Lighter #1 looted ({lighters}), 3D ChestNote active & front-only verified.");
+        }
+
+        // Clear inventory between test blocks so capacity=16 doesn't overflow subsequent checks
+        void ResetTestInventory()
+        {
+            foreach (var s in inv.hotbarSlots) if (s != null) { s.item = null; s.quantity = 0; }
+            foreach (var s in inv.Slots) if (s != null) { s.item = null; s.quantity = 0; }
+        }
+
+        // Verify recipe_half_log explicitly first with a clean inventory
+        ResetTestInventory();
+        CraftingRecipe halfLogRecipe = null;
+        if (cm.allRecipes != null)
+        {
+            foreach (CraftingRecipe r in cm.allRecipes)
+            {
+                if (r != null && r.resultItem != null && r.resultItem.itemId == "half_log")
+                {
+                    halfLogRecipe = r;
+                    break;
+                }
+            }
+        }
+        bool craftedHalfLog = false;
+        if (halfLogRecipe != null)
+        {
+            foreach (var ing in halfLogRecipe.ingredients)
+                if (ing.item != null) inv.AddItem(ing.item, Mathf.Max(1, ing.amount));
+            int beforeHl = inv.GetTotalItemCount(halfLogRecipe.resultItem);
+            craftedHalfLog = cm.TryCraft(halfLogRecipe) && inv.GetTotalItemCount(halfLogRecipe.resultItem) >= beforeHl + 2;
         }
 
         int craftedCount = 0;
@@ -1196,20 +1264,21 @@ public static class AshboundVisualInspector
                 if (r == null || r.resultItem == null) continue;
                 if (r.requiredStation != CraftingStationType.HandCrafting && r.requiredStation != CraftingStationType.CraftingTable) continue;
                 if (r.ingredients == null || r.ingredients.Count == 0) continue;
+                ResetTestInventory();
                 int before = inv.GetTotalItemCount(r.resultItem);
                 foreach (var ing in r.ingredients)
                     if (ing.item != null) inv.AddItem(ing.item, Mathf.Max(1, ing.amount));
                 if (cm.TryCraft(r) && inv.GetTotalItemCount(r.resultItem) > before)
                     craftedCount++;
-                if (craftedCount >= 3) break;
             }
         }
-        if (craftedCount < 2)
+        ResetTestInventory();
+        if (craftedCount < 2 || !craftedHalfLog)
         {
-            Debug.LogError($"[SelfCheck FAIL] Only crafted {craftedCount} recipes in HandCrafting!");
+            Debug.LogError($"[SelfCheck FAIL] HandCrafting check: craftedCount={craftedCount}, craftedHalfLog={craftedHalfLog}");
             failures++;
         }
-        else Debug.Log($"[SelfCheck PASS] Successfully crafted {craftedCount} recipes (including CraftingTable tools in backpack).");
+        else Debug.Log($"[SelfCheck PASS] Successfully crafted {craftedCount} recipes in Backpack (including recipe_half_log!).");
 
         // 3. Animal Grounding, Desert Rabbits & Spreading
         FarmAnimalSpawner.EnsureCreatedRuntime();
@@ -1232,7 +1301,7 @@ public static class AshboundVisualInspector
             we.MaintainEcosystem();
         }
         int i1Rabbits = 0, desertRabbits = 0, floatingAnimals = 0, nearStartPredators = 0;
-        Vector3 startSpawn = new Vector3(98f, 6f, 113f);
+        Vector3 startSpawn = new Vector3(-96f, 6f, 116f);
         foreach (var fa in UnityEngine.Object.FindObjectsByType<FarmAnimalAI>(FindObjectsInactive.Exclude))
         {
             InvokeLifecycle(fa, "Awake");
@@ -1326,23 +1395,79 @@ public static class AshboundVisualInspector
             testMount.DismountPlayer(false);
         }
 
-        // 4c. Wall-mounted Cave Signs, Bridge Signpost, & Zero Ground StoryBoards
-        if (GameObject.Find("StoryBoard_CampShore") != null)
+        // 4c. Exterior Ground Cave Signs, Front-Only Bridge Signposts, Zero Legacy Ground StoryBoards & Zero Duplicate Bridge Signs
+        if (GameObject.Find("StoryBoard_CampShore") != null || GameObject.Find("StoryBoard_TwinPeakGorge") != null)
         {
-            Debug.LogError("[SelfCheck FAIL] Legacy ground StoryBoard_CampShore still exists!");
+            Debug.LogError("[SelfCheck FAIL] Legacy ground StoryBoard still exists!");
             failures++;
         }
-        int wallSigns = 0;
+        int caveGroundSigns = 0;
         foreach (var lb in UnityEngine.Object.FindObjectsByType<IslandLoreBoard>(FindObjectsInactive.Exclude))
         {
-            if (lb != null && lb.isWallMounted) wallSigns++;
+            if (lb != null && !lb.isWallMounted && (lb.gameObject.name.StartsWith("CaveGroundSign_")))
+                caveGroundSigns++;
         }
-        if (wallSigns < 2)
+        int duplicateBridgeSigns = 0;
+        int frontOnlyBridgeSigns = 0;
+        GameObject signProbe = new GameObject("SelfCheck_SignProbe");
+        foreach (var bn in UnityEngine.Object.FindObjectsByType<BridgeRepairNote>(FindObjectsInactive.Exclude))
         {
-            Debug.LogError($"[SelfCheck FAIL] Expected >= 2 wall-mounted Cave Signs, found {wallSigns}");
+            if (bn == null) continue;
+            InvokeLifecycle(bn, "Awake");
+            signProbe.transform.position = bn.transform.position - bn.transform.forward * 2f;
+            bool frontOk = DiegeticStoryBoardReader.IsInteractorInFront(bn.transform, Vector3.back, signProbe);
+            signProbe.transform.position = bn.transform.position + bn.transform.forward * 2f;
+            bool backBlocked = !DiegeticStoryBoardReader.IsInteractorInFront(bn.transform, Vector3.back, signProbe);
+            if (frontOk && backBlocked)
+                frontOnlyBridgeSigns++;
+            foreach (Transform tr in bn.GetComponentsInChildren<Transform>(true))
+                if (tr.name.Contains("BridgeRepairNote_Prefab")) duplicateBridgeSigns++;
+        }
+        UnityEngine.Object.DestroyImmediate(signProbe);
+        Shader frontTextShader = Shader.Find("Ashbound/FrontOnly3DText");
+        if (caveGroundSigns < 2 || duplicateBridgeSigns > 0 || frontOnlyBridgeSigns < 3 || frontTextShader == null)
+        {
+            Debug.LogError($"[SelfCheck FAIL] Signs check: caveGroundSigns={caveGroundSigns}, dupBridgeSigns={duplicateBridgeSigns}, frontOnlyBridgeSigns={frontOnlyBridgeSigns}, frontShader={frontTextShader != null}");
             failures++;
         }
-        else Debug.Log($"[SelfCheck PASS] Zero ground CampShore boards & {wallSigns} wall-mounted Cave Signs active.");
+        else Debug.Log($"[SelfCheck PASS] Signs clean: {caveGroundSigns} exterior ground cave signs, {frontOnlyBridgeSigns} front-only bridge signposts (0 duplicates, Ashbound/FrontOnly3DText active).");
+
+        // 4d. Farm-Only Cow Milking & Live Sheep Shearing (While Wild Sheep Death Still Drops Wool)
+        bool cowOutsideBlocked = false, cowInsideWorked = false, wildSheepDropsWool = false;
+        GameObject penHost = new GameObject("SelfCheck_TempPen");
+        penHost.transform.position = new Vector3(-70f, 5f, 100f);
+        var enclosure = penHost.AddComponent<FarmEnclosure>();
+        InvokeLifecycle(enclosure, "OnEnable");
+        enclosure.isClosedPen = true;
+        GameObject cowGo = new GameObject("SelfCheck_Cow");
+        cowGo.transform.position = new Vector3(-20f, 5f, 20f);
+        var cowAi = cowGo.AddComponent<FarmAnimalAI>();
+        cowAi.species = FarmAnimalSpecies.Cow;
+        int milkBeforeOut = inv.GetItemCountById("fresh_milk");
+        cowAi.OnInteract(inv.gameObject);
+        cowOutsideBlocked = !cowAi.IsInsideFarmPen() && inv.GetItemCountById("fresh_milk") == milkBeforeOut;
+        cowGo.transform.position = penHost.transform.position;
+        cowAi.OnInteract(inv.gameObject);
+        cowInsideWorked = cowAi.IsInsideFarmPen() && inv.GetItemCountById("fresh_milk") > milkBeforeOut;
+        InvokeLifecycle(enclosure, "OnDisable");
+
+        GameObject sheepGo = new GameObject("SelfCheck_WildSheep");
+        sheepGo.transform.position = new Vector3(-25f, 5f, 20f);
+        var sheepAi = sheepGo.AddComponent<FarmAnimalAI>();
+        sheepAi.species = FarmAnimalSpecies.Sheep;
+        int woolDropsBefore = UnityEngine.Object.FindObjectsByType<WorldPickup>(FindObjectsInactive.Exclude).Length;
+        sheepAi.TakeHit(Vector3.zero, 999);
+        int woolDropsAfter = UnityEngine.Object.FindObjectsByType<WorldPickup>(FindObjectsInactive.Exclude).Length;
+        wildSheepDropsWool = woolDropsAfter > woolDropsBefore;
+        UnityEngine.Object.DestroyImmediate(cowGo);
+        UnityEngine.Object.DestroyImmediate(sheepGo);
+        UnityEngine.Object.DestroyImmediate(penHost);
+        if (!cowOutsideBlocked || !cowInsideWorked || !wildSheepDropsWool)
+        {
+            Debug.LogError($"[SelfCheck FAIL] Livestock pen check: outBlocked={cowOutsideBlocked}, inWorked={cowInsideWorked}, wildSheepWool={wildSheepDropsWool}");
+            failures++;
+        }
+        else Debug.Log("[SelfCheck PASS] Farm-only Milk/Shear enforced (blocked in wild, works inside FarmEnclosure; wild Sheep death drops wool).");
 
         // 5. Real Rock & Tree Deformation (isReadable check)
         TreeGathering tG = UnityEngine.Object.FindAnyObjectByType<TreeGathering>();
@@ -1448,7 +1573,7 @@ public static class AshboundVisualInspector
         int nearChickens = 0;
         foreach (var ch in UnityEngine.Object.FindObjectsByType<ChickenAI>(FindObjectsInactive.Exclude))
         {
-            if (ch != null && Vector2.Distance(new Vector2(ch.transform.position.x, ch.transform.position.z), new Vector2(98f, 113f)) < 35f)
+            if (ch != null && Vector2.Distance(new Vector2(ch.transform.position.x, ch.transform.position.z), new Vector2(-96f, 116f)) < 40f)
                 nearChickens++;
         }
         int i1Trees = 0, badRiverTrees = 0, badPeakTrees = 0;
@@ -1478,6 +1603,52 @@ public static class AshboundVisualInspector
         }
         else Debug.Log($"[SelfCheck PASS] Island 1 ecology clean: nearSpawnChickens=0, i1Trees={i1Trees}, riverTrees=0, peakTrees=0, badGrass=0.");
 
+        // 8. Delta Auto-Updater PlanDeltaDownload Check (Direct Patch + Skipped-Version Hash Diff + Engine Fallback)
+        string tmpUpdateDir = Path.Combine(Path.GetTempPath(), "AshboundDeltaSelfCheck");
+        if (Directory.Exists(tmpUpdateDir)) Directory.Delete(tmpUpdateDir, true);
+        Directory.CreateDirectory(tmpUpdateDir);
+        string engFile = Path.Combine(tmpUpdateDir, "UnityPlayer.dll");
+        File.WriteAllBytes(engFile, new byte[] { 1, 2, 3, 4 });
+        string coreFile = Path.Combine(tmpUpdateDir, "Assembly-CSharp.dll");
+        File.WriteAllBytes(coreFile, new byte[] { 5, 6, 7 });
+        string engSha;
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            engSha = BitConverter.ToString(sha.ComputeHash(new byte[] { 1, 2, 3, 4 })).Replace("-", "");
+
+        var mf = new AshboundAutoUpdater.BuildManifestJson
+        {
+            version = "1.2.0",
+            patchFromVersion = "1.1.0",
+            patchAsset = "Ashbound_Patch_v1.1.0_to_v1.2.0.zip",
+            patchSizeBytes = 2500000,
+            coreAsset = "Ashbound_Delta_Core.zip",
+            coreSizeBytes = 2100000,
+            assetsAsset = "Ashbound_Delta_Assets.zip",
+            assetsSizeBytes = 24000000,
+            fullAsset = "Ashbound_Standalone_Win64.zip",
+            fullSizeBytes = 71000000,
+            files = new[]
+            {
+                new AshboundAutoUpdater.ManifestFileEntry { path = "UnityPlayer.dll", sha256 = engSha, size = 4, layer = "engine" },
+                new AshboundAutoUpdater.ManifestFileEntry { path = "Assembly-CSharp.dll", sha256 = "DEAD0000", size = 3, layer = "core" }
+            }
+        };
+        var pDirect = AshboundAutoUpdater.PlanDeltaDownload(mf, "1.1.0", "1.2.0", tmpUpdateDir, null, "");
+        var pLayer = AshboundAutoUpdater.PlanDeltaDownload(mf, "1.0.0", "1.2.0", tmpUpdateDir, null, "");
+        mf.files[0].sha256 = "DIFF0000";
+        var pFallback = AshboundAutoUpdater.PlanDeltaDownload(mf, "1.0.0", "1.2.0", tmpUpdateDir, null, "https://example.com/full.zip");
+        Directory.Delete(tmpUpdateDir, true);
+
+        bool deltaOk = pDirect.isDelta && pDirect.targets.Count == 1 && pDirect.targets[0].assetName == "Ashbound_Patch_v1.1.0_to_v1.2.0.zip"
+            && pLayer.isDelta && pLayer.targets.Count == 1 && pLayer.targets[0].assetName == "Ashbound_Delta_Core.zip"
+            && !pFallback.isDelta && pFallback.targets.Count == 1 && pFallback.targets[0].assetName == "Ashbound_Standalone_Win64.zip";
+        if (!deltaOk)
+        {
+            Debug.LogError($"[SelfCheck FAIL] Delta updater plan mismatch: direct={pDirect.modeLabel}/{pDirect.targets.Count}, layer={pLayer.modeLabel}/{pLayer.targets.Count}, fb={pFallback.modeLabel}/{pFallback.targets.Count}");
+            failures++;
+        }
+        else Debug.Log("[SelfCheck PASS] Delta Auto-Updater verified: Direct Patch, Multi-Version Core-Only Layer Diff, & Engine Full-Fallback OK.");
+
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         if (failures > 0)
         {
@@ -1486,7 +1657,58 @@ public static class AshboundVisualInspector
         }
         else
         {
-            Debug.Log("=== [SelfCheck] ALL 5 PLAYTEST CHECKS PASSED (0 failures)! ===");
+            Debug.Log("=== [SelfCheck] ALL PLAYTEST CHECKS PASSED (0 failures)! ===");
+        }
+    }
+
+    [MenuItem("Tools/Ashbound/Relocate Start Camp To Western Cove")]
+    public static void RelocateStartCampInSceneMenu()
+    {
+        AshboundPhase3WoodSetup.SetupWoodAssets(true);
+        EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity", OpenSceneMode.Single);
+        Physics.SyncTransforms();
+
+        GameObject playerGo = GameObject.FindWithTag("Player") ?? GameObject.Find("player");
+        if (playerGo != null && WorldDropHelper.TrySampleSolidGround(new Vector3(-94f, 40f, 114f), playerGo.transform, out Vector3 pGround))
+        {
+            playerGo.transform.position = pGround + Vector3.up * 1.05f;
+            playerGo.transform.rotation = Quaternion.Euler(0f, 115f, 0f);
+            EditorUtility.SetDirty(playerGo);
+        }
+
+        GameObject fireGo = GameObject.Find("Campfire");
+        if (fireGo != null && WorldDropHelper.TrySampleSolidGround(new Vector3(-98f, 40f, 118f), fireGo.transform, out Vector3 fGround))
+        {
+            fireGo.transform.position = fGround + Vector3.up * 0.04f;
+            EditorUtility.SetDirty(fireGo);
+        }
+
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        EditorSceneManager.SaveOpenScenes();
+        Debug.Log("[RelocateStartCampInSceneMenu] Saved SampleScene.unity with Western Cove spawn & Campfire + half_log recipe.");
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+    }
+
+    public static void ProbeIsland1OppositeShore()
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity", OpenSceneMode.Single);
+        Physics.SyncTransforms();
+        GameObject map = GameObject.Find("Terrain.001") ?? GameObject.Find("final_map3") ?? GameObject.Find("final_map3_Mesh_Hierarchy");
+        foreach (var mc in UnityEngine.Object.FindObjectsByType<MeshCollider>(FindObjectsInactive.Exclude))
+        {
+            if (mc.gameObject.name.Contains("Terrain") || mc.gameObject.name.Contains("final_map3"))
+                Debug.Log($"[ShoreProbe] MeshCollider '{mc.gameObject.name}' bounds={mc.bounds.min} -> {mc.bounds.max}");
+        }
+        for (int x = -110; x <= 160; x += 20)
+        {
+            for (int z = -100; z <= 160; z += 20)
+            {
+                if (Physics.Raycast(new Vector3(x, 80f, z), Vector3.down, out RaycastHit hit, 120f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (!WorldDropHelper.IsWaterCollider(hit.collider) && hit.point.y >= 1.2f && hit.point.y <= 10f && hit.normal.y >= 0.80f)
+                        Debug.Log($"[ShoreProbe] ({x},{z}) -> y={hit.point.y:F2} normY={hit.normal.y:F2}");
+                }
+            }
         }
     }
 }

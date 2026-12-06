@@ -56,10 +56,29 @@ public class Island1Completer : MonoBehaviour
         CleanAndEnrichIsland1Environment(root.transform);
     }
 
+    private static readonly Vector2 NewCampXZ = new Vector2(-94f, 114f);
+    private static readonly Vector2 NewFireXZ = new Vector2(-98f, 118f);
+    private static readonly Vector2 NewWreckXZ = new Vector2(-108f, 122f);
+
     private void BuildDeadSailorWreckBeach(Transform parent)
     {
-        // Starting shipwreck beach cove right near Campfire (93.8, 3.9, 114.4)
-        Vector3 wreckPos = SnapToGround(new Vector3(84.5f, 25f, 121.0f));
+        // Relocate player & Campfire if still at legacy NE shore (98,113) so camp always starts cleanly at Far Western Cove!
+        GameObject playerGo = GameObject.FindWithTag("Player") ?? GameObject.Find("player");
+        if (playerGo != null && Vector2.Distance(new Vector2(playerGo.transform.position.x, playerGo.transform.position.z), new Vector2(98f, 113f)) < 25f)
+        {
+            Vector3 pPos = SnapToGround(new Vector3(NewCampXZ.x, 30f, NewCampXZ.y)) + Vector3.up * 1.05f;
+            PlayerMovement pm = playerGo.GetComponent<PlayerMovement>();
+            if (pm != null && Application.isPlaying) pm.Teleport(pPos);
+            else playerGo.transform.position = pPos;
+        }
+        GameObject fireGo = GameObject.Find("Campfire");
+        if (fireGo != null && Vector2.Distance(new Vector2(fireGo.transform.position.x, fireGo.transform.position.z), new Vector2(93.8f, 114.4f)) < 25f)
+        {
+            fireGo.transform.position = SnapToGround(new Vector3(NewFireXZ.x, 30f, NewFireXZ.y)) + Vector3.up * 0.04f;
+        }
+
+        // Starting shipwreck beach cove at the Far Western Shore (-108, 122), away from the 3 Island Bridges!
+        Vector3 wreckPos = SnapToGround(new Vector3(NewWreckXZ.x, 25f, NewWreckXZ.y));
         GameObject wreckSite = new GameObject("DeadSailor_WreckSite");
         wreckSite.transform.SetParent(parent, false);
         wreckSite.transform.position = wreckPos;
@@ -70,33 +89,32 @@ public class Island1Completer : MonoBehaviour
             GameObject debris = Instantiate(debrisPref, wreckSite.transform);
             debris.name = "Wreck_TimberHull";
             debris.transform.localPosition = Vector3.zero;
-            debris.transform.localRotation = Quaternion.Euler(0f, 24f, 0f);
-            debris.transform.localScale = Vector3.one * 1.18f;
+            debris.transform.localRotation = Quaternion.Euler(0f, 38f, 0f);
+            debris.transform.localScale = Vector3.one * 1.42f;
 
-            // Physical hull colliders so the player collides with planks & can step inside/onto the boat cleanly
-            AddHullBoxCollider(debris.transform, "HullCol_Floor", new Vector3(0f, 0.16f, 0.05f), new Vector3(1.48f, 0.22f, 3.65f));
-            AddHullBoxCollider(debris.transform, "HullCol_PortWall", new Vector3(-0.76f, 0.44f, -0.15f), new Vector3(0.22f, 0.62f, 3.45f));
-            AddHullBoxCollider(debris.transform, "HullCol_StarboardWall", new Vector3(0.76f, 0.44f, -0.15f), new Vector3(0.22f, 0.62f, 3.45f));
-            AddHullBoxCollider(debris.transform, "HullCol_Stern", new Vector3(0f, 0.44f, -1.85f), new Vector3(1.56f, 0.58f, 0.24f));
-            AddHullBoxCollider(debris.transform, "HullCol_BowProw", new Vector3(0f, 0.58f, 2.05f), new Vector3(0.95f, 0.85f, 1.15f));
-            AddHullBoxCollider(debris.transform, "HullCol_Mast", new Vector3(0.14f, 1.25f, 0.36f), new Vector3(0.24f, 2.25f, 0.24f));
+            // Open-interior hull colliders: solid floor + breached stern walk-in ramp + outer port/starboard gunwales & bow (NO blocking box/mast inside!)
+            AddHullBoxCollider(debris.transform, "HullCol_Floor", new Vector3(0f, 0.14f, -0.05f), new Vector3(1.65f, 0.22f, 3.65f));
+            AddHullBoxCollider(debris.transform, "HullCol_EntryRamp", new Vector3(0f, 0.06f, -2.28f), new Vector3(1.45f, 0.14f, 1.48f), new Vector3(14f, 0f, 0f));
+            AddHullBoxCollider(debris.transform, "HullCol_PortWall", new Vector3(-0.92f, 0.44f, -0.10f), new Vector3(0.16f, 0.56f, 3.40f));
+            AddHullBoxCollider(debris.transform, "HullCol_StarboardWall", new Vector3(0.92f, 0.44f, -0.10f), new Vector3(0.16f, 0.56f, 3.40f));
+            AddHullBoxCollider(debris.transform, "HullCol_BowProw", new Vector3(0f, 0.56f, 2.05f), new Vector3(0.85f, 0.78f, 0.85f));
         }
 
-        // Openable Shipwreck Supply Chest beside the hull containing Lighter #1 + Sailor's Survival Note
+        // Openable Shipwreck Supply Chest beside the hull containing clickable Lighter #1 + clickable Survival Note
         if (FindAnyObjectByType<WreckChestInteractable>() == null)
         {
-            Vector3 chestPos = SnapToGround(new Vector3(86.1f, 25f, 120.3f));
+            Vector3 chestPos = SnapToGround(new Vector3(-104.2f, 25f, 119.5f));
             GameObject chestGo = new GameObject("Wreck_SupplyChest");
             chestGo.transform.SetParent(wreckSite.transform, false);
             chestGo.transform.position = chestPos;
-            chestGo.transform.rotation = Quaternion.Euler(0f, 140f, 0f);
+            chestGo.transform.rotation = Quaternion.Euler(0f, 130f, 0f);
             chestGo.AddComponent<WreckChestInteractable>().EnsureVisualAndCollider();
         }
 
         // Non-interactive Dead Sailor corpse washed ashore beside the wreck
         if (FindAnyObjectByType<SailorIntroNote>() == null)
         {
-            Vector3 sailorPos = SnapToGround(new Vector3(86.6f, 25f, 118.6f));
+            Vector3 sailorPos = SnapToGround(new Vector3(-103.5f, 25f, 117.4f));
             GameObject sailorGo = new GameObject("DeadSailor_Intro");
             sailorGo.transform.SetParent(wreckSite.transform, false);
             sailorGo.transform.position = sailorPos;
@@ -114,7 +132,7 @@ public class Island1Completer : MonoBehaviour
         ItemData shovelItem = AshboundAssetRegistry.GetItem("shovel");
         if (shovelItem != null && shovelItem.worldDropPrefab != null)
         {
-            Vector3 shPos = SnapToGround(new Vector3(83.2f, 25f, 119.8f));
+            Vector3 shPos = SnapToGround(new Vector3(-106.2f, 25f, 118.2f));
             GameObject shGo = Instantiate(shovelItem.worldDropPrefab, wreckSite.transform);
             shGo.name = "Pickup_Wreck_Shovel";
             shGo.transform.position = shPos + Vector3.up * 0.16f;
@@ -125,7 +143,7 @@ public class Island1Completer : MonoBehaviour
             wp.amount = 1;
         }
 
-        // Soft warm Wreck Lantern so players spot the corpse & boards easily at dusk/night
+        // Soft warm Wreck Lantern so players spot the corpse & chest easily at dusk/night
         GameObject lightGo = new GameObject("WreckSite_LanternLight");
         lightGo.transform.SetParent(wreckSite.transform, false);
         lightGo.transform.localPosition = new Vector3(0.4f, 1.2f, -0.6f);
@@ -136,24 +154,25 @@ public class Island1Completer : MonoBehaviour
         l.range = 9f;
     }
 
-    private static void AddHullBoxCollider(Transform parent, string name, Vector3 localPos, Vector3 size)
+    private static void AddHullBoxCollider(Transform parent, string name, Vector3 localPos, Vector3 size, Vector3 localEuler = default)
     {
         GameObject colGo = new GameObject(name);
         colGo.transform.SetParent(parent, false);
         colGo.transform.localPosition = localPos;
+        colGo.transform.localRotation = Quaternion.Euler(localEuler);
         BoxCollider bc = colGo.AddComponent<BoxCollider>();
         bc.size = size;
     }
 
     private void PlaceIsland1StoryBoards(Transform parent)
     {
-        // Note: Shore Survival Note now lives inside Wreck_SupplyChest (zero loose notes lying on ground!).
-        // Trail Signpost at Twin-Peaks Gorge Approach (tall standing wooden signpost with zoom-in reading)
-        SpawnLoreBoard(parent, "StoryBoard_TwinPeakGorge",
-            SnapToGround(new Vector3(49f, 45f, 8f)), 180f,
-            "TWIN-PEAKS PASS",
-            "Gorge Entry — Heading south between the West Summit (43m) and East Ridge (31m).\n\nBring a Pickaxe to break the sealed Iron Cavern entrance straight ahead, and keep a Torch or Axe ready for Cavern Stalkers guarding Heartwood Ship Core #1!",
-            "Claim Heartwood Ship Core #1", "Bring a Pickaxe to the Twin-Peak Iron Cavern south between the mountains.");
+        // Clean up any loose standing camp shipboard or ground papers on Island 1 (Notes belong inside Wreck_SupplyChest, Bridge Signs, and Cave Signs!)
+        string[] legacyToRemove = { "StoryBoard_CampShore", "StoryBoard_TwinPeakGorge" };
+        foreach (string n in legacyToRemove)
+        {
+            GameObject g = GameObject.Find(n);
+            if (g != null) SafeDestroy(g);
+        }
     }
 
     private static void SpawnLoreBoard(Transform parent, string name, Vector3 pos, float yawDeg,
@@ -174,8 +193,8 @@ public class Island1Completer : MonoBehaviour
 
     private void PlaceTrailLanternsToTwinPeakPass(Transform parent)
     {
-        // Wooden marker cairns guiding cleanly from Spawn Camp (93, 114) -> Ridge Saddle -> Twin-Peak Cave (48, -30)
-        Vector2[] guideXZ = { new(82f, 88f), new(68f, 60f), new(54f, 32f), new(48f, -12f) };
+        // Wooden marker cairns guiding from Western Spawn Cove (-94, 114) across Island 1 toward Smuggler Hollow & Twin-Peak Pass
+        Vector2[] guideXZ = { new(-68f, 94f), new(-38f, 74f), new(8f, 52f), new(46f, 14f), new(48f, -12f) };
         GameObject lanternPref = AshboundAssetRegistry.GetPrefab("Bridge_Lantern_3D");
         GameObject postPref = AshboundAssetRegistry.GetPrefab("Torch_Post_Prefab");
 
@@ -289,8 +308,8 @@ public class Island1Completer : MonoBehaviour
         if (validPrefabs.Count > 0)
         {
             System.Random rng = new System.Random(20261206);
-            Vector2 spawnCamp = new Vector2(98f, 113f);
-            Vector2 wreckSite = new Vector2(85f, 120f);
+            Vector2 spawnCamp = NewCampXZ;
+            Vector2 wreckSite = NewWreckXZ;
             Vector2 cavePortal = new Vector2(48f, -30f);
             Vector2 twinGorge = new Vector2(49f, 8f);
 
@@ -385,11 +404,21 @@ public class Island1Completer : MonoBehaviour
             }
         }
 
+        if (IsTooCloseToWreckOrCamp(worldPos)) return true;
+
         if (TrySampleTerrainSurface(worldPos.x, worldPos.z, out Vector3 tHit, out Vector3 tNorm))
         {
             if (tNorm.y < minNormalY || tHit.y > maxAlt || tHit.y < 1.85f) return true;
         }
         return false;
+    }
+
+    private static bool IsTooCloseToWreckOrCamp(Vector3 worldPos)
+    {
+        Vector2 p = new Vector2(worldPos.x, worldPos.z);
+        return Vector2.Distance(p, NewWreckXZ) < 12.5f
+            || Vector2.Distance(p, NewCampXZ) < 9.5f
+            || Vector2.Distance(p, NewFireXZ) < 8.5f;
     }
 
     private static bool TrySampleTerrainSurface(float x, float z, out Vector3 hitPoint, out Vector3 hitNormal)

@@ -37,6 +37,7 @@ public static class AshboundValidator
         Debug.Log("=== [AshboundValidator] Starting Project Audit (NO BUILD) ===");
 
         AshboundPhase2CookPotSetup.SetupCookingPotMenu(silent: true);
+        AshboundPhase3WoodSetup.SetupWoodAssets(true);
         int missingFixedScripts = AuditAndCleanScenes();
         int generatedIcons = EnsureAllItemAndBuildableIcons();
 
@@ -66,6 +67,7 @@ public static class AshboundValidator
 
         AshboundDestructibleMeshSetup.EnsureReadableMeshes();
         AshboundPhase2CookPotSetup.SetupCookingPotMenu(silent: true);
+        AshboundPhase3WoodSetup.SetupWoodAssets(true);
         int missingFixedScripts = AuditAndCleanScenes();
         int generatedIcons = EnsureAllItemAndBuildableIcons();
 

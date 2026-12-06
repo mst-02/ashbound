@@ -13,7 +13,7 @@ public class ChickenSpawner : MonoBehaviour
 
     [Header("Chicken Population Tuning")]
     public int targetChickenCount = 10;
-    public float respawnInterval = 150f;
+    public float respawnInterval = 75f;
 
     [Header("Assets & Data")]
     public ItemData meatItem;
@@ -24,17 +24,17 @@ public class ChickenSpawner : MonoBehaviour
     private List<ChickenAI> activeChickens = new List<ChickenAI>();
     private float respawnTimer = 0f;
 
-    // Flocks spread widely across all of Island 1's northern, western, central, and southern clearings (never clumped at spawn!)
+    // Flocks spread widely across Central, North-Central, Eastern, and Southern clearings — far from Western Spawn Cove (-96, 116)!
     private static readonly Vector2[] pastureAnchors = new Vector2[]
     {
         new Vector2(36f, 114f),
-        new Vector2(-42f, 116f),
-        new Vector2(-14f, 82f),
-        new Vector2(42f, 76f),
-        new Vector2(-52f, 64f),
-        new Vector2(6f, 44f),
+        new Vector2(92f, 112f),
+        new Vector2(-10f, 84f),
+        new Vector2(44f, 78f),
+        new Vector2(86f, 84f),
+        new Vector2(8f, 44f),
         new Vector2(72f, 52f),
-        new Vector2(-28f, 24f),
+        new Vector2(-18f, 24f),
         new Vector2(38f, 22f),
         new Vector2(88f, 34f)
     };
@@ -97,14 +97,14 @@ public class ChickenSpawner : MonoBehaviour
         }
     }
 
-    private static readonly Vector2 StartCampXZ = new Vector2(98f, 113f);
+    private static readonly Vector2 StartCampXZ = new Vector2(-96f, 116f);
 
     private void InitialPopulation()
     {
         EnsureContainer();
         EnsureMeatItem();
 
-        // Scan existing pre-baked chickens in container and relocate any clustered inside Spawn Camp (< 40m of 98,113) or River
+        // Scan existing pre-baked chickens in container and relocate any clustered inside Spawn Camp (< 52m of -96,116) or River
         if (chickenContainer != null && chickenContainer.childCount > 0)
         {
             activeChickens.Clear();
@@ -115,14 +115,14 @@ public class ChickenSpawner : MonoBehaviour
                 if (existing == null || existing.isDead) continue;
 
                 Vector3 p = existing.transform.position;
-                bool tooCloseToSpawn = Vector2.Distance(new Vector2(p.x, p.z), StartCampXZ) < 40f;
+                bool tooCloseToSpawn = Vector2.Distance(new Vector2(p.x, p.z), StartCampXZ) < 52f;
                 bool inRiver = Fish.SampleRiverVoid(p, out _, out _);
                 if (tooCloseToSpawn || inRiver)
                 {
                     for (int tryIdx = 0; tryIdx < pastureAnchors.Length; tryIdx++)
                     {
                         Vector2 cand = pastureAnchors[(pastureIdx + tryIdx) % pastureAnchors.Length] + Random.insideUnitCircle * 5.0f;
-                        if (Vector2.Distance(cand, StartCampXZ) < 40f) continue;
+                        if (Vector2.Distance(cand, StartCampXZ) < 52f) continue;
                         Vector3 probe = new Vector3(cand.x, 120f, cand.y);
                         if (WorldDropHelper.TrySampleAnimalGround(probe, null, out float gy) && gy >= 1.2f && gy <= 15.5f &&
                             !Fish.SampleRiverVoid(new Vector3(cand.x, gy, cand.y), out _, out _))
@@ -155,7 +155,7 @@ public class ChickenSpawner : MonoBehaviour
 
         Vector2 xz = preferredXZ.HasValue ? preferredXZ.Value : pastureAnchors[Random.Range(0, pastureAnchors.Length)];
         xz += Random.insideUnitCircle * 5.5f;
-        if (Vector2.Distance(xz, StartCampXZ) < 40f) return false;
+        if (Vector2.Distance(xz, StartCampXZ) < 52f) return false;
 
         // Sample strictly true terrain surface (ignore trees, rocks, bushes, boats, crates)
         if (!WorldDropHelper.TrySampleAnimalGround(new Vector3(xz.x, 120f, xz.y), null, out float gy) || gy < 0.85f || gy > 16.0f)

@@ -15,7 +15,12 @@ public class DiegeticBackpackController : MonoBehaviour
 
     private bool isOpen = false;
     private GameObject groundPackObj;
+    private Transform craftWorkMatRoot;
     private readonly List<GameObject> spawnedTarpItems = new List<GameObject>();
+    private Vector3 targetDropWorldPos;
+    private Vector3 startDropWorldPos;
+    private float dropAnimElapsed = 1f;
+    private const float DropAnimDuration = 0.28f;
 
     public static DiegeticBackpackController GetOrCreate()
     {
@@ -88,8 +93,21 @@ public class DiegeticBackpackController : MonoBehaviour
 
         EnsureGroundPackMesh();
         groundPackObj.SetActive(true);
-        groundPackObj.transform.position = targetSpot;
+        targetDropWorldPos = targetSpot;
+        startDropWorldPos = pt.position + Vector3.up * 1.15f - forwardFlat * 0.22f;
         groundPackObj.transform.rotation = Quaternion.LookRotation(forwardFlat, Vector3.up);
+        if (Application.isPlaying)
+        {
+            dropAnimElapsed = 0f;
+            groundPackObj.transform.position = startDropWorldPos;
+            groundPackObj.transform.localScale = new Vector3(0.45f, 0.35f, 0.45f);
+        }
+        else
+        {
+            dropAnimElapsed = DropAnimDuration;
+            groundPackObj.transform.position = targetSpot;
+            groundPackObj.transform.localScale = Vector3.one * 1.32f;
+        }
 
         isOpen = true;
         PopulateItemsOnTarp();
@@ -99,6 +117,19 @@ public class DiegeticBackpackController : MonoBehaviour
         if (pm != null)
         {
             pm.SetDiegeticKneel(true, 34f);
+        }
+    }
+
+    private void Update()
+    {
+        if (!isOpen || groundPackObj == null || !groundPackObj.activeSelf) return;
+        if (dropAnimElapsed < DropAnimDuration)
+        {
+            dropAnimElapsed += Time.unscaledDeltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(dropAnimElapsed / DropAnimDuration));
+            float arc = Mathf.Sin(t * Mathf.PI) * 0.14f;
+            groundPackObj.transform.position = Vector3.Lerp(startDropWorldPos, targetDropWorldPos, t) + Vector3.up * arc;
+            groundPackObj.transform.localScale = Vector3.Lerp(new Vector3(0.45f, 0.35f, 0.45f), Vector3.one * 1.32f, t);
         }
     }
 
@@ -151,6 +182,44 @@ public class DiegeticBackpackController : MonoBehaviour
         l.color = new Color(1.0f, 0.85f, 0.62f);
         l.intensity = 0.65f;
         l.range = 2.4f;
+
+        // Visible Green-Hell-style Leather Craft Work-Mat beside the backpack flap
+        Shader s = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        Material leatherMat = new Material(s) { color = new Color(0.42f, 0.27f, 0.16f) };
+        Material trimMat = new Material(s) { color = new Color(0.24f, 0.16f, 0.10f) };
+        Material woodToolMat = new Material(s) { color = new Color(0.54f, 0.39f, 0.22f) };
+        Material twineMat = new Material(s) { color = new Color(0.76f, 0.68f, 0.50f) };
+
+        GameObject matRoot = new GameObject("CraftWorkMat");
+        matRoot.transform.SetParent(groundPackObj.transform, false);
+        matRoot.transform.localPosition = new Vector3(0.46f, 0.014f, 0.02f);
+        matRoot.transform.localRotation = Quaternion.Euler(0f, -8f, 0f);
+        craftWorkMatRoot = matRoot.transform;
+
+        CreatePackPrim(craftWorkMatRoot, "MatBase", PrimitiveType.Cube, Vector3.zero, new Vector3(0.32f, 0.016f, 0.36f), leatherMat);
+        CreatePackPrim(craftWorkMatRoot, "MatRollEdge", PrimitiveType.Cylinder, new Vector3(0.16f, 0.012f, 0f), new Vector3(0.032f, 0.18f, 0.032f), trimMat)
+            .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        CreatePackPrim(craftWorkMatRoot, "CraftCordCoil", PrimitiveType.Cylinder, new Vector3(-0.08f, 0.018f, -0.09f), new Vector3(0.08f, 0.012f, 0.08f), twineMat);
+        CreatePackPrim(craftWorkMatRoot, "CraftWhittlingStick", PrimitiveType.Cylinder, new Vector3(0.04f, 0.020f, 0.06f), new Vector3(0.024f, 0.09f, 0.024f), woodToolMat)
+            .transform.localRotation = Quaternion.Euler(90f, 34f, 0f);
+    }
+
+    private static GameObject CreatePackPrim(Transform parent, string name, PrimitiveType type, Vector3 pos, Vector3 scale, Material mat)
+    {
+        GameObject g = GameObject.CreatePrimitive(type);
+        g.name = name;
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = pos;
+        g.transform.localScale = scale;
+        Collider c = g.GetComponent<Collider>();
+        if (c != null)
+        {
+            if (Application.isPlaying) Destroy(c);
+            else DestroyImmediate(c);
+        }
+        Renderer r = g.GetComponent<Renderer>();
+        if (r != null && mat != null) r.sharedMaterial = mat;
+        return g;
     }
 
     private void PopulateItemsOnTarp()

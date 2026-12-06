@@ -8,7 +8,7 @@ public class WildEcosystemSpawner : MonoBehaviour
 {
     public static WildEcosystemSpawner Instance { get; private set; }
 
-    private static readonly Vector2 HomeCenter = new Vector2(82f, 92f);
+    private static readonly Vector2 HomeCenter = new Vector2(44f, 66f);
     private static readonly Vector2 DesertCenter = new Vector2(250f, 270f);
     private static readonly Vector2 ArcticCenter = new Vector2(-150f, 270f);
     private static readonly Vector2 VolcanicCenter = new Vector2(315f, -155f);
@@ -63,8 +63,8 @@ public class WildEcosystemSpawner : MonoBehaviour
     public void MaintainEcosystem()
     {
         // 1. Biome Birds (Island 1 forest + coastal, Desert Vultures, Arctic Snow Owls, Volcanic Ash Vultures)
-        MaintainBirds(BiomeBirdSpecies.ForestSongbird, HomeCenter, 48f, 10, 5.5f);
-        MaintainBirds(BiomeBirdSpecies.Seagull, new Vector2(88f, 118f), 55f, 7, 7.5f);
+        MaintainBirds(BiomeBirdSpecies.ForestSongbird, HomeCenter, 44f, 8, 6.0f);
+        MaintainBirds(BiomeBirdSpecies.Seagull, new Vector2(88f, 118f), 42f, 6, 7.5f);
         MaintainBirds(BiomeBirdSpecies.DesertVulture, DesertCenter, 55f, 5, 7.5f);
         MaintainBirds(BiomeBirdSpecies.SnowOwl, ArcticCenter, 55f, 5, 7.5f);
         MaintainBirds(BiomeBirdSpecies.DesertVulture, VolcanicCenter, 50f, 3, 9.0f);
@@ -190,13 +190,13 @@ public class WildEcosystemSpawner : MonoBehaviour
 
     private static bool TryFindDryGround(Vector2 center, float minR, float maxR, out Vector3 point)
     {
-        Vector2 startCampXZ = new Vector2(98f, 113f);
+        Vector2 startCampXZ = new Vector2(-96f, 116f);
         for (int attempt = 0; attempt < 36; attempt++)
         {
             float ang = Random.Range(0f, Mathf.PI * 2f);
             float dist = Random.Range(minR, maxR);
             Vector2 xz = new Vector2(center.x + Mathf.Cos(ang) * dist, center.y + Mathf.Sin(ang) * dist);
-            if (xz.x < 185f && xz.y < 185f && Vector2.Distance(xz, startCampXZ) < 48f) continue;
+            if (xz.x < 185f && xz.y < 185f && Vector2.Distance(xz, startCampXZ) < 52f) continue;
 
             Vector3 probe = new Vector3(xz.x, 140f, xz.y);
             if (WorldDropHelper.TrySampleAnimalGround(probe, null, out float gy) && gy >= 1.1f &&
