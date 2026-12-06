@@ -1,0 +1,12 @@
+newmtl OutfitCloth
+Kd 0.2200 0.4400 0.7200
+illum 2
+
+newmtl OutfitTrim
+Kd 0.1650 0.3300 0.5400
+illum 2
+
+newmtl SkinTone
+Kd 0.8600 0.6800 0.5200
+illum 2
+

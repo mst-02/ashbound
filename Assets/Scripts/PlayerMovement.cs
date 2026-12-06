@@ -1,0 +1,682 @@
+using UnityEngine;
+
+/// <summary>
+/// Realistic, human-grounded survival character movement controller for Ashbound.
+/// Implements:
+/// - Smooth acceleration, deceleration curves, and human inertia (no instant jerky snaps).
+/// - Diagonal movement normalization (eliminates 1.414x diagonal speed exploit).
+/// - Slope-aligned movement projection (prevents stuttering/hopping down or up terrain slopes).
+/// - Dynamic human head bobbing & footstep stride rhythm on first-person camera.
+/// - Dynamic sprint FOV kick (smooth visual momentum).
+/// - Air control inertia and realistic jump & landing impact cushioning.
+/// - Continuous smooth stamina drain and crawl/crouch support.
+/// </summary>
+[RequireComponent(typeof(CharacterController))]
+[RequireComponent(typeof(PlayerStats))]
+public class PlayerMovement : MonoBehaviour
+{
+    public static MountAI ActiveMount;
+
+    [Header("Human Movement Speeds (m/s)")]
+    public float walkSpeed = 3.8f;
+    public float jogSpeed = 5.2f;
+    public float sprintSpeed = 7.6f;
+    public float crouchSpeed = 2.2f;
+    public float crawlSpeed = 1.2f; // Downed crawl speed
+
+    [Header("Inertia & Ground Acceleration")]
+    public float groundAcceleration = 12f;
+    public float groundDeceleration = 16f;
+    [Range(0.05f, 0.8f)] public float airControlMultiplier = 0.25f;
+
+    [Header("Jump, Gravity & Slope Physics")]
+    public float jumpHeight = 1.6f;
+    public float gravity = -20f;
+    public float maxSlopeAngle = 48f;
+    public float slopeSlideFriction = 7f;
+
+    [Header("Ground Detection")]
+    public Transform groundCheck;
+    public float groundCheckRadius = 0.35f;
+    public LayerMask groundMask = ~0;
+
+    [Header("First-Person Head Bobbing (Realism FX)")]
+    public Camera playerCamera;
+    public bool enableHeadBob = true;
+    public float walkBobFrequency = 7.8f;
+    public float walkBobAmount = 0.045f;
+    public float sprintBobFrequency = 12.0f;
+    public float sprintBobAmount = 0.075f;
+    public float idleBreathingFrequency = 1.8f;
+    public float idleBreathingAmount = 0.006f;
+
+    [Header("Dynamic FOV Kick")]
+    public bool enableFOVKick = true;
+    public float defaultFOV = 65f;
+    public float sprintFOV = 73f;
+    public float fovTransitionSpeed = 6f;
+
+    // Components
+    private CharacterController controller;
+    private PlayerStats stats;
+
+    // Kinematic Velocity States
+    private Vector3 currentHorizontalVelocity;
+    private float verticalVelocity;
+    private float targetSpeed;
+    private bool isGrounded;
+    private bool wasGrounded;
+    private bool isSprinting;
+    private bool isCrouching;
+
+    // Slope calculation
+    private Vector3 groundNormal = Vector3.up;
+    private float slopeAngle = 0f;
+    private bool isSlopeTooSteep = false;
+
+    [Header("Jump Limitation")]
+    public int maxConsecutiveJumps = 2;
+    private int jumpsRemaining = 2;
+
+    [Header("Camera Mode ([V] 1st -> 3rd Far -> 3rd Close)")]
+    public bool isThirdPersonCamera = false;
+    public float thirdPersonDistance = 3.4f;
+    public float thirdPersonCloseDistance = 1.8f;
+    private int cameraViewMode = 0; // 0 = 1st Person, 1 = 3rd Person Far, 2 = 3rd Person Close
+    public static bool IsThirdPersonActive { get; private set; }
+
+    // Camera FX & Stance State
+    private Vector3 cameraInitialLocalPos;
+    private float bobTimer = 0f;
+    private float landingCushion = 0f;
+    private float baseControllerHeight = 2.0f;
+    private Vector3 baseControllerCenter = Vector3.zero;
+    private float crouchBlend = 0f;
+    private float thirdPersonBlend = 0f;
+
+    public bool IsGrounded => isGrounded;
+    public bool IsSprinting => isSprinting;
+    public bool IsCrouching => isCrouching;
+    public float CrouchBlend => crouchBlend;
+    public float VerticalVelocity => verticalVelocity;
+    public float HorizontalSpeed => currentHorizontalVelocity.magnitude;
+
+    void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        stats = GetComponent<PlayerStats>();
+
+        if (playerCamera == null)
+        {
+            playerCamera = GetComponentInChildren<Camera>();
+        }
+
+        if (playerCamera != null)
+        {
+            AshboundInput.EnsureInitialized();
+            playerCamera.usePhysicalProperties = false;
+            defaultFOV = AshboundInput.FieldOfView;
+            sprintFOV = defaultFOV + 8f;
+            playerCamera.fieldOfView = defaultFOV;
+            if (playerCamera.transform.localPosition.y < 0.56f)
+            {
+                Vector3 lp = playerCamera.transform.localPosition;
+                playerCamera.transform.localPosition = new Vector3(lp.x, 0.60f, lp.z);
+            }
+            cameraInitialLocalPos = playerCamera.transform.localPosition;
+        }
+        bool start3rd = AshboundInput.DefaultThirdPerson;
+        cameraViewMode = start3rd ? 1 : 0;
+        isThirdPersonCamera = start3rd;
+        IsThirdPersonActive = start3rd;
+
+        // Configure Controller for smoother stepping over terrain irregularities
+        baseControllerHeight = Mathf.Max(1.6f, controller.height);
+        baseControllerCenter = controller.center;
+        controller.stepOffset = 0.45f;
+        controller.slopeLimit = maxSlopeAngle;
+        controller.skinWidth = 0.04f;
+
+        // Ensure Water layer is excluded from ground detection
+        int waterLayer = LayerMask.NameToLayer("Water");
+        if (waterLayer >= 0)
+        {
+            groundMask &= ~(1 << waterLayer);
+        }
+    }
+
+    void Start()
+    {
+        IgnoreWaterCollisions();
+    }
+
+    public void IgnoreWaterCollisions()
+    {
+        if (controller == null) controller = GetComponent<CharacterController>();
+        if (controller == null) return;
+
+        Collider[] allCols = FindObjectsByType<Collider>(FindObjectsSortMode.None);
+        int waterLayer = LayerMask.NameToLayer("Water");
+        foreach (var col in allCols)
+        {
+            if (col == null || col == controller) continue;
+            string n = col.gameObject.name.ToLower();
+            if (n.Contains("river") || n.Contains("stream") || (waterLayer >= 0 && col.gameObject.layer == waterLayer))
+            {
+                Physics.IgnoreCollision(controller, col, true);
+            }
+        }
+    }
+
+    void Update()
+    {
+        if (!NetworkGameBridge.IsLocalOwner(gameObject)) return;
+
+        UpdateGroundDetection();
+
+        // 1. Handle Life State (Dead / Downed)
+        if (stats != null && stats.lifeState == PlayerLifeState.Dead)
+        {
+            if (ActiveMount != null) ActiveMount.DismountPlayer(false);
+            ApplyGravityOnly();
+            return;
+        }
+
+        // Mounted riding still allows [V] camera toggling & third-person obstacle collision, while mount handles locomotion
+        if (ActiveMount != null)
+        {
+            if (!(UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) && Cursor.lockState == CursorLockMode.Locked)
+            {
+                if (AshboundInput.GetActionDown(GameAction.CameraToggle))
+                {
+                    cameraViewMode = (cameraViewMode + 1) % 3;
+                    isThirdPersonCamera = cameraViewMode != 0;
+                    IsThirdPersonActive = isThirdPersonCamera;
+                }
+            }
+            HandleHeadBobAndFOV();
+            return;
+        }
+
+        // 2. Isolate movement when UI / Modals / Cursor are open
+        if ((UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) || Cursor.lockState != CursorLockMode.Locked)
+        {
+            ApplyGravityOnly();
+            if (isDiegeticKneeling || crouchBlend > 0.001f)
+            {
+                HandleHeadBobAndFOV();
+            }
+            return;
+        }
+
+        // Cycle View via bound CameraToggle key: First-Person -> 3rd-Person Far -> 3rd-Person Close
+        if (AshboundInput.GetActionDown(GameAction.CameraToggle))
+        {
+            cameraViewMode = (cameraViewMode + 1) % 3;
+            isThirdPersonCamera = cameraViewMode != 0;
+            IsThirdPersonActive = isThirdPersonCamera;
+        }
+
+        // 3. Process Realistic Movement (or Swimming when in deep water)
+        if (WaterHazard.Instance != null && WaterHazard.Instance.IsSwimming)
+        {
+            HandleSwimmingLocomotion();
+        }
+        else
+        {
+            HandleHumanLocomotion();
+        }
+
+        // 4. Update Realistic Camera Head Bob & FOV
+        HandleHeadBobAndFOV();
+    }
+
+    private void UpdateGroundDetection()
+    {
+        wasGrounded = isGrounded;
+
+        // CharacterController.isGrounded is the authoritative grounding state
+        isGrounded = controller.isGrounded;
+
+        // Downward raycast to detect ground normal and slope angle (ignore river plane to detect riverbed underneath)
+        int layerMask = groundMask & ~(1 << gameObject.layer);
+        int waterL = LayerMask.NameToLayer("Water");
+        if (waterL >= 0) layerMask &= ~(1 << waterL);
+
+        Ray ray = new(transform.position + Vector3.up * 0.1f, Vector3.down);
+        RaycastHit[] hits = Physics.RaycastAll(ray, controller.height * 0.5f + 1.5f, layerMask, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        RaycastHit groundHit = default;
+        bool hasGroundHit = false;
+        foreach (var h in hits)
+        {
+            if (h.collider != null && (h.collider.gameObject.name.ToLower().Contains("river") || h.collider.gameObject.name.ToLower().Contains("stream")))
+            {
+                continue;
+            }
+            groundHit = h;
+            hasGroundHit = true;
+            break;
+        }
+
+        if (hasGroundHit)
+        {
+            groundNormal = groundHit.normal;
+            slopeAngle = Vector3.Angle(Vector3.up, groundNormal);
+            isSlopeTooSteep = slopeAngle > maxSlopeAngle;
+
+            if (!isGrounded && groundHit.distance < (controller.height * 0.5f + 0.2f) && verticalVelocity <= 0f)
+            {
+                isGrounded = true;
+            }
+        }
+        else
+        {
+            groundNormal = Vector3.up;
+            slopeAngle = 0f;
+            isSlopeTooSteep = false;
+        }
+
+        // On flat/walkable ground, reset available jumps (max 2 consecutive jumps)
+        if (isGrounded && !isSlopeTooSteep)
+        {
+            jumpsRemaining = maxConsecutiveJumps;
+        }
+
+        // Landing Impact Cushion: only trigger on significant free-fall from jumps/cliffs, never during downhill ground running
+        if (isGrounded && !wasGrounded && verticalVelocity < -7.5f && jumpsRemaining < maxConsecutiveJumps)
+        {
+            landingCushion = Mathf.Clamp(Mathf.Abs(verticalVelocity) * 0.016f, 0.02f, 0.075f);
+        }
+    }
+
+    private void HandleHumanLocomotion()
+    {
+        Vector2 mv = AshboundInput.GetMoveVector();
+        float inputX = mv.x;
+        float inputZ = mv.y;
+
+        // Normalize diagonal inputs
+        Vector3 rawInput = new(inputX, 0f, inputZ);
+        Vector3 normalizedInput = rawInput.magnitude > 1f ? rawInput.normalized : rawInput;
+
+        // Convert input to world move direction based on player facing direction
+        Vector3 desiredMove = transform.right * normalizedInput.x + transform.forward * normalizedInput.z;
+        desiredMove.y = 0f;
+        if (desiredMove.sqrMagnitude > 0.001f) desiredMove.Normalize();
+
+        // Detect slope movement direction (uphill vs downhill)
+        Vector3 uphillDir = -new Vector3(groundNormal.x, 0f, groundNormal.z).normalized;
+        float uphillDot = Vector3.Dot(desiredMove, uphillDir);
+        bool isMovingUphill = slopeAngle > 18f && uphillDot > 0.2f;
+        bool isSteepUphill = slopeAngle > 28f && uphillDot > 0.2f;
+
+        // Downed crawl state
+        if (stats != null && stats.lifeState == PlayerLifeState.Downed)
+        {
+            targetSpeed = crawlSpeed;
+            isSprinting = false;
+            isCrouching = false;
+            AshboundInput.ClearStanceToggles();
+        }
+        else
+        {
+            // Crouch check (Hold vs Click Toggle mode in AshboundInput; stays crouched under low ceiling)
+            bool lowCeiling = crouchBlend > 0.05f && HasLowCeilingAbove();
+            isCrouching = AshboundInput.IsCrouchActive(lowCeiling);
+
+            // Sprint check (Hold vs Click Toggle mode; forbidden when crouching or climbing steep uphill)
+            bool canSprintNow = normalizedInput.z > 0.1f && !isCrouching && !isSteepUphill && isGrounded && !isSlopeTooSteep && (stats == null || stats.currentStamina > 2f);
+            bool wantsSprint = AshboundInput.IsSprintActive(canSprintNow);
+            if (wantsSprint && isGrounded && !isSlopeTooSteep && stats != null && stats.currentStamina > 2f)
+            {
+                if (stats.ConsumeStamina(stats.sprintStaminaCost * Time.deltaTime))
+                {
+                    targetSpeed = sprintSpeed;
+                    isSprinting = true;
+                }
+                else
+                {
+                    targetSpeed = jogSpeed;
+                    isSprinting = false;
+                }
+            }
+            else if (isCrouching)
+            {
+                targetSpeed = crouchSpeed;
+                isSprinting = false;
+            }
+            else
+            {
+                targetSpeed = (normalizedInput.magnitude > 0.1f) ? jogSpeed : 0f;
+                isSprinting = false;
+            }
+
+            // Uphill penalty: If attempting to run up an incline, slow down drastically or stop on steep slope
+            if (isSteepUphill)
+            {
+                targetSpeed = Mathf.Min(targetSpeed, 1.2f);
+                isSprinting = false;
+            }
+            else if (isMovingUphill)
+            {
+                targetSpeed = Mathf.Min(targetSpeed, jogSpeed * 0.75f);
+            }
+        }
+
+        // Project movement along slope surface for seamless slope tracking (eliminates downhill airborne bouncing)
+        Vector3 moveAlongSlope = Vector3.ProjectOnPlane(desiredMove, groundNormal).normalized;
+        Vector3 targetVelocity = (isGrounded && slopeAngle > 4f) 
+            ? moveAlongSlope * targetSpeed 
+            : desiredMove * targetSpeed;
+
+        // Smooth human acceleration & deceleration inertia
+        float currentRate = isGrounded 
+            ? (targetVelocity.sqrMagnitude > 0.01f ? groundAcceleration : groundDeceleration)
+            : (groundAcceleration * airControlMultiplier);
+
+        currentHorizontalVelocity = Vector3.MoveTowards(
+            currentHorizontalVelocity, 
+            new Vector3(targetVelocity.x, 0f, targetVelocity.z), 
+            currentRate * Time.deltaTime
+        );
+
+        // Steep Mountain Slope Physics:
+        // If the slope is steeper than maxSlopeAngle (e.g. 48 deg), the player slides down and CANNOT run up the mountain
+        if (isSlopeTooSteep)
+        {
+            Vector3 slideDir = Vector3.ProjectOnPlane(Vector3.down, groundNormal).normalized;
+            currentHorizontalVelocity += slideDir * (slopeSlideFriction * 2f * Time.deltaTime);
+
+            // Cancel any velocity trying to push uphill into the mountain
+            float movingUphill = Vector3.Dot(currentHorizontalVelocity, uphillDir);
+            if (movingUphill > 0f)
+            {
+                currentHorizontalVelocity -= uphillDir * movingUphill;
+            }
+        }
+
+        // Vertical Gravity & Jump Handling
+        if (isGrounded)
+        {
+            // When moving on slopes, apply slope matching vertical velocity + firm downward snap
+            if (verticalVelocity <= 0f)
+            {
+                float slopeVertical = targetVelocity.y;
+                verticalVelocity = slopeVertical - 8.0f; // Firm ground adherence prevents downhill jitter
+            }
+
+            // Jump handling: STRICTLY FORBIDDEN on steep slopes or steep uphill, limited to max 2 jumps
+            if (AshboundInput.GetActionDown(GameAction.Jump) && !isSlopeTooSteep && !isSteepUphill && jumpsRemaining > 0 && stats != null && stats.lifeState == PlayerLifeState.Alive)
+            {
+                if (stats.ConsumeStamina(14f))
+                {
+                    verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                    jumpsRemaining--;
+                    isGrounded = false;
+                }
+            }
+        }
+        else
+        {
+            // Falling: gravity applies constantly downwards
+            verticalVelocity += gravity * Time.deltaTime;
+            verticalVelocity = Mathf.Clamp(verticalVelocity, -45f, 25f);
+        }
+
+        // Combine horizontal movement with vertical velocity
+        Vector3 finalMovement = new(
+            currentHorizontalVelocity.x,
+            verticalVelocity,
+            currentHorizontalVelocity.z
+        );
+
+        controller.Move(finalMovement * Time.deltaTime);
+    }
+
+    private void HandleSwimmingLocomotion()
+    {
+        Vector2 mv = AshboundInput.GetMoveVector();
+        float inputX = mv.x;
+        float inputZ = mv.y;
+
+        Vector3 rawInput = new(inputX, 0f, inputZ);
+        Vector3 normalizedInput = rawInput.magnitude > 1f ? rawInput.normalized : rawInput;
+
+        Vector3 desiredMove = transform.right * normalizedInput.x + transform.forward * normalizedInput.z;
+        desiredMove.y = 0f;
+        if (desiredMove.sqrMagnitude > 0.001f) desiredMove.Normalize();
+
+        bool hasStamina = stats == null || stats.currentStamina > 0.5f;
+        bool wantsSprint = AshboundInput.IsSprintActive(hasStamina && normalizedInput.z > 0.1f);
+
+        float swimTargetSpeed = 0f;
+        if (normalizedInput.magnitude > 0.1f)
+        {
+            swimTargetSpeed = wantsSprint ? 4.8f : (hasStamina ? 3.4f : 1.7f);
+        }
+
+        isSprinting = wantsSprint;
+        isCrouching = false;
+
+        currentHorizontalVelocity = Vector3.MoveTowards(
+            currentHorizontalVelocity,
+            desiredMove * swimTargetSpeed,
+            7.5f * Time.deltaTime
+        );
+
+        // Buoyancy toward water surface level (keeps camera comfortably above waves)
+        float targetY = WaterHazard.Instance.waterSurfaceY - WaterHazard.Instance.swimBodySubmersion;
+        if (AshboundInput.GetAction(GameAction.Jump) && hasStamina)
+        {
+            targetY += 0.35f; // Treading higher in water
+        }
+        else if (!hasStamina)
+        {
+            targetY -= 0.25f; // Sinking slightly when exhausted
+        }
+
+        float heightDelta = targetY - transform.position.y;
+        verticalVelocity = Mathf.Lerp(verticalVelocity, Mathf.Clamp(heightDelta * 4.5f, -3.5f, 3.5f), 8f * Time.deltaTime);
+
+        Vector3 swimMotion = new(currentHorizontalVelocity.x, verticalVelocity, currentHorizontalVelocity.z);
+        controller.Move(swimMotion * Time.deltaTime);
+    }
+
+    private bool isDiegeticKneeling = false;
+    private float diegeticCamPitch = 34f;
+    private float preKneelCamPitch = 0f;
+    private MouseLook cachedMouseLook;
+
+    public bool IsDiegeticKneeling => isDiegeticKneeling;
+
+    private bool HasLowCeilingAbove()
+    {
+        if (controller == null) return false;
+        return Physics.SphereCast(transform.position, controller.radius * 0.85f, Vector3.up, out _, baseControllerHeight * 0.55f, groundMask, QueryTriggerInteraction.Ignore);
+    }
+
+    public void SetDiegeticKneel(bool active, float targetPitchDeg = 34f)
+    {
+        if (isDiegeticKneeling == active) return;
+        isDiegeticKneeling = active;
+        diegeticCamPitch = targetPitchDeg;
+        if (cachedMouseLook == null && playerCamera != null)
+            cachedMouseLook = playerCamera.GetComponent<MouseLook>();
+
+        if (active)
+        {
+            isCrouching = true;
+            if (cachedMouseLook != null) preKneelCamPitch = cachedMouseLook.CurrentPitch;
+        }
+        else
+        {
+            isCrouching = HasLowCeilingAbove();
+            if (cachedMouseLook != null) cachedMouseLook.SetPitch(preKneelCamPitch);
+        }
+    }
+
+    private void HandleHeadBobAndFOV()
+    {
+        if (playerCamera == null) return;
+        if (DiegeticStoryBoardReader.IsZoomingInWorld) return;
+
+        // 1. Dynamic Crouch Capsule & Camera Height Blend (feet remain planted at bottom of controller)
+        float targetCrouch = (isCrouching || isDiegeticKneeling) ? 1f : 0f;
+        crouchBlend = Mathf.MoveTowards(crouchBlend, targetCrouch, 5.5f * Time.deltaTime);
+        if (controller != null)
+        {
+            float targetH = Mathf.Lerp(baseControllerHeight, baseControllerHeight * 0.58f, crouchBlend);
+            float bottomOffset = baseControllerCenter.y - baseControllerHeight * 0.5f;
+            controller.height = targetH;
+            controller.center = new Vector3(baseControllerCenter.x, bottomOffset + targetH * 0.5f, baseControllerCenter.z);
+        }
+        if (isDiegeticKneeling && cachedMouseLook != null)
+        {
+            cachedMouseLook.SetPitch(Mathf.Lerp(cachedMouseLook.CurrentPitch, diegeticCamPitch, 9f * Time.deltaTime));
+        }
+
+        defaultFOV = AshboundInput.FieldOfView;
+        sprintFOV = defaultFOV + 8f;
+
+        // 2. Dynamic FOV Kick
+        if (enableFOVKick)
+        {
+            float targetFOV = isSprinting && currentHorizontalVelocity.magnitude > 4.5f ? sprintFOV : defaultFOV;
+            playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, targetFOV, fovTransitionSpeed * Time.deltaTime);
+        }
+
+        // 3. Realistic Head Bobbing Rhythm
+        enableHeadBob = AshboundInput.HeadBobEnabled;
+        Vector3 targetBobOffset;
+        if (enableHeadBob)
+        {
+            float horizontalSpeed = currentHorizontalVelocity.magnitude;
+            landingCushion = Mathf.Lerp(landingCushion, 0f, 10f * Time.deltaTime);
+
+            if (isGrounded && horizontalSpeed > 0.4f)
+            {
+                float freq = isSprinting ? sprintBobFrequency : walkBobFrequency;
+                float amount = isSprinting ? sprintBobAmount : walkBobAmount;
+                bobTimer += Time.deltaTime * freq;
+                float verticalSway = Mathf.Sin(bobTimer) * amount;
+                float horizontalSway = Mathf.Cos(bobTimer * 0.5f) * (amount * 0.6f);
+                targetBobOffset = new Vector3(horizontalSway, verticalSway - landingCushion, 0f);
+            }
+            else if (isGrounded)
+            {
+                bobTimer += Time.deltaTime * idleBreathingFrequency;
+                float breathingSway = Mathf.Sin(bobTimer) * idleBreathingAmount;
+                targetBobOffset = new Vector3(0f, breathingSway - landingCushion, 0f);
+            }
+            else
+            {
+                targetBobOffset = new Vector3(0f, -landingCushion, 0f);
+            }
+        }
+        else
+        {
+            landingCushion = Mathf.Lerp(landingCushion, 0f, 10f * Time.deltaTime);
+            targetBobOffset = new Vector3(0f, -landingCushion, 0f);
+        }
+
+        Vector3 crouchOffset = new Vector3(0f, -0.62f * crouchBlend, 0f);
+        Vector3 fpsLocalPos = cameraInitialLocalPos + crouchOffset + targetBobOffset;
+
+        thirdPersonBlend = Mathf.MoveTowards(thirdPersonBlend, isThirdPersonCamera ? 1f : 0f, 8f * Time.deltaTime);
+        if (thirdPersonBlend > 0.005f)
+        {
+            float targetCamDist = cameraViewMode == 2 ? thirdPersonCloseDistance : thirdPersonDistance;
+            Vector3 pivotWorld = transform.TransformPoint(cameraInitialLocalPos + crouchOffset);
+            Vector3 offsetWorld = (-playerCamera.transform.forward * targetCamDist)
+                + (playerCamera.transform.right * (cameraViewMode == 2 ? 0.34f : 0.42f))
+                + (Vector3.up * (cameraViewMode == 2 ? 0.22f : 0.28f));
+            float maxDist = offsetWorld.magnitude;
+            Vector3 dir = offsetWorld / Mathf.Max(0.001f, maxDist);
+
+            // Check against ALL solid world geometry except player & water (stops underground clipping!)
+            int colMask = ~(1 << gameObject.layer);
+            int wL = LayerMask.NameToLayer("Water");
+            if (wL >= 0) colMask &= ~(1 << wL);
+
+            // Ignore mount collider too when riding so camera doesn't snap into horse/camel neck!
+            RaycastHit[] camHits = Physics.SphereCastAll(pivotWorld, 0.22f, dir, maxDist, colMask, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(camHits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (var ch in camHits)
+            {
+                if (ch.collider == null || ch.collider.transform.root == transform.root) continue;
+                if (ActiveMount != null && ch.collider.transform.IsChildOf(ActiveMount.transform)) continue;
+                if (WorldDropHelper.IsWaterCollider(ch.collider)) continue;
+                if (ch.collider.GetComponentInParent<ChickenAI>() != null || ch.collider.GetComponentInParent<FarmAnimalAI>() != null || ch.collider.GetComponentInParent<MountAI>() != null) continue;
+                maxDist = Mathf.Max(0.32f, ch.distance - 0.16f);
+                break;
+            }
+
+            Vector3 tpsWorld = pivotWorld + dir * maxDist;
+
+            // Strict Floor Guard starting INSIDE current room/cave height (never +8m overhead, which hit cave roofs!)
+            float floorRayStartY = Mathf.Min(tpsWorld.y, pivotWorld.y) + 0.35f;
+            RaycastHit[] floorHits = Physics.RaycastAll(new Vector3(tpsWorld.x, floorRayStartY, tpsWorld.z), Vector3.down, 4.5f, colMask, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(floorHits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (var fh in floorHits)
+            {
+                if (fh.collider == null || fh.collider.transform.root == transform.root) continue;
+                if (fh.normal.y < 0.45f) continue;
+                if (WorldDropHelper.IsWaterCollider(fh.collider)) continue;
+                if (fh.point.y <= pivotWorld.y + 0.15f && tpsWorld.y < fh.point.y + 0.36f)
+                {
+                    tpsWorld.y = fh.point.y + 0.36f;
+                }
+                break;
+            }
+
+            // Second Linecast guard after floor adjustment so lifting camera never pushes it into a low cave ceiling!
+            Vector3 postDelta = tpsWorld - pivotWorld;
+            float postDist = postDelta.magnitude;
+            if (postDist > 0.05f)
+            {
+                RaycastHit[] postHits = Physics.SphereCastAll(pivotWorld, 0.16f, postDelta / postDist, postDist, colMask, QueryTriggerInteraction.Ignore);
+                System.Array.Sort(postHits, (a, b) => a.distance.CompareTo(b.distance));
+                foreach (var ph in postHits)
+                {
+                    if (ph.collider == null || ph.collider.transform.root == transform.root) continue;
+                    if (ActiveMount != null && ph.collider.transform.IsChildOf(ActiveMount.transform)) continue;
+                    if (WorldDropHelper.IsWaterCollider(ph.collider)) continue;
+                    if (ph.collider.GetComponentInParent<ChickenAI>() != null || ph.collider.GetComponentInParent<FarmAnimalAI>() != null || ph.collider.GetComponentInParent<MountAI>() != null) continue;
+                    tpsWorld = pivotWorld + (postDelta / postDist) * Mathf.Max(0.28f, ph.distance - 0.12f);
+                    break;
+                }
+            }
+
+            Vector3 tpsLocal = transform.InverseTransformPoint(tpsWorld);
+            playerCamera.transform.localPosition = Vector3.Lerp(fpsLocalPos, tpsLocal, thirdPersonBlend);
+        }
+        else
+        {
+            playerCamera.transform.localPosition = Vector3.Lerp(
+                playerCamera.transform.localPosition,
+                fpsLocalPos,
+                14f * Time.deltaTime
+            );
+        }
+    }
+
+    private void ApplyGravityOnly()
+    {
+        verticalVelocity += gravity * Time.deltaTime;
+        controller.Move(Vector3.up * (verticalVelocity * Time.deltaTime));
+    }
+
+    /// <summary>
+    /// Safely teleports the player to a target position, properly resetting CharacterController and internal velocities.
+    /// </summary>
+    public void Teleport(Vector3 position)
+    {
+        if (controller != null) controller.enabled = false;
+        transform.position = position;
+        currentHorizontalVelocity = Vector3.zero;
+        verticalVelocity = 0f;
+        if (controller != null) controller.enabled = true;
+    }
+}

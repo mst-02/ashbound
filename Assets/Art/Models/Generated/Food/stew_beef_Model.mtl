@@ -1,0 +1,16 @@
+newmtl Bowl
+Kd 0.4200 0.2400 0.1200
+illum 2
+
+newmtl Broth
+Kd 0.3800 0.1800 0.0800
+illum 2
+
+newmtl BeefCube
+Kd 0.4800 0.2200 0.1200
+illum 2
+
+newmtl AppleSlice
+Kd 0.9400 0.8400 0.5200
+illum 2
+

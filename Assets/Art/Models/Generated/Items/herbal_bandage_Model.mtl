@@ -1,0 +1,8 @@
+newmtl Linen
+Kd 0.9400 0.9100 0.8400
+illum 2
+
+newmtl HerbSeal
+Kd 0.2200 0.6800 0.2800
+illum 2
+

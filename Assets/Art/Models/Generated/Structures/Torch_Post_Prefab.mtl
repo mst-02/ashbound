@@ -1,0 +1,13 @@
+newmtl PostTimber
+Kd 0.3600 0.2200 0.1200
+illum 2
+
+newmtl BrazierIron
+Kd 0.2200 0.2400 0.2800
+illum 2
+
+newmtl FlameCoals
+Kd 1.0000 0.4800 0.1000
+Ke 2.0000 0.9000 0.2000
+illum 2
+

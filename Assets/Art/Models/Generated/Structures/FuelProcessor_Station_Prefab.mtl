@@ -1,0 +1,16 @@
+newmtl IronStand
+Kd 0.2200 0.2400 0.2700
+illum 2
+
+newmtl CopperBoiler
+Kd 0.7600 0.4200 0.2000
+illum 2
+
+newmtl BoilerBands
+Kd 0.3200 0.3400 0.3800
+illum 2
+
+newmtl BrassGauge
+Kd 0.9200 0.7600 0.2800
+illum 2
+

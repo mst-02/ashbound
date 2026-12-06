@@ -1,0 +1,8 @@
+newmtl WreckTimber
+Kd 0.3200 0.2000 0.1200
+illum 2
+
+newmtl TornCanvas
+Kd 0.8200 0.8000 0.7400
+illum 2
+

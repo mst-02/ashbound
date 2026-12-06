@@ -1,0 +1,16 @@
+newmtl Bowl
+Kd 0.3000 0.2000 0.1400
+illum 2
+
+newmtl Broth
+Kd 0.4400 0.1600 0.1400
+illum 2
+
+newmtl GameCube
+Kd 0.3600 0.1400 0.1200
+illum 2
+
+newmtl BoiledEgg
+Kd 0.9600 0.8400 0.2600
+illum 2
+

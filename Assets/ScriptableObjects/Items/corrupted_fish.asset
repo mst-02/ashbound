@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c06a50fe7495a44fbf8a045f0668bbf, type: 3}
+  m_Name: corrupted_fish
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: corrupted_fish
+  itemName: Corrupted Fish
+  description: Cursed night fish. Purify at Purification Station before eating or
+    drying.
+  icon: {fileID: 21300000, guid: f8adc2b49149fc5478b5a725946ee72b, type: 3}
+  category: 2
+  maxStackSize: 20
+  isFuel: 0
+  fuelValue: 0
+  equipmentSlot: 0
+  armorDefense: 0
+  toolAttackPower: 0
+  isConsumable: 0
+  healthRestored: 0
+  hungerRestored: 0
+  thirstRestored: 0
+  sanityRestored: 0
+  meatSpecies: 2
+  meatState: 4
+  isReviveStone: 0
+  worldDropPrefab: {fileID: 213602958065728383, guid: a20ee06d5b8e5f6498c2dc20a16c2820, type: 3}

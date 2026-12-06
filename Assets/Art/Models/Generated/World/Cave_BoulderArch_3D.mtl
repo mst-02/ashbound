@@ -1,0 +1,8 @@
+newmtl CaveGranite
+Kd 0.2800 0.2700 0.2600
+illum 2
+
+newmtl CaveMoss
+Kd 0.2200 0.3400 0.1800
+illum 2
+

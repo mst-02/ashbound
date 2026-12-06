@@ -1,0 +1,8 @@
+newmtl SmokedGame
+Kd 0.3200 0.1600 0.1000
+illum 2
+
+newmtl SinewTie
+Kd 0.7500 0.6500 0.4500
+illum 2
+

@@ -1,0 +1,16 @@
+newmtl Bowl
+Kd 0.4800 0.3000 0.1600
+illum 2
+
+newmtl Broth
+Kd 0.9200 0.7200 0.2400
+illum 2
+
+newmtl PoultryChunk
+Kd 0.9500 0.8400 0.6800
+illum 2
+
+newmtl HerbGarnish
+Kd 0.2400 0.6800 0.2200
+illum 2
+

@@ -1,0 +1,9 @@
+newmtl OreMatrixRock
+Kd 0.2800 0.2800 0.3100
+illum 2
+
+newmtl OreMineral
+Kd 0.9500 0.8200 0.1600
+Ke 0.6000 0.4800 0.0500
+illum 2
+

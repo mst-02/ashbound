@@ -1,0 +1,9 @@
+newmtl HeartwoodRing
+Kd 0.4600 0.2800 0.1400
+illum 2
+
+newmtl EmeraldHeart
+Kd 0.2200 0.9000 0.4200
+Ke 0.1000 0.5500 0.2200
+illum 2
+

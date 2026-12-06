@@ -1,0 +1,2171 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e12d3a506ea2ad4bbb008d10076b25d, type: 3}
+  m_Name: AshboundAssetRegistry
+  m_EditorClassIdentifier: Assembly-CSharp::AshboundAssetRegistry
+  items:
+  - {fileID: 11400000, guid: ce2db4b50171d2c449abf2f09478c5a3, type: 2}
+  - {fileID: 11400000, guid: 45684a6af0106294b8bbfffc3caeb4df, type: 2}
+  - {fileID: 11400000, guid: c53c52b69718497bb3553a8454908898, type: 2}
+  - {fileID: 11400000, guid: 6540ee369ec16244ea1f8d30047efb21, type: 2}
+  - {fileID: 11400000, guid: a6a23347af27104439ea03fc5409df03, type: 2}
+  - {fileID: 11400000, guid: 72f299679cd60664bbe5c26d51f4b122, type: 2}
+  - {fileID: 11400000, guid: 14506353f7211c74c8f22d3cca9fa0ad, type: 2}
+  - {fileID: 11400000, guid: 0d74f3185c5b5094588a0f7433158d1f, type: 2}
+  - {fileID: 11400000, guid: 193a967e51744c8489e4dddad4f370ee, type: 2}
+  - {fileID: 11400000, guid: d830a861bc6da1446ad0959d4de13fe3, type: 2}
+  - {fileID: 11400000, guid: aee0c68dd6234ac478f55425ec4c89df, type: 2}
+  - {fileID: 11400000, guid: 5438b90b7876b1b40b10b32d4e0aa7f9, type: 2}
+  - {fileID: 11400000, guid: 223d58b037180a54396a656437074c9b, type: 2}
+  - {fileID: 11400000, guid: 846e0262c4945db40871a3b819340853, type: 2}
+  - {fileID: 11400000, guid: 189b89ab3eb37a044b3eaff9a61ada09, type: 2}
+  - {fileID: 11400000, guid: db03cfe2eb2a4fc45812ce3dacfa3d66, type: 2}
+  - {fileID: 11400000, guid: 8c04d2f2aebed284da7081d442805b56, type: 2}
+  - {fileID: 11400000, guid: 10e9f3023b7b80241b329c9ef585c792, type: 2}
+  - {fileID: 11400000, guid: 4441b49e3d3b0aa42920eb9fc75634c8, type: 2}
+  - {fileID: 11400000, guid: fc703e12e08b49a4a9af8d7e574c5c6b, type: 2}
+  - {fileID: 11400000, guid: 115f3529a21e459438d5f0f6b6ce3b83, type: 2}
+  - {fileID: 11400000, guid: 5c6b9fa4047d4f24db0e312e9fab6771, type: 2}
+  - {fileID: 11400000, guid: 2f0ef624e75c47148b8c786992889bba, type: 2}
+  - {fileID: 11400000, guid: ac70674f0263d1840a8ba7a5c5e56487, type: 2}
+  - {fileID: 11400000, guid: 77351b9e9964de34ebea91cb8bd45aa8, type: 2}
+  - {fileID: 11400000, guid: 2f687b59e87c259419bfceb2cd9a39d6, type: 2}
+  - {fileID: 11400000, guid: dd62e72d4ef370941bd2bafa644cea1f, type: 2}
+  - {fileID: 11400000, guid: 17c7051881ea08346a3311aa09bc009d, type: 2}
+  - {fileID: 11400000, guid: 9ea25bd74df94514ca4e60e977236da8, type: 2}
+  - {fileID: 11400000, guid: 7b68c25772e8e20409ad2f472b0125be, type: 2}
+  - {fileID: 11400000, guid: a10164cf39e99de4a82a5504384400d8, type: 2}
+  - {fileID: 11400000, guid: 4b9d992da4a651945839d46181dda2ca, type: 2}
+  - {fileID: 11400000, guid: 68341df5592374c49b0a90cdfe7784a3, type: 2}
+  - {fileID: 11400000, guid: ef80daff62b6c29429ffb8b934f126df, type: 2}
+  - {fileID: 11400000, guid: 1860b4e35613cc24da1022113a454033, type: 2}
+  - {fileID: 11400000, guid: 6fd31e8a37fdb2a489a74302a63610f0, type: 2}
+  - {fileID: 11400000, guid: 90c7ded9a3768264797db7d4f67f1b4a, type: 2}
+  - {fileID: 11400000, guid: d89140e700cbf4248a013ae93d1acd55, type: 2}
+  - {fileID: 11400000, guid: 33e6741da8f032b4fb1183ecc17957e6, type: 2}
+  - {fileID: 11400000, guid: b4ac6cc717db8c8458b404515e68e28e, type: 2}
+  - {fileID: 11400000, guid: b5e76fdc4a97eb14c806b6ea12346fdd, type: 2}
+  - {fileID: 11400000, guid: 6dd46909aa775a24ebb110404bd51c1b, type: 2}
+  - {fileID: 11400000, guid: 6ec1cfb2fa91e97459947c382bb945b4, type: 2}
+  - {fileID: 11400000, guid: 9c3c30aa0fc828e46a09f56e092aa754, type: 2}
+  - {fileID: 11400000, guid: 575ba90bc57ab734a9f3f4336c96dcaf, type: 2}
+  - {fileID: 11400000, guid: 0445412ead7a64c4e91d34db67aa6d33, type: 2}
+  - {fileID: 11400000, guid: adf6866ef6263524b886f44d264140d0, type: 2}
+  - {fileID: 11400000, guid: 6444d42c8c326ab4b9e6faa50d7138ee, type: 2}
+  - {fileID: 11400000, guid: ecb4cbd0e0e4adb45af7b9aab5dabe7c, type: 2}
+  - {fileID: 11400000, guid: b65064d2b6b9bf348ac8765282646fb9, type: 2}
+  - {fileID: 11400000, guid: 84cb6ef3c38b67d4e9c7f4868baa10b1, type: 2}
+  - {fileID: 11400000, guid: 09e489b886ab7da449d4a25cc96def70, type: 2}
+  - {fileID: 11400000, guid: 106bea0cfe8962c4f92648bc1cf439e7, type: 2}
+  - {fileID: 11400000, guid: b3d5c258bb8b8bf409827b23d671be63, type: 2}
+  - {fileID: 11400000, guid: 1462f95fde71fb7448416f0582f7b982, type: 2}
+  - {fileID: 11400000, guid: 702ca12027825224bad9c62db8db75ad, type: 2}
+  - {fileID: 11400000, guid: 2deb2754c38967e42aea9f19c0966520, type: 2}
+  - {fileID: 11400000, guid: 946e956b6af9a294e98ae1ba4f23a68b, type: 2}
+  - {fileID: 11400000, guid: da316289616fc414ab2528d6a33f5a94, type: 2}
+  - {fileID: 11400000, guid: 36e4680cb748e86449e89bec73890b00, type: 2}
+  - {fileID: 11400000, guid: b5dac83013576f54bbc0f589a6f725ad, type: 2}
+  - {fileID: 11400000, guid: a593d437cd6f37847a0ca1e8233bc9c6, type: 2}
+  - {fileID: 11400000, guid: 8deaa8b68fa134c449ac8c658c4bf9e3, type: 2}
+  - {fileID: 11400000, guid: 7a1d5e324c8b417e9fa821103f44dc1a, type: 2}
+  - {fileID: 11400000, guid: 8ba1d7343541157438ca259789f79685, type: 2}
+  - {fileID: 11400000, guid: 0ba7dd29f836ae74fb219241632cbbf4, type: 2}
+  - {fileID: 11400000, guid: 8ef53e1814444704b8f1c7ca07e7149b, type: 2}
+  - {fileID: 11400000, guid: cd0bce2dbd6a32a42a67bf00f93ba21e, type: 2}
+  - {fileID: 11400000, guid: c5299db5df004ab47b46554115a9e557, type: 2}
+  - {fileID: 11400000, guid: 9c3ad82e2d9155d4aadf22bc2332bde1, type: 2}
+  - {fileID: 11400000, guid: 9d45292b2a7f35849bda10ed8b4ad744, type: 2}
+  - {fileID: 11400000, guid: 0f0f437e6bcdf8c4ba3b5448c3abf3f7, type: 2}
+  - {fileID: 11400000, guid: 4f5faa1da1aeab04280ae2005f2ce8a9, type: 2}
+  - {fileID: 11400000, guid: 145ea694554fbfd47b4080ed1f878a88, type: 2}
+  - {fileID: 11400000, guid: b1d6c2f9c8af3024daad4ff429e8e3de, type: 2}
+  - {fileID: 11400000, guid: 1ce83c0b27157ef4393543901c80e536, type: 2}
+  - {fileID: 11400000, guid: ff134827acd34f940b4738d109ce01c8, type: 2}
+  - {fileID: 11400000, guid: 9ae572788292a644c90ff927398cf970, type: 2}
+  - {fileID: 11400000, guid: 9230f6f5fcab61d4cb1b86c5028352a9, type: 2}
+  - {fileID: 11400000, guid: 487d99400fe4a0646a9b39a415c59e90, type: 2}
+  - {fileID: 11400000, guid: 1745d8a6c66f99a41b2893b674d749a9, type: 2}
+  - {fileID: 11400000, guid: 3f6b9954885102944adf2efe71441503, type: 2}
+  - {fileID: 11400000, guid: 9fbf455b12de46848f553722ec10e121, type: 2}
+  - {fileID: 11400000, guid: ca4dd37b22d575f459305b14fc85807f, type: 2}
+  - {fileID: 11400000, guid: 309cc17379974e5438185d521badfafa, type: 2}
+  - {fileID: 11400000, guid: 0970a83955403274b95f1365d11cd030, type: 2}
+  - {fileID: 11400000, guid: 2bbce38dcfb616a4d8581588e3567f7d, type: 2}
+  - {fileID: 11400000, guid: adb7f29d690784e4da29b22856afbcc2, type: 2}
+  - {fileID: 11400000, guid: fdd1090df5e04914c97e5d906faf6776, type: 2}
+  - {fileID: 11400000, guid: 49293250d09fea84ca220b70c6bb241d, type: 2}
+  - {fileID: 11400000, guid: 2aad3e44df8d7a54eb24eef88c9b6288, type: 2}
+  recipes:
+  - {fileID: 11400000, guid: 63675ebd5c1fcf04db55ef8a61989dfa, type: 2}
+  - {fileID: 11400000, guid: df52bc992489f90499ed0fed8c86e9a9, type: 2}
+  - {fileID: 11400000, guid: ac9562b483821544c90f7ffbe3d7fbfd, type: 2}
+  - {fileID: 11400000, guid: 75e06c695322ef64a984a2f62d6ee2f6, type: 2}
+  - {fileID: 11400000, guid: f0568441e04251f4ba6f23bae2ea6354, type: 2}
+  - {fileID: 11400000, guid: 97fd8f9c332330c40a372c29edc0e400, type: 2}
+  - {fileID: 11400000, guid: 7e682e3cee204c24683c2570b4d17728, type: 2}
+  - {fileID: 11400000, guid: 6d1673599bf308c4cb05ec34ebb55a23, type: 2}
+  - {fileID: 11400000, guid: 7f0638a2df159bf4d94d91d7d96997a6, type: 2}
+  - {fileID: 11400000, guid: fe4fc314bc4a0be438e59900f958a423, type: 2}
+  - {fileID: 11400000, guid: 7ee7514808d85764e88b67ff6021ec9c, type: 2}
+  - {fileID: 11400000, guid: a93bbf24bc29bc7489811278fe900718, type: 2}
+  - {fileID: 11400000, guid: 47f55d90e473a134fab2dccae7766626, type: 2}
+  - {fileID: 11400000, guid: ba820e284d17c804289785913df1a2dc, type: 2}
+  - {fileID: 11400000, guid: bb88c9041ecdd964e9bf7b17689f8fb1, type: 2}
+  - {fileID: 11400000, guid: eb622c494d9ec764385e8e6a79083723, type: 2}
+  - {fileID: 11400000, guid: 6c4e2e80742536c4f9554f970ec5af6f, type: 2}
+  - {fileID: 11400000, guid: 3cfdf6e050d19b24081fd126821f3c53, type: 2}
+  - {fileID: 11400000, guid: 0fde22b4b16afd24783933bb1131254a, type: 2}
+  - {fileID: 11400000, guid: c6033deb57bcd6d4eb8db957ab7aaaaf, type: 2}
+  - {fileID: 11400000, guid: 39a41e0b9a7701c4bbf147fb32011d9d, type: 2}
+  - {fileID: 11400000, guid: 30a1cbb588fb0334082d4cae8ef3e01e, type: 2}
+  - {fileID: 11400000, guid: 9d351508de62b254fabb3bae58cac3d4, type: 2}
+  - {fileID: 11400000, guid: f56fae5399154f142ae8285c0ba6d0cc, type: 2}
+  - {fileID: 11400000, guid: 21e8b20069c6fed40a03f120a961ff57, type: 2}
+  - {fileID: 11400000, guid: bd50819621c8aa54db7b909a7d89132d, type: 2}
+  - {fileID: 11400000, guid: c18c7d6b2d38fde428b06c3a2b3000af, type: 2}
+  - {fileID: 11400000, guid: 91bde6411cbd23b46a05411dce5c45f3, type: 2}
+  - {fileID: 11400000, guid: cbf702279a32fba40a53b97a2ca487ef, type: 2}
+  - {fileID: 11400000, guid: 2f545eb192a936b439a43cd4647f4ef0, type: 2}
+  - {fileID: 11400000, guid: baf3d8f3ba1352f47a26175590af4285, type: 2}
+  - {fileID: 11400000, guid: f3e5eb304671a4f4097b6fb7091d5e06, type: 2}
+  - {fileID: 11400000, guid: 89aaee1cd888d694da03e6ddb1990b7f, type: 2}
+  - {fileID: 11400000, guid: 12fa82b86f539324c8a966f3830d0f83, type: 2}
+  - {fileID: 11400000, guid: 4316d2de21b115e4b999c2bba5eb4a27, type: 2}
+  - {fileID: 11400000, guid: c3a8a1e5e7877cd46a6692ab498776d8, type: 2}
+  - {fileID: 11400000, guid: 5f759b36dc60a0044bdfa2ae61ff038a, type: 2}
+  - {fileID: 11400000, guid: 7ad23fc4723cae347826a96a2a5849fb, type: 2}
+  - {fileID: 11400000, guid: 2373d04c575bbf4439b54425ff9fabfd, type: 2}
+  - {fileID: 11400000, guid: 136a025fecad08946876924bd5a486da, type: 2}
+  - {fileID: 11400000, guid: 3f4dd6e8b9b543541804b4c5193c17dc, type: 2}
+  - {fileID: 11400000, guid: 33ba9caf976869b4bb1797042fabb814, type: 2}
+  - {fileID: 11400000, guid: ad0ef7d6002694c4282d31fe551552a4, type: 2}
+  - {fileID: 11400000, guid: 82f087efd4b8469448e7696cbe9c3e87, type: 2}
+  - {fileID: 11400000, guid: cc3e0f01f770bda46b72a2b12d813633, type: 2}
+  - {fileID: 11400000, guid: 1a2e2bc85894979409e994ba09d4743f, type: 2}
+  - {fileID: 11400000, guid: 43e81b6cc538cb34f90e8f8724682df6, type: 2}
+  - {fileID: 11400000, guid: 8fd3d8ea3165c8a42928e0fdd34760bd, type: 2}
+  prefabs:
+  - key: Alarm_Trap_Prefab
+    prefab: {fileID: 4495332739536850124, guid: f59e26d0b4ef6f747896265506015c92, type: 3}
+  - key: Bear_Trap_Prefab
+    prefab: {fileID: 6822740273894461327, guid: f924494dda9011041b8003e3929f9bb4, type: 3}
+  - key: Bow_Stand_Prefab
+    prefab: {fileID: 2407472793084784619, guid: c648fcb54166c964881f35c0cea9d3f8, type: 3}
+  - key: Cooking_Pot_Prefab
+    prefab: {fileID: 7333637455827058249, guid: 802df6ae8bfdfc74bb82003fd25b359e, type: 3}
+  - key: Drying_Rack_Prefab
+    prefab: {fileID: 2193035212477302150, guid: b7af0fe6856f1da48895eafd59dcd3f3, type: 3}
+  - key: Feeding_Trough_Prefab
+    prefab: {fileID: 4786261670201309973, guid: 0490f8cf8c5880c4998fc7be9f788157, type: 3}
+  - key: Flag_Post_Prefab
+    prefab: {fileID: 1387031369415981672, guid: cba491939e4b60b48887b34ebf53c222, type: 3}
+  - key: Pit_Trap_Prefab
+    prefab: {fileID: 3092872725901100681, guid: 6653ac86b1ca55049bc3f8ac93a9784c, type: 3}
+  - key: Rain_Collector_Prefab
+    prefab: {fileID: 785363193433917925, guid: 1b37029fd063b21439662db38369de83, type: 3}
+  - key: Snare_Trap_Prefab
+    prefab: {fileID: 4022580885480210729, guid: 27b8fc8f425ba554eb2265084b9e93ee, type: 3}
+  - key: Spike_Trap_Prefab
+    prefab: {fileID: 7150594558814108930, guid: 55095200e2c6cf147a808ba72901ad88, type: 3}
+  - key: Storage_Chest_Prefab
+    prefab: {fileID: 552191935983970697, guid: 361eda284f0598445a8e598513759383, type: 3}
+  - key: Torch_Post_Prefab
+    prefab: {fileID: 635777658282303271, guid: d18f9df6efd0b39429e2269b29866eeb, type: 3}
+  - key: Watchtower_Prefab
+    prefab: {fileID: 4578340369191081249, guid: 0d79d851c99e3144fade228095f76409, type: 3}
+  - key: Weapon_Rack_Prefab
+    prefab: {fileID: 9046156061071932825, guid: fc1000cd3333195489b4ef9a747c5b96, type: 3}
+  - key: Wooden_Barrel_Prefab
+    prefab: {fileID: 4116561019599067624, guid: 46740794aafa8c44b807cd540b83cdf8, type: 3}
+  - key: Wooden_Bed_Prefab
+    prefab: {fileID: 154684572277495572, guid: ae383279396ce6348980ad4e25a18620, type: 3}
+  - key: Wooden_Door_Prefab
+    prefab: {fileID: 8952353015557539059, guid: a53899a1350e5f64cb91b582e7bef8d2, type: 3}
+  - key: Wooden_Fence_Prefab
+    prefab: {fileID: 1612249662164953349, guid: ea65b20b8de8c0c4aaa9a3ebc86c3459, type: 3}
+  - key: Wooden_Floor_Prefab
+    prefab: {fileID: 420809630871241177, guid: 8d3efd423eda8274f873b3e5dd8457a2, type: 3}
+  - key: Wooden_Gate_Prefab
+    prefab: {fileID: 7550699910613676581, guid: 27a277fcae19729418890424f33bd185, type: 3}
+  - key: Wooden_Roof_Prefab
+    prefab: {fileID: 5543804138277517333, guid: c0b2fe72d98f6e346bc05728113771aa, type: 3}
+  - key: Wooden_Wall_Prefab
+    prefab: {fileID: 7663374441996455486, guid: 30384cbe9d3807c4caabc0151cad8f68, type: 3}
+  - key: Barrel_Prefab
+    prefab: {fileID: 9113063123188233626, guid: b6148055e2b87874ca551cbc138dc22e, type: 3}
+  - key: Apple_Drop_Prefab
+    prefab: {fileID: 4988313621411400197, guid: 86102749569f8f445a6c3e6b23e5c691, type: 3}
+  - key: Apple_Hanging_Prefab
+    prefab: {fileID: 551033891005893630, guid: ed0fd6f04baefd9408f76c89a6c310b9, type: 3}
+  - key: BerryBush_Prefab
+    prefab: {fileID: 110703676890045433, guid: e87d9248ab7151e468e3325330c421d2, type: 3}
+  - key: BrownEgg_Drop
+    prefab: {fileID: 2845399079746532520, guid: ac2871b0a7454e43b80350e9f462fbb9, type: 3}
+  - key: Chicken_Prefab1
+    prefab: {fileID: 6825623462557113895, guid: 39223dfded737b44ba43a94d0d6482a5, type: 3}
+  - key: Chicken_Prefab2
+    prefab: {fileID: 8614482697656012270, guid: 63619774dcd754b449cbe0f20f24343f, type: 3}
+  - key: ChickenMeat_Drop
+    prefab: {fileID: 2845399079746532520, guid: c94c86f0573b9e44e92703d98d8d7c40, type: 3}
+  - key: DriedFish_Drop_Prefab
+    prefab: {fileID: 3638109257663992450, guid: 7dce9fa7c9dc2b140868d2e84b5cb4da, type: 3}
+  - key: DriedMeat_Drop_Prefab
+    prefab: {fileID: 6159951733877946578, guid: 237338ab729a2ed41be9f54e320e05cd, type: 3}
+  - key: Drop_Axe_Prefab
+    prefab: {fileID: 6609354153430374193, guid: ce850a0638f34c64eb93f7fb11ffbad3, type: 3}
+  - key: Drop_HalfLog_Prefab
+    prefab: {fileID: 5394702704951376127, guid: 41f9408cf57d4de4bab7644c9fb9a6d8, type: 3}
+  - key: Drop_Pickaxe_Prefab
+    prefab: {fileID: 5797711364000332013, guid: bed4e80a5a6b9f54da2a7341f60bfc6b, type: 3}
+  - key: Drop_Stick_Prefab
+    prefab: {fileID: 3222788271586845121, guid: 60d71085696c9c240ae53e652cfad14c, type: 3}
+  - key: Drop_Wood_Prefab
+    prefab: {fileID: 2142897983585739122, guid: 04dba64e6999edb4f8703a973e6fd04c, type: 3}
+  - key: FallenLog_Prefab
+    prefab: {fileID: 1659801424592764124, guid: f1f278ca67d47cc4c90c99f9f6af8ce8, type: 3}
+  - key: FeatherBurst_Prefab
+    prefab: {fileID: 4506373444451875372, guid: 2215c2627b09ff84a8fb5763cfd4254b, type: 3}
+  - key: FeatherBurstWhite_Prefab
+    prefab: {fileID: 5606373444451875372, guid: 56e268db26a9c11439c26c9ef9845867, type: 3}
+  - key: Fish_Drop_Prefab
+    prefab: {fileID: 8794050858811521814, guid: cfc39bdd127d02d4298349b0e6fd0845, type: 3}
+  - key: Fish_Prefab
+    prefab: {fileID: 6922234623765474050, guid: 6ddf92e333236854db422ae19fb677d7, type: 3}
+  - key: Ground_Rock1_Prefab
+    prefab: {fileID: 7773473878212509352, guid: 9f09b8f9762a1a54aae20c9c8ef9bcd7, type: 3}
+  - key: Ground_Rock_Prefab
+    prefab: {fileID: 8321416136468584733, guid: 244ab18274984c34bbd0ebfc726b6473, type: 3}
+  - key: Pickup_Rock_Prefab
+    prefab: {fileID: 4083009144303378333, guid: 9a71c888f78d17b42abb830ed068a14e, type: 3}
+  - key: Pickup_Stone_Prefab
+    prefab: {fileID: 4338661591028547993, guid: 725e77a418103ec47baa4bbc40a72955, type: 3}
+  - key: Rescue_Ship_Prefab
+    prefab: {fileID: 1418154938716365783, guid: 0f99b15bee8b87444af8fd6841faf549, type: 3}
+  - key: Rock_Boulder_Prefab
+    prefab: {fileID: 186277881146587936, guid: 8825112f6d359b4429005b7de9efa222, type: 3}
+  - key: Tree_Zone1_Prefab
+    prefab: {fileID: 2704125352459127612, guid: 8e4898c12ac9c074eab4ceea5e476751, type: 3}
+  - key: Tree_Zone2_Prefab
+    prefab: {fileID: 3852613733815983368, guid: 901258535f8e15b4a98f97e281d02020, type: 3}
+  - key: Tree_Zone3_Prefab
+    prefab: {fileID: 6240131845980241756, guid: 17d0a526820b8244fab672638fdae87d, type: 3}
+  - key: WhiteEgg_Drop
+    prefab: {fileID: 2845399079746532520, guid: d8f8aa40a1ac4a248a141b64b47243dd, type: 3}
+  - key: WildBerries_Drop_Prefab
+    prefab: {fileID: 51312536938996836, guid: 342a9b934335f874bafccd80bbdde8f3, type: 3}
+  - key: Creature_Bear_3D
+    prefab: {fileID: 477229693695092651, guid: daeb703a6ff8bef4b931cce5a5264a04, type: 3}
+  - key: Creature_Boar_3D
+    prefab: {fileID: 5025640897229398765, guid: 05d10d17af450024fb7de9d831907b22, type: 3}
+  - key: Creature_Camel_3D
+    prefab: {fileID: 6698508923135672030, guid: c1eb975ae8c49df4f898dbb8cafc9330, type: 3}
+  - key: Creature_CaveStalker_3D
+    prefab: {fileID: 2067763615870078378, guid: 0b94b84460108824f8b2f7c08ac91548, type: 3}
+  - key: Creature_Cow_3D
+    prefab: {fileID: 6879655214266340118, guid: 7c5416ca5fc468a4697938b5a6f84e70, type: 3}
+  - key: Creature_Deer_3D
+    prefab: {fileID: 8222055434238949644, guid: 5587540131e6eef41ba92c705b9988db, type: 3}
+  - key: Creature_DesertLion_3D
+    prefab: {fileID: 6303189306649410638, guid: 3a1c9b7f95049384ab4f2e908c14b6e4, type: 3}
+  - key: Creature_Horse_3D
+    prefab: {fileID: 5383912171700233179, guid: 9ffcb99fe23cc4e4e8c4cc0f6957e99d, type: 3}
+  - key: Creature_Hyena_3D
+    prefab: {fileID: 4204646943812051421, guid: 77d8573358eca2541b51b3939f81e812, type: 3}
+  - key: Creature_Penguin_3D
+    prefab: {fileID: 7301622660720148905, guid: c7db82893c251eb4192ef89d4b7fd5f9, type: 3}
+  - key: Creature_Pig_3D
+    prefab: {fileID: 6712401691359191288, guid: 0d2a82436bf2b3046897ab0eb30696ff, type: 3}
+  - key: Creature_PolarBear_3D
+    prefab: {fileID: 7738424701621576868, guid: 763498d96c895f645af15e76371eaf53, type: 3}
+  - key: Creature_Rabbit_3D
+    prefab: {fileID: 8959725329649672873, guid: b9e9b8e0c7205ae48865d02a516380b2, type: 3}
+  - key: Creature_Scorpion_3D
+    prefab: {fileID: 2239273627823312721, guid: 07e099a89ae96c94abc376f4f16cfac0, type: 3}
+  - key: Creature_Seagull_3D
+    prefab: {fileID: 4296625900064604331, guid: 7314d27aa9e657542beef320aa929e0a, type: 3}
+  - key: Creature_Sheep_3D
+    prefab: {fileID: 5596808082675865492, guid: 1645eedafe3024541aa59da4edc9abd6, type: 3}
+  - key: Creature_SnowOwl_3D
+    prefab: {fileID: 4501466748455265029, guid: 61ffd6c19509ffd488b46112bcb9ddc5, type: 3}
+  - key: Creature_Songbird_3D
+    prefab: {fileID: 6364055878608645986, guid: 1ffcf73d727c93840be73bb8cb867614, type: 3}
+  - key: Creature_Vulture_3D
+    prefab: {fileID: 688765622946185949, guid: ffc5a2586c4fc7045acee23637c82d5e, type: 3}
+  - key: Creature_Wolf_3D
+    prefab: {fileID: 8254861158696688806, guid: 5c266af351485da4b9d3aa290cfcaaab, type: 3}
+  - key: Drop_apple_Prefab
+    prefab: {fileID: 5568164146934007432, guid: ef37e21d22a2c73458c9e3c8599ed707, type: 3}
+  - key: Drop_brown_egg_Prefab
+    prefab: {fileID: 1936544658542182410, guid: 45a1600fa040dcd48aaa383c4b772b71, type: 3}
+  - key: Drop_cactus_fruit_Prefab
+    prefab: {fileID: 3179140734014216147, guid: 9b0698bd480d62e42b95cce0c7482fbd, type: 3}
+  - key: Drop_coconut_Prefab
+    prefab: {fileID: 8448715904890575327, guid: 62953d549da9be84aba0736ce9989c28, type: 3}
+  - key: Drop_cooked_beef_Prefab
+    prefab: {fileID: 6185242459439306032, guid: d5f2b5351a2e3cf4c87585ee5148e1af, type: 3}
+  - key: Drop_cooked_fish_Prefab
+    prefab: {fileID: 5950631029663091361, guid: d4ec5c2d4a9d0794a888550b26a828e6, type: 3}
+  - key: Drop_cooked_game_Prefab
+    prefab: {fileID: 4790109980402280682, guid: 362fac21b73dded49a9b558de4e128bf, type: 3}
+  - key: Drop_cooked_poultry_Prefab
+    prefab: {fileID: 724559753430367525, guid: 856c712a93581684ab3f3f5ecfff2e10, type: 3}
+  - key: Drop_corrupted_beef_Prefab
+    prefab: {fileID: 4143965449250121015, guid: dfb445cb02b1dc34d8b88d9f5d3eb2bc, type: 3}
+  - key: Drop_corrupted_fish_Prefab
+    prefab: {fileID: 213602958065728383, guid: a20ee06d5b8e5f6498c2dc20a16c2820, type: 3}
+  - key: Drop_corrupted_game_Prefab
+    prefab: {fileID: 8440872372537156269, guid: 143ac4580d080eb48ac80c413716b0f7, type: 3}
+  - key: Drop_corrupted_poultry_Prefab
+    prefab: {fileID: 5883415941840690963, guid: 82fef25b32bafc84faada1de57c147c5, type: 3}
+  - key: Drop_dried_beef_Prefab
+    prefab: {fileID: 2231179754945538418, guid: cbe36ebaef5017a47b89fdcec36b44b5, type: 3}
+  - key: Drop_dried_fish_Prefab
+    prefab: {fileID: 7367150067280817337, guid: 85589f718e599424588370c57175fc1d, type: 3}
+  - key: Drop_dried_game_Prefab
+    prefab: {fileID: 4706925365452173892, guid: 5809c8922ade10b43844df431ff46952, type: 3}
+  - key: Drop_dried_poultry_Prefab
+    prefab: {fileID: 255164494642935171, guid: 2da5d65b57d00f840be4a21d85cdd7ce, type: 3}
+  - key: Drop_egg_omelet_Prefab
+    prefab: {fileID: 7794293438912810413, guid: 6928bf148e6afa745868cd3a88e44c31, type: 3}
+  - key: Drop_fresh_milk_Prefab
+    prefab: {fileID: 3457229259482716314, guid: b71fc03b45728aa4795aba5e2a910fc6, type: 3}
+  - key: Drop_raw_beef_Prefab
+    prefab: {fileID: 5196018601307296661, guid: cf6cf3ab635fe2a4ebabfa8587937f74, type: 3}
+  - key: Drop_raw_fish_Prefab
+    prefab: {fileID: 7645587287554202080, guid: 0b43eaf2693cd014cb942e78c09faee3, type: 3}
+  - key: Drop_raw_game_Prefab
+    prefab: {fileID: 775143075345135824, guid: da07510fe8355c14ab0d1292c5c73167, type: 3}
+  - key: Drop_raw_poultry_Prefab
+    prefab: {fileID: 5753178294888839525, guid: a85b15ffc73bc684aad7dcce506054d3, type: 3}
+  - key: Drop_soup_fish_Prefab
+    prefab: {fileID: 4607659772236919044, guid: ee1029f06145e734d8f3bba2321bf6b0, type: 3}
+  - key: Drop_soup_poultry_Prefab
+    prefab: {fileID: 7286569466753122158, guid: 1890ecde62b991343bf4844c80e0ebcd, type: 3}
+  - key: Drop_stew_beef_Prefab
+    prefab: {fileID: 8588129433185951239, guid: 802f63f0d88813f4591846ad2081cee6, type: 3}
+  - key: Drop_stew_game_Prefab
+    prefab: {fileID: 5842318563484280566, guid: 9d2e78102abef4b4286a3f95d7e3c51e, type: 3}
+  - key: Drop_white_egg_Prefab
+    prefab: {fileID: 7612724711053663955, guid: 8e74b9185d1993e4e99ae5af2d537fc7, type: 3}
+  - key: Drop_wild_berries_Prefab
+    prefab: {fileID: 8795971549770234160, guid: 9ead95ea169a45f4089efa44282f9503, type: 3}
+  - key: Backpack_OpenGround_3D
+    prefab: {fileID: 8033090956446644941, guid: fac2fb58c72bcec449f49c3e61b35466, type: 3}
+  - key: Drop_bone_helmet_Prefab
+    prefab: {fileID: 3373006740655849875, guid: 2d3ec82108d911841a37e804632231dc, type: 3}
+  - key: Drop_fur_cloak_Prefab
+    prefab: {fileID: 8984654869719791578, guid: 83501e3e6c1cd1545864741ed6366602, type: 3}
+  - key: Drop_iron_axe_Prefab
+    prefab: {fileID: 1500049449824752782, guid: 10ba75bcce74d4d418bfd1b346047a18, type: 3}
+  - key: Drop_iron_chest_Prefab
+    prefab: {fileID: 2608289662511306274, guid: face609faf4221547a760465c2e5fba0, type: 3}
+  - key: Drop_iron_helmet_Prefab
+    prefab: {fileID: 2011973608704526258, guid: 23ee57b8e6c3d7041a325ba23e7700bc, type: 3}
+  - key: Drop_iron_pickaxe_Prefab
+    prefab: {fileID: 2639800426826511888, guid: 8525c4cf14ba63d47854ffc572cd8832, type: 3}
+  - key: Drop_iron_shield_Prefab
+    prefab: {fileID: 4560052641337467261, guid: 206a427ed85b12946bb8ab5bfdc2567d, type: 3}
+  - key: Drop_iron_sword_Prefab
+    prefab: {fileID: 1644178653404271072, guid: 327d16c9e7710d34d8deed2f5f29d34a, type: 3}
+  - key: Drop_leather_chest_Prefab
+    prefab: {fileID: 5509987586066045631, guid: 10aa6b3b9bb31924899f9e696dce766e, type: 3}
+  - key: Drop_lighter_Prefab
+    prefab: {fileID: 3099709468182051866, guid: 0c37110f66a36704d8ff359b7598c2b5, type: 3}
+  - key: Drop_poison_arrow_Prefab
+    prefab: {fileID: 6033689548067087429, guid: 970a4a7bfa8634b44bebbe1de99860c8, type: 3}
+  - key: Drop_ship_core_1_Prefab
+    prefab: {fileID: 129532679573717561, guid: 0129acd0c099b2a42bbe9c103ba4889a, type: 3}
+  - key: Drop_ship_core_2_Prefab
+    prefab: {fileID: 6273826272688569559, guid: 7503d67de8908bb4d9ae2fb5ce08a60c, type: 3}
+  - key: Drop_ship_core_3_Prefab
+    prefab: {fileID: 5657513295164116467, guid: de219e36c8cf14441a730f2698f66baf, type: 3}
+  - key: Drop_shovel_Prefab
+    prefab: {fileID: 4239937265492668033, guid: 55b68d2cd1a1db54691a03aea5ce67d6, type: 3}
+  - key: Drop_stone_axe_Prefab
+    prefab: {fileID: 6973400468526969287, guid: f8b07543ca4009b4289c7aa034ad8cbc, type: 3}
+  - key: Drop_stone_pickaxe_Prefab
+    prefab: {fileID: 5185330450297267077, guid: c0eb78beed8557144ae43e65e356d31b, type: 3}
+  - key: Drop_torch_Prefab
+    prefab: {fileID: 7709690764850104591, guid: 77ea4f354a498f64589a7abe1c905e8e, type: 3}
+  - key: Drop_wooden_arrow_Prefab
+    prefab: {fileID: 8381420540026641626, guid: 0b6a2215988d30e4a9221b5d2d779459, type: 3}
+  - key: Drop_wooden_bow_Prefab
+    prefab: {fileID: 8998237781925392991, guid: db2cd538b7c783a43b5e39552fe9cff3, type: 3}
+  - key: Drop_wooden_shield_Prefab
+    prefab: {fileID: 9163611209831146333, guid: b5d9a1a50e9b9604d93edcb290230f1a, type: 3}
+  - key: Drop_wooden_spear_Prefab
+    prefab: {fileID: 5292017608441067973, guid: e4b75a3adf3f2124bb1612084ea7c585, type: 3}
+  - key: Survival_GuideBook_3D
+    prefab: {fileID: 2663855808666641101, guid: 660e04684428fe649b30ca494f93f49b, type: 3}
+  - key: Hero_Backpack_3D
+    prefab: {fileID: 7915261894029635730, guid: dc7931227766f9247a21bc039c56a1d4, type: 3}
+  - key: Hero_ForearmHand_3D
+    prefab: {fileID: 1480814638712926802, guid: 997074279752b32429f4b6e620a4219e, type: 3}
+  - key: Hero_Head_3D
+    prefab: {fileID: 3079764755894643553, guid: bd55b585a4ad7204fa865c7210aec67c, type: 3}
+  - key: Hero_Pelvis_3D
+    prefab: {fileID: 4165465707387765239, guid: f3e4bdc047a9b7547b64159fd389a041, type: 3}
+  - key: Hero_ShinBoot_3D
+    prefab: {fileID: 1218378731049915381, guid: d219ec0f71f334846b5dcc27d1dee97e, type: 3}
+  - key: Hero_Thigh_3D
+    prefab: {fileID: 6981126611143129443, guid: ee0c8344dd5ec67418bbf9539c9c04cf, type: 3}
+  - key: Hero_Torso_3D
+    prefab: {fileID: 7020652285130267312, guid: 75f2060b8d1a4c540b3a3eb05e2234b8, type: 3}
+  - key: Hero_UpperArm_3D
+    prefab: {fileID: 4918027378950051427, guid: 9409e8ed4bd472d4291bfdc07d4be3e8, type: 3}
+  - key: Drop_campfire_item_Prefab
+    prefab: {fileID: 6924147109770098136, guid: b8aa409403913ff46b1e70e4b78c996f, type: 3}
+  - key: Drop_coal_Prefab
+    prefab: {fileID: 435835789724908183, guid: ce882b91646a5c447b1861da9a0636a2, type: 3}
+  - key: Drop_crafting_table_Prefab
+    prefab: {fileID: 1079059948538159862, guid: d898ce99cfff701438d0690e27f173f6, type: 3}
+  - key: Drop_dye_blue_Prefab
+    prefab: {fileID: 736004883664098478, guid: d8b5395dbd906874f825400e4666cb57, type: 3}
+  - key: Drop_dye_gold_Prefab
+    prefab: {fileID: 5911231759381086448, guid: 0ca48cc8bbd20114ba9685a6c198c3a5, type: 3}
+  - key: Drop_dye_red_Prefab
+    prefab: {fileID: 6145285451101149153, guid: 1029822fd8061b843ad4e1f128654053, type: 3}
+  - key: Drop_dye_yellow_Prefab
+    prefab: {fileID: 4874306725670464221, guid: 43f862ec93f015d4492310aaf9555a7d, type: 3}
+  - key: Drop_feather_Prefab
+    prefab: {fileID: 247303574899789278, guid: 96535cb0ef53ea047893ab9a069aca1e, type: 3}
+  - key: Drop_fiber_Prefab
+    prefab: {fileID: 8746264875832589978, guid: d371a2c26fcf19f45aa5c4a23feedec8, type: 3}
+  - key: Drop_flower_blue_Prefab
+    prefab: {fileID: 3242838028520887035, guid: 0859ae0eecee0f84c9538bc50df64d5f, type: 3}
+  - key: Drop_flower_gold_Prefab
+    prefab: {fileID: 7499240856427203715, guid: 124782ade9678774a96fdd89f67f1a1b, type: 3}
+  - key: Drop_flower_red_Prefab
+    prefab: {fileID: 3164716634644265598, guid: c6b0ce746b9493a42b3c0de0abe7ef93, type: 3}
+  - key: Drop_flower_yellow_Prefab
+    prefab: {fileID: 4473109005293827361, guid: 74bf6334f08e304448502f5d2a0e6d6d, type: 3}
+  - key: Drop_frost_iron_Prefab
+    prefab: {fileID: 3423438265940894405, guid: 08bfb035fb0a03a4c9ef4649b2412bc8, type: 3}
+  - key: Drop_furnace_item_Prefab
+    prefab: {fileID: 8633498390824087771, guid: cd0353282800ea747b265edd5037fcd6, type: 3}
+  - key: Drop_glacial_ice_Prefab
+    prefab: {fileID: 2025666173531173759, guid: 3a4a818a581f638479d45dad5eab5ca6, type: 3}
+  - key: Drop_half_log_Prefab
+    prefab: {fileID: 2426817058226614477, guid: 07fc2643a9c89ea4ba42febff97e05c8, type: 3}
+  - key: Drop_herbal_bandage_Prefab
+    prefab: {fileID: 6675549243084148783, guid: 92adaa606c2084248ab825a4bb6a2a4b, type: 3}
+  - key: Drop_iron_ingot_Prefab
+    prefab: {fileID: 3841221469972253940, guid: 4e4cdbe35fa7e554f866c21bd87a5a2f, type: 3}
+  - key: Drop_iron_ore_Prefab
+    prefab: {fileID: 6841165397207038990, guid: a9194febe1368bb41a73f90f17367067, type: 3}
+  - key: Drop_leather_Prefab
+    prefab: {fileID: 1813367695896270055, guid: 3d139ad410228484eaddd409f9e6d6d8, type: 3}
+  - key: Drop_leaves_Prefab
+    prefab: {fileID: 5420416465601609336, guid: 94bc0d02e7483c346af734662d4db854, type: 3}
+  - key: Drop_oil_flask_Prefab
+    prefab: {fileID: 6023743247532282001, guid: 321bd1d79fc521c4fbaa1dd521ec7df5, type: 3}
+  - key: Drop_purification_station_item_Prefab
+    prefab: {fileID: 4073856703241620038, guid: ba49a0e7a2d57774d9a3e9f337c9964e, type: 3}
+  - key: Drop_rare_crystal_Prefab
+    prefab: {fileID: 7260220655268494653, guid: 5b40ede34e45b9441830c715fb8937cc, type: 3}
+  - key: Drop_rare_stone_Prefab
+    prefab: {fileID: 3019108482469759812, guid: bcfc4af2054e6974eaf265aaedd46a72, type: 3}
+  - key: Drop_rope_Prefab
+    prefab: {fileID: 3096525754864021598, guid: 5e5d0051de900074f869df5e779850d8, type: 3}
+  - key: Drop_special_fuel_Prefab
+    prefab: {fileID: 3251912196993309218, guid: be06802540709c841be91b472c54479f, type: 3}
+  - key: Drop_storage_chest_Prefab
+    prefab: {fileID: 3297532276394365318, guid: 3ee6f4d3e001d994aa14cd17be250d62, type: 3}
+  - key: Drop_sulfur_Prefab
+    prefab: {fileID: 84958669583751507, guid: 3ac9cdc839a2e8f4d880e9a52475deb2, type: 3}
+  - key: Drop_sun_quartz_Prefab
+    prefab: {fileID: 1079475875620827022, guid: 10be908ff8d9f3744bb2ac82a46eaa17, type: 3}
+  - key: Drop_wooden_barricade_Prefab
+    prefab: {fileID: 1449029557404817499, guid: 1e62d1ed47a2a7e4c8344a5eec959ea5, type: 3}
+  - key: Drop_wool_Prefab
+    prefab: {fileID: 6026855804059900677, guid: f93dc3f9dea13bc4895e8d4b414dbcf7, type: 3}
+  - key: Campfire_BackBundle_Prefab
+    prefab: {fileID: 1905714635841223175, guid: 289a1f2339a059b47bdb464a30bd4a37, type: 3}
+  - key: Campfire_Burning_Model
+    prefab: {fileID: 6301704110991024664, guid: 10afc69195167ae438dd45e820a41dec, type: 3}
+  - key: Campfire_Embers_Model
+    prefab: {fileID: 5266743281331272583, guid: d4f050831b5be3146a938e2397b471ff, type: 3}
+  - key: Campfire_Extinguished_Model
+    prefab: {fileID: 5014233666905782025, guid: 26e37b1189835d34d96503b92b185319, type: 3}
+  - key: FuelProcessor_Station_Prefab
+    prefab: {fileID: 4914640835106794143, guid: 9ff2ef01297d84b4999ccc8b34baeb38, type: 3}
+  - key: Furnace_Station_Prefab
+    prefab: {fileID: 6452331668890639192, guid: 68388662e894cf5408981e882959deb3, type: 3}
+  - key: Purification_Station_Prefab
+    prefab: {fileID: 5841733940557725129, guid: a86f7ce923aea1d46a9cd1f39ce8aa1f, type: 3}
+  - key: WoodenBarricade_Prefab
+    prefab: {fileID: 4809301551455433561, guid: f108418b5976cf845a3f82ec51c12e33, type: 3}
+  - key: Worktable_Station_Prefab
+    prefab: {fileID: 3095517583283466779, guid: bd32ec8c546e1554fbf0bc628d5d6de6, type: 3}
+  - key: Biome_Cactus_3D
+    prefab: {fileID: 3455443981448070549, guid: 76e1fab2a7b7c224d8d15bfca4e79e56, type: 3}
+  - key: Biome_FrostIronVein_3D
+    prefab: {fileID: 8027435809397842053, guid: b3089dcb98d5e3a4db2a383634156a5b, type: 3}
+  - key: Biome_FrostPine_3D
+    prefab: {fileID: 3005634696089199086, guid: 6e37021210901574abb7a4e8993c00a5, type: 3}
+  - key: Biome_GlacialIce_3D
+    prefab: {fileID: 2018943711452310714, guid: ee7f9ca6944cd984d8255e66526037b8, type: 3}
+  - key: Biome_PalmTree_3D
+    prefab: {fileID: 1879274110187551950, guid: b840244022f54224e8b11ce964624044, type: 3}
+  - key: Biome_SunQuartzRock_3D
+    prefab: {fileID: 5084851194785567275, guid: b2f2babd7b898ec43be3fb5f70a2f771, type: 3}
+  - key: Bridge_DeckSegment_3D
+    prefab: {fileID: 8395635619340699606, guid: f7666991fcc90584eae4b3685854e1c5, type: 3}
+  - key: Bridge_Lantern_3D
+    prefab: {fileID: 4037713498549118397, guid: e50f5b68b19447845aadf1951c236a8a, type: 3}
+  - key: Bridge_PostAndBrace_3D
+    prefab: {fileID: 1131667348686712619, guid: 27b51edcecd63664e970d75f3b0b4022, type: 3}
+  - key: BridgeRepairNote_Prefab
+    prefab: {fileID: 2803429547345571731, guid: 9f3fe394d97796a459b93fe57681d506, type: 3}
+  - key: Cave_Archway_3D
+    prefab: {fileID: 3215011027252437860, guid: 9ac07e82a29ccd74c9893ac5726adb1a, type: 3}
+  - key: Cave_BoulderArch_3D
+    prefab: {fileID: 865943689073755582, guid: 20cf08399b7fdd64a8dbcdfe92d4b8a3, type: 3}
+  - key: Cave_CrystalCluster_3D
+    prefab: {fileID: 1792270779458974423, guid: ec31b65953c3a794c8ac9460a58dc578, type: 3}
+  - key: Cave_OreCoal_3D
+    prefab: {fileID: 5320071815343167005, guid: 2659956f2dddfc74f97e939850b77500, type: 3}
+  - key: Cave_OreCrystal_3D
+    prefab: {fileID: 6939033493576455078, guid: c08aa7b78c678d84cb078f2c34f4fbd4, type: 3}
+  - key: Cave_OreIron_3D
+    prefab: {fileID: 7350932480470992358, guid: 0e82208c3c94cb949af35f9afe95dd9b, type: 3}
+  - key: Cave_OreSulfur_3D
+    prefab: {fileID: 7201557736487947890, guid: 3f3aa2db8d848f041bb50901139b7ae0, type: 3}
+  - key: Cave_RunePillar_3D
+    prefab: {fileID: 3542025845362687093, guid: c5a73441a839e4c4294e82593c2f3a5e, type: 3}
+  - key: Cave_Stalactite_3D
+    prefab: {fileID: 3010446378259712857, guid: 9d3909431fbfa004db0522ab2d150b0c, type: 3}
+  - key: DeadSailor_Prefab
+    prefab: {fileID: 2899748244644267297, guid: 513e4e0da863c594991e13241ed58083, type: 3}
+  - key: DeathLootBag_Prefab
+    prefab: {fileID: 5462330105522045247, guid: 6ee54f9f90089b24ba8aee5a4db4da3b, type: 3}
+  - key: Dig_SoilMound_3D
+    prefab: {fileID: 879131529576518565, guid: 0d8e3ee78bd1b3049bd210cf3846b60a, type: 3}
+  - key: Forest_Fern_3D
+    prefab: {fileID: 50452632252558967, guid: f8a3dd088a6ec52489f8b332bd3ad6d1, type: 3}
+  - key: Ship_Stage1_Hull_3D
+    prefab: {fileID: 3300124237911287989, guid: 345995a4510da364a871ab0931019bc3, type: 3}
+  - key: Ship_Stage2_Masts_3D
+    prefab: {fileID: 2688362681727460178, guid: 2ba20926d65dd1540b1326524fa56865, type: 3}
+  - key: Ship_Stage3_SailsCores_3D
+    prefab: {fileID: 4783431238968839171, guid: ce32db134a88d2d4bbb959a621018259, type: 3}
+  - key: Ship_WreckHull_3D
+    prefab: {fileID: 1510910782758533536, guid: 3dc9350be0ec773448ed66e3d52d4d03, type: 3}
+  - key: Shipwreck_Debris_3D
+    prefab: {fileID: 5630079054673503406, guid: 80c399a57e3bdac40bbccd61605b1cdf, type: 3}
+  - key: Story_Board_3D
+    prefab: {fileID: 2030485298787241950, guid: cd2f3ff192ea4354b9d6c0749f733251, type: 3}
+  - key: Axe_Held_Prefab
+    prefab: {fileID: 6036249562372057591, guid: 121dabe9622708f488c5ed11c0b954d5, type: 3}
+  - key: BrownEgg_Held_Prefab
+    prefab: {fileID: 4499026402361271175, guid: 53a83d636055494dbd8d26a0f0517257, type: 3}
+  - key: ChickenMeat_Held_Prefab
+    prefab: {fileID: 92570422997667845, guid: b67a9a71d60655747b3e6b927579cb7f, type: 3}
+  - key: Pickaxe_Held_Prefab
+    prefab: {fileID: 6701705539383034387, guid: b1f4b0cb01a3b344a9aae2cde77186b8, type: 3}
+  - key: Shovel_Held_Prefab
+    prefab: {fileID: 1837374979809856128, guid: 2e5e99284c6934e4d928f7f6d2860b79, type: 3}
+  - key: WhiteEgg_Held_Prefab
+    prefab: {fileID: 4499026402361271175, guid: 08db16cbf89d44319fb0c1e4e0b207e1, type: 3}
+  - key: Drop_Stick
+    prefab: {fileID: 493812725484046012, guid: 32a3672252b25fb4880dd51e36d8c86d, type: 3}
+  - key: Drop_Wood
+    prefab: {fileID: 4432387199357624825, guid: 540a64992723c944588b7b2b548323f4, type: 3}
+  - key: Pickup_Rock
+    prefab: {fileID: 2321184467392378037, guid: 547f34fef250b72438c10062f6cedf6f, type: 3}
+  - key: Pickup_Stone
+    prefab: {fileID: 5239519974307435271, guid: b3743385ee7bc7744bf255d6af1a5fd6, type: 3}
+  - key: Axe
+    prefab: {fileID: 98752403471714634, guid: d438dfc3ffe27ff47b1fb9b8b968c1f5, type: 3}
+  - key: Pickaxe
+    prefab: {fileID: 5391173370627901251, guid: f6ff04415be39bc49b4548a4e53af316, type: 3}
+  - key: Shovel
+    prefab: {fileID: 49761634437883434, guid: d8a0ef173a83c78458c12a446088b4d1, type: 3}
+  - key: Fire1
+    prefab: {fileID: 604364005641379723, guid: c681e7d64699843479578d0687d61f58, type: 3}
+  - key: Fire2
+    prefab: {fileID: 4662253839324635849, guid: 7aabae455184ce44f940da63273ac188, type: 3}
+  - key: Fire3
+    prefab: {fileID: 1306598231571695717, guid: a2c00356d5b02be419077c4683fed16e, type: 3}
+  - key: Fire4
+    prefab: {fileID: 7596553749492125576, guid: b32d7fd85b38ee940bc4de022094720e, type: 3}
+  - key: Fire5
+    prefab: {fileID: 6819924873748169433, guid: 13f28343c9df6fc4ca1d0a23f551f497, type: 3}
+  - key: chicken_meat
+    prefab: {fileID: 919132149155446097, guid: c81636f3efc14594da779918e0471353, type: 3}
+  - key: chicken meat
+    prefab: {fileID: 919132149155446097, guid: dbef542d6e698514b88116f9b8fb758e, type: 3}
+  - key: fish
+    prefab: {fileID: 919132149155446097, guid: fb0af9b6240ae904188b20cf2a90ce69, type: 3}
+  - key: feather
+    prefab: {fileID: 919132149155446097, guid: 8f413a96cb814041b17a61d1988df914, type: 3}
+  - key: ground rock
+    prefab: {fileID: 919132149155446097, guid: 4b1ddfc27a8895442afad9b67c1d9d30, type: 3}
+  - key: chicken1
+    prefab: {fileID: 919132149155446097, guid: c81c3e4a191240398efca110294711aa, type: 3}
+  - key: chicken 2
+    prefab: {fileID: 919132149155446097, guid: c81c3e4a191240398efca110294722bb, type: 3}
+  - key: brown egg
+    prefab: {fileID: 919132149155446097, guid: 9cd7a920be344d498841d181dbaf1a52, type: 3}
+  - key: white egg
+    prefab: {fileID: 919132149155446097, guid: 51f7f2d5abd142c3a491dbb4b33f96db, type: 3}
+  - key: grass
+    prefab: {fileID: 919132149155446097, guid: 9ccea390cd267a947927f9f76c7d99c7, type: 3}
+  - key: grass1
+    prefab: {fileID: 919132149155446097, guid: 4a69eaf3faba79c469ad4f3b6a7d70cd, type: 3}
+  - key: grass2
+    prefab: {fileID: 919132149155446097, guid: 50df303400786bb4aad18abff316c5ea, type: 3}
+  - key: grass3
+    prefab: {fileID: 919132149155446097, guid: a3143a90514e1b445b00cdf4ef85def8, type: 3}
+  - key: CHARACTER
+    prefab: {fileID: 919132149155446097, guid: 27a10f798c3441b48a9202de93b622b0, type: 3}
+  - key: Wood
+    prefab: {fileID: 919132149155446097, guid: a53c332f5dff4f34186e5a13e8505438, type: 3}
+  materials:
+  - key: Apple_Leaf_Mat
+    material: {fileID: 2100000, guid: 374f3d773c8132d4ab121509c93f7c57, type: 2}
+  - key: Apple_Skin_Mat
+    material: {fileID: 2100000, guid: 33b01b21986626d49807f1984146bedc, type: 2}
+  - key: Apple_Stem_Mat
+    material: {fileID: 2100000, guid: 90f72fbf309c61e4ea3ded4b6246d67b, type: 2}
+  - key: Arctic_Ice_Mat
+    material: {fileID: 2100000, guid: a3094e18321fd5147b0ef370ca2e3fc1, type: 2}
+  - key: Arctic_Snow_Mat
+    material: {fileID: 2100000, guid: 4bb352e8a69b4494ebee86a5ce584446, type: 2}
+  - key: Bark_Dark_Mat
+    material: {fileID: 2100000, guid: a79198af787d1d346b355bdc2dfebf4c, type: 2}
+  - key: Bark_Deep_Mat
+    material: {fileID: 2100000, guid: 2cc686e69c3546247b9314d1056d560a, type: 2}
+  - key: Bark_Light_Mat
+    material: {fileID: 2100000, guid: 97bf87314597fc8498a979061280b061, type: 2}
+  - key: Barrel_Mat
+    material: {fileID: 2100000, guid: 68e1b3cffe4907b4d8cbb524747f8917, type: 2}
+  - key: Bridge_Lantern_Glow_Mat
+    material: {fileID: 2100000, guid: fa7a2d8901be9f14baad895dcd50d268, type: 2}
+  - key: Bridge_Rope_Mat
+    material: {fileID: 2100000, guid: 4780286a8164841478aa90b34df0168d, type: 2}
+  - key: Bridge_Wood_Mat
+    material: {fileID: 2100000, guid: 172f2cbb14b9dc649b9387f6e219b8a2, type: 2}
+  - key: Brown_Egg_Mat
+    material: {fileID: 2100000, guid: c2d0698b9f394f47a070bac5c63dfb4d, type: 2}
+  - key: Bush_Berry_Mat
+    material: {fileID: 2100000, guid: 49bb99af15178d44a909304577581e8b, type: 2}
+  - key: Bush_Foliage_Mat
+    material: {fileID: 2100000, guid: bb66f9eafdcd5314899d887d3e2dd480, type: 2}
+  - key: Cave0.001_Mat
+    material: {fileID: 2100000, guid: 5bd12682a1e71034b8c5ecebfcd05a52, type: 2}
+  - key: Cave1.001_Mat
+    material: {fileID: 2100000, guid: 28a7ccd7d51fdfe4da4eb70e030b31aa, type: 2}
+  - key: Cave2.001_Mat
+    material: {fileID: 2100000, guid: c3035e96761c12342a79e56ca847caa7, type: 2}
+  - key: Cave3.001_Mat
+    material: {fileID: 2100000, guid: 5a6487682a5d99f47b684157dd852dbd, type: 2}
+  - key: Cave4.001_Mat
+    material: {fileID: 2100000, guid: 4ca76ac8d6d7ec049901ff0e825e1520, type: 2}
+  - key: Cave5.001_Mat
+    material: {fileID: 2100000, guid: af2b6a5086f621244b2e6aacefe0a759, type: 2}
+  - key: Cave6.001_Mat
+    material: {fileID: 2100000, guid: 708e885b3d8309242a19a11618705466, type: 2}
+  - key: Cave7.001_Mat
+    material: {fileID: 2100000, guid: bcb45bfd38156b249bcf6730357a2cbc, type: 2}
+  - key: Cave8.001_Mat
+    material: {fileID: 2100000, guid: a2fc617c11d4d6d468067f30a51d2b0d, type: 2}
+  - key: Cave9.001_Mat
+    material: {fileID: 2100000, guid: 8f315fdc3d149b74783f8cb75da4d53a, type: 2}
+  - key: CaveFloor0.001_Mat
+    material: {fileID: 2100000, guid: 5a02c263644be96478241bcc10182a2b, type: 2}
+  - key: CaveFloor1.001_Mat
+    material: {fileID: 2100000, guid: e10a0403427b86d40b6e016aa61f5fad, type: 2}
+  - key: CaveFloor2.001_Mat
+    material: {fileID: 2100000, guid: fc220314e9de334418f2ffc8d8a91e82, type: 2}
+  - key: CaveFloor3.001_Mat
+    material: {fileID: 2100000, guid: 14488597521f7e249a4ada345c2e2e07, type: 2}
+  - key: CaveFloor4.001_Mat
+    material: {fileID: 2100000, guid: e507f109203451b4c9b37551fbea05a7, type: 2}
+  - key: CaveFloor5.001_Mat
+    material: {fileID: 2100000, guid: 61ef48ea065801f49bb2bb21f563fcac, type: 2}
+  - key: CaveFloor6.001_Mat
+    material: {fileID: 2100000, guid: e4362b3ad231b20408707472241dfebb, type: 2}
+  - key: CaveFloor7.001_Mat
+    material: {fileID: 2100000, guid: 2a2af80b0e28d5f45b881252ee1824d9, type: 2}
+  - key: CaveFloor8.001_Mat
+    material: {fileID: 2100000, guid: 8d36396e94870a24bb1e483fbdaa478e, type: 2}
+  - key: CaveFloor9.001_Mat
+    material: {fileID: 2100000, guid: e15ead164c724794fb65ce0d3b4c07f8, type: 2}
+  - key: CaveRamp0.001_Mat
+    material: {fileID: 2100000, guid: f7489676dfedf50419369272875e0507, type: 2}
+  - key: CaveRamp1.001_Mat
+    material: {fileID: 2100000, guid: 5154712c30cdb5f40bf63bd61b53335a, type: 2}
+  - key: CaveRamp2.001_Mat
+    material: {fileID: 2100000, guid: 88cd8c06958fc4b49b48fff0f6de01e6, type: 2}
+  - key: CaveRamp3.001_Mat
+    material: {fileID: 2100000, guid: 6b16d0b7ba4f9064c991d451525bbeb1, type: 2}
+  - key: CaveRamp4.001_Mat
+    material: {fileID: 2100000, guid: fd9649f54a6096441b3270078c8a7411, type: 2}
+  - key: CaveRamp5.001_Mat
+    material: {fileID: 2100000, guid: 3e5f6b5c1f3c49244a8481262b84303f, type: 2}
+  - key: CaveRamp6.001_Mat
+    material: {fileID: 2100000, guid: 259ab55b1f3674f4db2426e9365de0ae, type: 2}
+  - key: CaveRamp7.001_Mat
+    material: {fileID: 2100000, guid: 8f26e62ceda55fd4392c1b39b9e38491, type: 2}
+  - key: CaveRamp7_Mat
+    material: {fileID: 2100000, guid: bf08381b7fda4394cb9dc4d64225b548, type: 2}
+  - key: CaveRamp8.001_Mat
+    material: {fileID: 2100000, guid: 0860f7dd110b13247a5c6d0d1312ff3e, type: 2}
+  - key: CaveRamp9.001_Mat
+    material: {fileID: 2100000, guid: 0b0a65c06a303ae47ac4a3bcc3b78a71, type: 2}
+  - key: Chicken_Beak
+    material: {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030403, type: 2}
+  - key: Chicken_Body
+    material: {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030401, type: 2}
+  - key: Chicken_Brown
+    material: {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030406, type: 2}
+  - key: Chicken_Eye
+    material: {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030405, type: 2}
+  - key: Chicken_Feather
+    material: {fileID: 2100000, guid: ec1ed8c5968e4926a0299f460279bdd5, type: 2}
+  - key: Chicken_FeatherDark
+    material: {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030407, type: 2}
+  - key: Chicken_FeatherWhite
+    material: {fileID: 2100000, guid: fa0a26d8b4d743ce842a129402e4305b, type: 2}
+  - key: Chicken_Feet
+    material: {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030404, type: 2}
+  - key: Chicken_Meat
+    material: {fileID: 2100000, guid: 3e827104b2914041b39e248b64e18342, type: 2}
+  - key: Chicken_Red
+    material: {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030402, type: 2}
+  - key: CookingPot_Iron_Mat
+    material: {fileID: 2100000, guid: 9459a34467e4a894bbec973c9f57a423, type: 2}
+  - key: CookingPot_Wood_Mat
+    material: {fileID: 2100000, guid: bac1359dafd94ee419bd3cf57ffd3f98, type: 2}
+  - key: Cured_Fish_Mat
+    material: {fileID: 2100000, guid: ac6db9045d075ef4c93cea636eaaea1f, type: 2}
+  - key: Cured_Meat_Mat
+    material: {fileID: 2100000, guid: 6a572bcc9174a094fb2c34cb3c0672a5, type: 2}
+  - key: Desert_Rock_Mat
+    material: {fileID: 2100000, guid: d74b40bccfc4c4745bf90c828cebc424, type: 2}
+  - key: Desert_Sand_Mat
+    material: {fileID: 2100000, guid: 3ec04f811c17b784ebebaeb0aa5d0f0f, type: 2}
+  - key: Fallen_Log_Bark_Mat
+    material: {fileID: 2100000, guid: 0ed78a4e95ab1f5468ae75ef828c1545, type: 2}
+  - key: Fallen_Log_Ends_Mat
+    material: {fileID: 2100000, guid: 61b4d84dd3db7254f99b5a5a78433723, type: 2}
+  - key: Fish_Belly_Mat
+    material: {fileID: 2100000, guid: ee14b9ed43c721c4d8a3723198700203, type: 2}
+  - key: Fish_Body_Mat
+    material: {fileID: 2100000, guid: 6b54f6e6def418841b2e71aab01d85f1, type: 2}
+  - key: Fish_Eye_Mat
+    material: {fileID: 2100000, guid: 61cb676b364bb1a40b0ced5b15c9656e, type: 2}
+  - key: Fish_Fin_Mat
+    material: {fileID: 2100000, guid: d9112077e43d335429a128dd1a099820, type: 2}
+  - key: Fish_Mat
+    material: {fileID: 2100000, guid: 85034242818c9b340aef87bb4a366033, type: 2}
+  - key: Grass_Mat
+    material: {fileID: 2100000, guid: 6e867d00f06a3df42b364dcdf828eb51, type: 2}
+  - key: Iron_Trap_Mat
+    material: {fileID: 2100000, guid: f957d5507b81d6e43ae6f5799bf4d474, type: 2}
+  - key: Leaf_Dark_Mat
+    material: {fileID: 2100000, guid: 304c1cd7c6527864f86a4859e8bace40, type: 2}
+  - key: Leaf_Deep_Mat
+    material: {fileID: 2100000, guid: 5d86f4f3594924448b056f587028a17e, type: 2}
+  - key: Leaf_Sun_Mat
+    material: {fileID: 2100000, guid: 9c87228bce8c46942b4bebc08a3e5b47, type: 2}
+  - key: Ocean_Water_Mat
+    material: {fileID: 2100000, guid: b5c455683ecb8fd44a992d2d75c826d3, type: 2}
+  - key: Part_Bone
+    material: {fileID: 2100000, guid: 6b15976a8b9446fa8a6b58159fa710e7, type: 2}
+  - key: Part_Meat
+    material: {fileID: 2100000, guid: 9c26afb91f3a4ae7bf0881d48429684b, type: 2}
+  - key: River_Mat
+    material: {fileID: 2100000, guid: 21387bc3e4077174ea801a2be841cea5, type: 2}
+  - key: Rock_Boulder_Mat
+    material: {fileID: 2100000, guid: d8384f55c24feb04fbfaf3453c6c6b30, type: 2}
+  - key: Rope_Mat
+    material: {fileID: 2100000, guid: d0406c0a28b6bbe4b8b2b2405d8011f5, type: 2}
+  - key: Ship_Sail_Mat
+    material: {fileID: 2100000, guid: 3b01cad706865964abb2db34a9367ed2, type: 2}
+  - key: Ship_Wood_Mat
+    material: {fileID: 2100000, guid: 302a90f885b99fb4fb2945b5967e8dd0, type: 2}
+  - key: Stick_Drop_Mat
+    material: {fileID: 2100000, guid: fc6c7b6d7fff7a844b3029f0c9b4d825, type: 2}
+  - key: Stone_Pickup_Mat
+    material: {fileID: 2100000, guid: ca1593e0e5572d543924b4e8b5acc6e1, type: 2}
+  - key: Terrain_Mat
+    material: {fileID: 2100000, guid: 4eecbfd17bbe625449d0d6856efbdd24, type: 2}
+  - key: Volcanic_Basalt_Mat
+    material: {fileID: 2100000, guid: 9a62abb8258dd654badd3dcb0b10badc, type: 2}
+  - key: Volcanic_Magma_Mat
+    material: {fileID: 2100000, guid: 88c849bcbf918e44592d9026622017d3, type: 2}
+  - key: White_Egg_Mat
+    material: {fileID: 2100000, guid: 848c2ec44f1e4dcda084dc06c16d903a, type: 2}
+  - key: Wood_Drop_Mat
+    material: {fileID: 2100000, guid: 2de7d84033558eb4695459a3dab96f21, type: 2}
+  - key: Bed_Blanket
+    material: {fileID: 2100000, guid: c5b20985d71bc6f4a9aca6046ce0788a, type: 2}
+  - key: Bed_Wood
+    material: {fileID: 2100000, guid: f87da5704bee87f4cab1b6a2cf29a19d, type: 2}
+  - key: Bed_WoolWhite
+    material: {fileID: 2100000, guid: 69ec8dd9618fba24b93313fc8ef88408, type: 2}
+  - key: Farm_Grain
+    material: {fileID: 2100000, guid: cff9d62a2f9ba0e4b8c615f4236bb1be, type: 2}
+  - key: Farm_Wood
+    material: {fileID: 2100000, guid: c706a9db65081ae489143451e8b2f3a0, type: 2}
+  - key: apple_Model_AppleSkin
+    material: {fileID: 2100000, guid: b4379da3076c39a468f76a20d6db0181, type: 2}
+  - key: apple_Model_Leaf
+    material: {fileID: 2100000, guid: 8d71bba4083dd244489eb7d4db452710, type: 2}
+  - key: apple_Model_Stem
+    material: {fileID: 2100000, guid: 6c254bf4d7cf1964c8883548b4734d12, type: 2}
+  - key: Backpack_OpenGround_3D_CanvasOlive
+    material: {fileID: 2100000, guid: 928f7e3585f44a147815264123d61158, type: 2}
+  - key: Backpack_OpenGround_3D_GearCloth
+    material: {fileID: 2100000, guid: e6e89e09d439cf446bbd4b424130e566, type: 2}
+  - key: Backpack_OpenGround_3D_LeatherRim
+    material: {fileID: 2100000, guid: 5f57c41c63d2c9c46934e9e7f66ccc44, type: 2}
+  - key: Backpack_OpenGround_3D_RopeCoil
+    material: {fileID: 2100000, guid: eb19ce25cd66dda43a64c61a3ee0f2ae, type: 2}
+  - key: Backpack_OpenGround_3D_TarpCanvas
+    material: {fileID: 2100000, guid: 5c867ae9eccbf6a4c8d69f2300a92504, type: 2}
+  - key: bone_helmet_Model_HornIvory
+    material: {fileID: 2100000, guid: c4214f315cb3b1e418e38acfe959c979, type: 2}
+  - key: bone_helmet_Model_SkullBone
+    material: {fileID: 2100000, guid: 4462e157da9b863469d5974a1b85bbf9, type: 2}
+  - key: brown_egg_Model_EggShell
+    material: {fileID: 2100000, guid: 643ee95ac1b445a4ba4bb7dd999908dd, type: 2}
+  - key: brown_egg_Model_StrawNest
+    material: {fileID: 2100000, guid: b083f16734f92b649abfdc3329afbfc7, type: 2}
+  - key: cactus_fruit_Model_GreenBase
+    material: {fileID: 2100000, guid: df0ed445d16ba2542b22827a22415946, type: 2}
+  - key: cactus_fruit_Model_PricklyPear
+    material: {fileID: 2100000, guid: 34e7dd987c25ad64589bd6bf6c7725b7, type: 2}
+  - key: campfire_item_Model_KitLogs
+    material: {fileID: 2100000, guid: 0cd5dc41d68aa9e4fba911d1a0f32944, type: 2}
+  - key: campfire_item_Model_KitStones
+    material: {fileID: 2100000, guid: e2aca217a9ba8894aa31687e13bd9e5c, type: 2}
+  - key: Cave_BoulderArch_3D_CaveGranite
+    material: {fileID: 2100000, guid: 702a12356b1fde6469dbeea0530a6c6d, type: 2}
+  - key: Cave_BoulderArch_3D_CaveMoss
+    material: {fileID: 2100000, guid: cf9cfa9845aadf2408cb0cbd0e9b7f58, type: 2}
+  - key: coal_Model_Anthracite
+    material: {fileID: 2100000, guid: 3ae755c90ab377a4a8b086a2d2086513, type: 2}
+  - key: coconut_Model_CoconutEyes
+    material: {fileID: 2100000, guid: 1e7c1303fc027db45a4a3a7716247824, type: 2}
+  - key: coconut_Model_CoconutShell
+    material: {fileID: 2100000, guid: 127351d783867e34d9966f8ad79146c6, type: 2}
+  - key: cooked_beef_Model_CharLines
+    material: {fileID: 2100000, guid: ecfefdf432bd13a4195b46844328c85f, type: 2}
+  - key: cooked_beef_Model_SearedSteak
+    material: {fileID: 2100000, guid: e134a2cc03ec6d746a02cd3cef437baa, type: 2}
+  - key: cooked_fish_Model_CedarPlank
+    material: {fileID: 2100000, guid: b7149dfcb20b4aa4ea1ca66804e189d1, type: 2}
+  - key: cooked_fish_Model_FishBelly
+    material: {fileID: 2100000, guid: 87ef3155a9162104fa43a8572031e19a, type: 2}
+  - key: cooked_fish_Model_FishBody
+    material: {fileID: 2100000, guid: 14014d422a855d04886bdca5780cd3b1, type: 2}
+  - key: cooked_fish_Model_FishEye
+    material: {fileID: 2100000, guid: 328c37e2af115b44eba3778fcaa5e150, type: 2}
+  - key: cooked_fish_Model_FishFins
+    material: {fileID: 2100000, guid: 003676f5473ba0b4d8138cd3db1d5fe4, type: 2}
+  - key: cooked_fish_Model_GrillChar
+    material: {fileID: 2100000, guid: 17bcd599871c1e64cb4140d601292aec, type: 2}
+  - key: cooked_fish_Model_GrilledSalmon
+    material: {fileID: 2100000, guid: d4c597ed54f58e94892a58473a6f413e, type: 2}
+  - key: cooked_fish_Model_HerbButter
+    material: {fileID: 2100000, guid: 6c0ccb9023553d542b40ca5bad2103a5, type: 2}
+  - key: cooked_game_Model_HerbSprig
+    material: {fileID: 2100000, guid: d8e3b311b4bde424183c336ab36ce126, type: 2}
+  - key: cooked_game_Model_RoastJoint
+    material: {fileID: 2100000, guid: e962ef3653a23a743b6d1ad9abb9abc2, type: 2}
+  - key: cooked_poultry_Model_RoastedBone
+    material: {fileID: 2100000, guid: 1f66df4d33728e449b0f8a7ba3d1a017, type: 2}
+  - key: cooked_poultry_Model_RoastedGold
+    material: {fileID: 2100000, guid: e48a87999af98ec4f9a29e0aefb2eccf, type: 2}
+  - key: cooked_poultry_Model_SearCrust
+    material: {fileID: 2100000, guid: d31e0adef847a8e4eac3366bc3a06394, type: 2}
+  - key: corrupted_beef_Model_BlightCrack
+    material: {fileID: 2100000, guid: db0e650eba86bfe4f8b79d6030a498c7, type: 2}
+  - key: corrupted_beef_Model_RottenObsidian
+    material: {fileID: 2100000, guid: 96c1249973a7bb945a9b8e5f3a6d3793, type: 2}
+  - key: corrupted_fish_Model_CursedScale
+    material: {fileID: 2100000, guid: b0d2b3d8141832d4a91f23c9c4379eba, type: 2}
+  - key: corrupted_fish_Model_ToxicSpine
+    material: {fileID: 2100000, guid: 5a6684690666bb0429f4ba270ff805ce, type: 2}
+  - key: corrupted_game_Model_CursedVenison
+    material: {fileID: 2100000, guid: 9b053f895903a254cb192c03b6640c29, type: 2}
+  - key: corrupted_game_Model_CurseSpines
+    material: {fileID: 2100000, guid: 57b23a92d1eae5e40900c55e78aef7c0, type: 2}
+  - key: corrupted_poultry_Model_CharredBone
+    material: {fileID: 2100000, guid: cd7cd84b2e1caf84ea83624c2adbd72a, type: 2}
+  - key: corrupted_poultry_Model_TaintedFlesh
+    material: {fileID: 2100000, guid: 4d3fcad519e7eec4882842748261fb4c, type: 2}
+  - key: corrupted_poultry_Model_VenomPustule
+    material: {fileID: 2100000, guid: e6081123ed91a8f4ab8920c0540c3fe9, type: 2}
+  - key: crafting_table_Model_BenchPlank
+    material: {fileID: 2100000, guid: b9297dc89c21eee49a25e9e3a9cd5446, type: 2}
+  - key: crafting_table_Model_BenchTools
+    material: {fileID: 2100000, guid: 625fb8c0df3978b4ebcf13eb611bfccb, type: 2}
+  - key: Creature_Bear_3D_Body_BearFur
+    material: {fileID: 2100000, guid: 0373c5581bede36488f50efc1a420b87, type: 2}
+  - key: Creature_Bear_3D_Body_BearTail
+    material: {fileID: 2100000, guid: 4f205a0587b343843bddae9fe2488c41, type: 2}
+  - key: Creature_Bear_3D_Head_BearHead
+    material: {fileID: 2100000, guid: 41cc39bd78914a64a83bf64cde924001, type: 2}
+  - key: Creature_Bear_3D_Head_BearMuzzle
+    material: {fileID: 2100000, guid: 4f92f65ee94def2409afbec26b50de0e, type: 2}
+  - key: Creature_Bear_3D_Head_BearNose
+    material: {fileID: 2100000, guid: 4ac71f19357ae5848bd087b428c8360c, type: 2}
+  - key: Creature_Bear_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 67dc71c5234023b4a9ea42e9d1c43702, type: 2}
+  - key: Creature_Bear_3D_Head_EyeSclera
+    material: {fileID: 2100000, guid: d55a4377025a9a94db7eacd4c0ec406d, type: 2}
+  - key: Creature_Bear_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 3bc113bb7b049e442b7fe2f7d63034b7, type: 2}
+  - key: Creature_Bear_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: 492c527615f1cab408e712aa23be3a14, type: 2}
+  - key: Creature_Boar_3D_Body_BoarHide
+    material: {fileID: 2100000, guid: c9207fba3415b0544900f05ec5ce839c, type: 2}
+  - key: Creature_Boar_3D_Body_BoarRidge
+    material: {fileID: 2100000, guid: bf5f280ea6f523d47bdaf448682a864d, type: 2}
+  - key: Creature_Boar_3D_Head_BoarHead
+    material: {fileID: 2100000, guid: 5f37bff8c5c30a44fbf1165fe16ababf, type: 2}
+  - key: Creature_Boar_3D_Head_BoarRidge
+    material: {fileID: 2100000, guid: f6c9b049ebec96644acf4672cba02530, type: 2}
+  - key: Creature_Boar_3D_Head_BoarSnout
+    material: {fileID: 2100000, guid: 5230b5e92d8baa34d9e65f2da363604e, type: 2}
+  - key: Creature_Boar_3D_Head_BoarTusks
+    material: {fileID: 2100000, guid: c22d63253868a7143990f1ea26815a85, type: 2}
+  - key: Creature_Boar_3D_Head_Eyes
+    material: {fileID: 2100000, guid: bc64055aed1427b4ea21f1ce504766a9, type: 2}
+  - key: Creature_Boar_3D_Head_EyeSclera
+    material: {fileID: 2100000, guid: ab054fe6736a7c84c9872ae738301dec, type: 2}
+  - key: Creature_Boar_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: f4f5b2df2fa192048a187a22a6611757, type: 2}
+  - key: Creature_Boar_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: 93a9841358946c545a307abaef9ecb16, type: 2}
+  - key: Creature_Camel_3D_Body_CamelSand
+    material: {fileID: 2100000, guid: cd7b1b6766031554094b7b3e5ea7c7cb, type: 2}
+  - key: Creature_Camel_3D_Body_CargoBags
+    material: {fileID: 2100000, guid: 0177a3f5364bb4748b7c3c6a41bbe485, type: 2}
+  - key: Creature_Camel_3D_Head_Bridle
+    material: {fileID: 2100000, guid: 8341c19fb770d954e81c65f1f52ebf55, type: 2}
+  - key: Creature_Camel_3D_Head_CamelHead
+    material: {fileID: 2100000, guid: 36da297dac988034d82065a2b6056280, type: 2}
+  - key: Creature_Camel_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 572eca7f902eea4449b0b51803287450, type: 2}
+  - key: Creature_Camel_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 2665b13fa25ddda4bb47418e52ceb4c6, type: 2}
+  - key: Creature_Camel_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: 6c872d9a2fba8304fa58d51499694b1c, type: 2}
+  - key: Creature_CaveStalker_3D_Body_CaveCarapace
+    material: {fileID: 2100000, guid: 56317118e211f274d8206174e1e2d8af, type: 2}
+  - key: Creature_CaveStalker_3D_Head_CaveSkull
+    material: {fileID: 2100000, guid: 55eb39e9a20d93247977847004bc5281, type: 2}
+  - key: Creature_CaveStalker_3D_Head_Eyes
+    material: {fileID: 2100000, guid: a9f7e8f433c08ff44925411cf55a9221, type: 2}
+  - key: Creature_CaveStalker_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 1db737c1c1cd63a4697f0c746de2366d, type: 2}
+  - key: Creature_CaveStalker_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: c0fc306e598b5804285a95e358230b93, type: 2}
+  - key: Creature_Cow_3D_Body_CowHide
+    material: {fileID: 2100000, guid: d68b1e49364d30b4393a0608d788b06c, type: 2}
+  - key: Creature_Cow_3D_Body_CowSpot
+    material: {fileID: 2100000, guid: c8b42479d92884542a7e4c2f537c3c44, type: 2}
+  - key: Creature_Cow_3D_Body_CowTail
+    material: {fileID: 2100000, guid: 09f5a44f61cfbbe4c8a99763ff2b846a, type: 2}
+  - key: Creature_Cow_3D_Body_CowUdder
+    material: {fileID: 2100000, guid: 45c89e314b8b17744a3f3c072838766f, type: 2}
+  - key: Creature_Cow_3D_Head_CowHead
+    material: {fileID: 2100000, guid: 1a81cb6bf08203945a0cc627dd05ba89, type: 2}
+  - key: Creature_Cow_3D_Head_CowHeadSpot
+    material: {fileID: 2100000, guid: 29468ae18811df74aacdd29f4ed87db0, type: 2}
+  - key: Creature_Cow_3D_Head_CowHorns
+    material: {fileID: 2100000, guid: 65a40c925293fd849864761a73613d36, type: 2}
+  - key: Creature_Cow_3D_Head_CowMuzzle
+    material: {fileID: 2100000, guid: 28a0685c8e398494ea5bc816c0a04fb3, type: 2}
+  - key: Creature_Cow_3D_Head_CowNostrils
+    material: {fileID: 2100000, guid: b8fcdff075be5034ab72c934542294d7, type: 2}
+  - key: Creature_Cow_3D_Head_Eyes
+    material: {fileID: 2100000, guid: befd9f484a632e845bd87b67f53e01cc, type: 2}
+  - key: Creature_Cow_3D_Head_EyeSclera
+    material: {fileID: 2100000, guid: 852d8265ee5c69f46892d80085bf0b51, type: 2}
+  - key: Creature_Cow_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 277130f119ab93b4ea45d3c63d492a99, type: 2}
+  - key: Creature_Cow_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: a787d4e36e496dd48b3f36c21505957d, type: 2}
+  - key: Creature_Deer_3D_Body_DeerBelly
+    material: {fileID: 2100000, guid: 5ca011ce35cd5cd48a959ec01689f8da, type: 2}
+  - key: Creature_Deer_3D_Body_DeerCoat
+    material: {fileID: 2100000, guid: 071b2eb342b321540b99532abfe7eef5, type: 2}
+  - key: Creature_Deer_3D_Body_DeerCoatDark
+    material: {fileID: 2100000, guid: 84aa74fd5e5bbb34791e867e5e97f6fa, type: 2}
+  - key: Creature_Deer_3D_Head_DeerAntlers
+    material: {fileID: 2100000, guid: 54a3f5895a52ff946801f36361b8449f, type: 2}
+  - key: Creature_Deer_3D_Head_DeerBelly
+    material: {fileID: 2100000, guid: 3e43f45bdbf49884d8af39d6acd4b3ae, type: 2}
+  - key: Creature_Deer_3D_Head_DeerCoat
+    material: {fileID: 2100000, guid: 5fb77ef8eb84c294996c997165ded14a, type: 2}
+  - key: Creature_Deer_3D_Head_DeerHead
+    material: {fileID: 2100000, guid: 5c25c0e0126d79d47bdccd514d504785, type: 2}
+  - key: Creature_Deer_3D_Head_DeerNose
+    material: {fileID: 2100000, guid: 22b01962aa242ac4fa3997d53c56c758, type: 2}
+  - key: Creature_Deer_3D_Head_Eyes
+    material: {fileID: 2100000, guid: b29af580c0b05b94a9f787c6082328df, type: 2}
+  - key: Creature_Deer_3D_Head_EyeSclera
+    material: {fileID: 2100000, guid: b04be1960d3d1be42974fc09f2d84424, type: 2}
+  - key: Creature_Deer_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: ea5d6c415fe44134fa825e567b9afa74, type: 2}
+  - key: Creature_Deer_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: 5b1cf8d5fcde12e44a034d901317316c, type: 2}
+  - key: Creature_DesertLion_3D_Body_LionCoat
+    material: {fileID: 2100000, guid: d7a2b700044ae2444aa15f057fbd13f5, type: 2}
+  - key: Creature_DesertLion_3D_Body_LionMane
+    material: {fileID: 2100000, guid: 5af50d88a59d7ff46815302f492667b8, type: 2}
+  - key: Creature_DesertLion_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 5c1e4589ca5c7e346b80134558d86365, type: 2}
+  - key: Creature_DesertLion_3D_Head_LionHead
+    material: {fileID: 2100000, guid: b1a6f3d098a359b42a1564587a915d4e, type: 2}
+  - key: Creature_DesertLion_3D_Head_LionManeRing
+    material: {fileID: 2100000, guid: 0cfa1f11916987441b3de869d6575e37, type: 2}
+  - key: Creature_DesertLion_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 55ede77a56564524aad72ae7a9d93da2, type: 2}
+  - key: Creature_DesertLion_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: e43a145bfbf6cf844bdb891d6e7b517c, type: 2}
+  - key: Creature_Horse_3D_Body_HorseBrass
+    material: {fileID: 2100000, guid: 69081626710bfbd4e9af09645b9b9032, type: 2}
+  - key: Creature_Horse_3D_Body_HorseCoat
+    material: {fileID: 2100000, guid: 6106da05e4b780545954ff76cda9bc86, type: 2}
+  - key: Creature_Horse_3D_Body_HorseMane
+    material: {fileID: 2100000, guid: 282528c966e91df47868803e1ec93cad, type: 2}
+  - key: Creature_Horse_3D_Body_HorseSaddle
+    material: {fileID: 2100000, guid: d2180ca43c182a643b95bbf11efa2150, type: 2}
+  - key: Creature_Horse_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 42947af7d5573894fa0626e5cb661a65, type: 2}
+  - key: Creature_Horse_3D_Head_EyeSclera
+    material: {fileID: 2100000, guid: c967ee51a2391c54a8e632088f42e43e, type: 2}
+  - key: Creature_Horse_3D_Head_HorseBlaze
+    material: {fileID: 2100000, guid: 97cfe509b290f164f9dd738ec4b41d48, type: 2}
+  - key: Creature_Horse_3D_Head_HorseBridle
+    material: {fileID: 2100000, guid: 962c7a830b741594d8775300f8854fbb, type: 2}
+  - key: Creature_Horse_3D_Head_HorseHead
+    material: {fileID: 2100000, guid: 311012226d2df2f4bb1d1fb3166c6822, type: 2}
+  - key: Creature_Horse_3D_Head_HorseMane
+    material: {fileID: 2100000, guid: 14a9f37013d79c04c9fb7aaf7c66d09c, type: 2}
+  - key: Creature_Horse_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 59ffdb6c694bab94cb6de1520c293432, type: 2}
+  - key: Creature_Horse_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: b700e6b2e80001f40bc7a3e93c31b9af, type: 2}
+  - key: Creature_Hyena_3D_Body_HyenaHide
+    material: {fileID: 2100000, guid: 5d6ddaaf17d367a4d89722a316b9def9, type: 2}
+  - key: Creature_Hyena_3D_Body_HyenaSpot
+    material: {fileID: 2100000, guid: 27fd42a1828147c448f9603c95563acb, type: 2}
+  - key: Creature_Hyena_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 5896f0b45a838c743a716ac0e63c34d3, type: 2}
+  - key: Creature_Hyena_3D_Head_HyenaHead
+    material: {fileID: 2100000, guid: cdd31c96e4bd3944e9b2eff4dceff6ab, type: 2}
+  - key: Creature_Hyena_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 2d4d7e55fb131ec46a0b412796f58634, type: 2}
+  - key: Creature_Hyena_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: 816a1edfe4dc6404cad772e98e4a3391, type: 2}
+  - key: Creature_Penguin_Body_PenguinBelly
+    material: {fileID: 2100000, guid: 72aa9eb4b70adbd42b7b6f2855f73c2e, type: 2}
+  - key: Creature_Penguin_Body_PenguinCoat
+    material: {fileID: 2100000, guid: 951783f350441d44889832a38ed7ffca, type: 2}
+  - key: Creature_Penguin_Body_PenguinFeet
+    material: {fileID: 2100000, guid: 121ed235fa2d22940b2955640930af2a, type: 2}
+  - key: Creature_Penguin_Body_PenguinFlippers
+    material: {fileID: 2100000, guid: 9dbec6ab62e8c7c4781b99a4fe99951f, type: 2}
+  - key: Creature_Penguin_Head_Eyes
+    material: {fileID: 2100000, guid: 1a9ce76f9259b8546b2553da408883e2, type: 2}
+  - key: Creature_Penguin_Head_PenguinBeak
+    material: {fileID: 2100000, guid: b5cba0c009fa5bf42aa5aa5958c6176e, type: 2}
+  - key: Creature_Penguin_Head_PenguinHead
+    material: {fileID: 2100000, guid: 9798625644be14746abf05023e6157ad, type: 2}
+  - key: Creature_Pig_3D_Body_PigBelly
+    material: {fileID: 2100000, guid: 84ad8ab1972c06f44a5a99c34737a1e4, type: 2}
+  - key: Creature_Pig_3D_Body_PigBody
+    material: {fileID: 2100000, guid: b9d33b846da881e4bb889d287b4f2349, type: 2}
+  - key: Creature_Pig_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 95b9af66cb06e22418c3f294423cc4e3, type: 2}
+  - key: Creature_Pig_3D_Head_EyeSclera
+    material: {fileID: 2100000, guid: 2a6b94eb147f1c04a8babfb29333f624, type: 2}
+  - key: Creature_Pig_3D_Head_PigHead
+    material: {fileID: 2100000, guid: 7aca1f96843b8b241bd7847390c75170, type: 2}
+  - key: Creature_Pig_3D_Head_PigNostrils
+    material: {fileID: 2100000, guid: 589efc3b4787b5344841768bd3b9dea1, type: 2}
+  - key: Creature_Pig_3D_Head_PigSnout
+    material: {fileID: 2100000, guid: 0e21b21aade3edb40b12762163d2f800, type: 2}
+  - key: Creature_Pig_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 6695f1b60ec9bd540927825edd707152, type: 2}
+  - key: Creature_Pig_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: f1c5f52ad8aa57e4e98c9bedbf6bfbbb, type: 2}
+  - key: Creature_PolarBear_3D_Body_BearFur
+    material: {fileID: 2100000, guid: 818f228a980ef5d4b93b324dcea42f36, type: 2}
+  - key: Creature_PolarBear_3D_Body_BearTail
+    material: {fileID: 2100000, guid: bfcd3dc963ab2044bbd6d940f9a30ac7, type: 2}
+  - key: Creature_PolarBear_3D_Head_BearHead
+    material: {fileID: 2100000, guid: b8c509d2b69a3f8498256f09bc7bf034, type: 2}
+  - key: Creature_PolarBear_3D_Head_BearMuzzle
+    material: {fileID: 2100000, guid: 1e99c4bf47efa5c499f94aa6cc7b2be9, type: 2}
+  - key: Creature_PolarBear_3D_Head_BearNose
+    material: {fileID: 2100000, guid: 6a216d171d4feaf4982f7c728c6a5fc9, type: 2}
+  - key: Creature_PolarBear_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 5bc450f3f86dfa940a8fd1847bef0347, type: 2}
+  - key: Creature_PolarBear_3D_Head_EyeSclera
+    material: {fileID: 2100000, guid: 7773f4330fd0bc04cad238d62b75111e, type: 2}
+  - key: Creature_PolarBear_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: ae192f57715295e48910b37a97c6d11a, type: 2}
+  - key: Creature_PolarBear_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: 7f37b0fc68424f046aca3ce7f0bc8b51, type: 2}
+  - key: Creature_Rabbit_3D_Body_RabbitCotton
+    material: {fileID: 2100000, guid: 0688075bd68494844bd1cefe14e10295, type: 2}
+  - key: Creature_Rabbit_3D_Body_RabbitFur
+    material: {fileID: 2100000, guid: 89d7367d1c43e0f469126bb634e408b4, type: 2}
+  - key: Creature_Rabbit_3D_Head_Eyes
+    material: {fileID: 2100000, guid: e9df5821d0e931d4389ad4cc863a3a09, type: 2}
+  - key: Creature_Rabbit_3D_Head_EyeSclera
+    material: {fileID: 2100000, guid: 45234ebf1b8d33a46b14e8606966e3a8, type: 2}
+  - key: Creature_Rabbit_3D_Head_RabbitEarInner
+    material: {fileID: 2100000, guid: 844f57c52ff5cb64196ea4db1fac5b96, type: 2}
+  - key: Creature_Rabbit_3D_Head_RabbitHead
+    material: {fileID: 2100000, guid: dc0b0969f45db71459bddc9efe19d2ce, type: 2}
+  - key: Creature_Rabbit_3D_Head_RabbitNose
+    material: {fileID: 2100000, guid: 895ba40966b777c449cfba0cbb339788, type: 2}
+  - key: Creature_Rabbit_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 23e39add9cef77548b7c5969a14574c1, type: 2}
+  - key: Creature_Rabbit_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: 7b5e91a6cd8fb434b8515e73383fbe76, type: 2}
+  - key: Creature_Scorpion_3D_Body_ChitinArmor
+    material: {fileID: 2100000, guid: 6bad77610a1a1cb46926f6a45b373213, type: 2}
+  - key: Creature_Scorpion_3D_Body_VenomStinger
+    material: {fileID: 2100000, guid: 97fedcb46a7fabe4d99283d1664ca9f2, type: 2}
+  - key: Creature_Scorpion_3D_Head_ChitinHead
+    material: {fileID: 2100000, guid: 4b644af9794790e4fb928beee9ccab67, type: 2}
+  - key: Creature_Scorpion_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 496aa5326e31bd9459b6056a9cc333d6, type: 2}
+  - key: Creature_Scorpion_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 7ad9c06a09b2c18408fd5c265a27a321, type: 2}
+  - key: Creature_Scorpion_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: ebdafd119a230b74489a6886a406aa45, type: 2}
+  - key: Creature_Seagull_3D_Body_AvianBody
+    material: {fileID: 2100000, guid: ef6b15b5e3467d84ea1111a90feb1744, type: 2}
+  - key: Creature_Seagull_3D_Head_AvianBeak
+    material: {fileID: 2100000, guid: 4cb64564e74799042b0a524eed339f74, type: 2}
+  - key: Creature_Seagull_3D_Head_AvianHead
+    material: {fileID: 2100000, guid: 8fdeedb9370665f44b414dd5180d2452, type: 2}
+  - key: Creature_Seagull_3D_Head_Eyes
+    material: {fileID: 2100000, guid: aae9f313cf7f14647bc36f11076c6d7b, type: 2}
+  - key: Creature_Seagull_3D_WingL_AvianWing
+    material: {fileID: 2100000, guid: 01a81a017e3562748841ff4d31a74c76, type: 2}
+  - key: Creature_Seagull_3D_WingR_AvianWingR
+    material: {fileID: 2100000, guid: 3f785b0d49da9154f97056db91429f2a, type: 2}
+  - key: Creature_Sheep_3D_Body_SheepCore
+    material: {fileID: 2100000, guid: ba33fdd54d1145e4a9b6c463a2773eef, type: 2}
+  - key: Creature_Sheep_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 450f76998d7611449b1b887d712b3d96, type: 2}
+  - key: Creature_Sheep_3D_Head_SheepFace
+    material: {fileID: 2100000, guid: 79726ebe24986fb4baeb9824248eefaa, type: 2}
+  - key: Creature_Sheep_3D_Head_SheepFlopEar
+    material: {fileID: 2100000, guid: d51299842bdce6040b0ff4bcf1a81791, type: 2}
+  - key: Creature_Sheep_3D_Head_WoolTop
+    material: {fileID: 2100000, guid: f2ea6f1b1dd3d8e4ab41bd7701c33042, type: 2}
+  - key: Creature_Sheep_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 3d29973dd18ff9f468eebbe10286ec91, type: 2}
+  - key: Creature_Sheep_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: 9ba3ed62417773644b5324502b079b24, type: 2}
+  - key: Creature_Sheep_WoolCoat_SheepFleece
+    material: {fileID: 2100000, guid: 54b5739f82f25874aa3c61d89facf4d4, type: 2}
+  - key: Creature_SnowOwl_3D_Body_AvianBody
+    material: {fileID: 2100000, guid: a6cdb422a02ef354096d90ee9cf08dc2, type: 2}
+  - key: Creature_SnowOwl_3D_Head_AvianBeak
+    material: {fileID: 2100000, guid: 1af20f9261550e74c9708daaa0851865, type: 2}
+  - key: Creature_SnowOwl_3D_Head_AvianHead
+    material: {fileID: 2100000, guid: fa7389e82c5e25347ae314d5cfdbef7a, type: 2}
+  - key: Creature_SnowOwl_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 26c3b3f9c5fe1d34cbf721e54ec8e79e, type: 2}
+  - key: Creature_SnowOwl_3D_WingL_AvianWing
+    material: {fileID: 2100000, guid: 71eb23d105be6bd4eab10ff0662f1e1f, type: 2}
+  - key: Creature_SnowOwl_3D_WingR_AvianWingR
+    material: {fileID: 2100000, guid: 5160595336af0b4499e14b9627af8fe6, type: 2}
+  - key: Creature_Songbird_3D_Body_AvianBody
+    material: {fileID: 2100000, guid: bed567a4ba86be740a86d7f339654ea3, type: 2}
+  - key: Creature_Songbird_3D_Head_AvianBeak
+    material: {fileID: 2100000, guid: 956e2aeee209c7d40b7775615c4aa36c, type: 2}
+  - key: Creature_Songbird_3D_Head_AvianHead
+    material: {fileID: 2100000, guid: 9960c0ca54155fa4f88dc41d3cef5467, type: 2}
+  - key: Creature_Songbird_3D_Head_Eyes
+    material: {fileID: 2100000, guid: a933dd5b6de9fbf40ab43427b13bf012, type: 2}
+  - key: Creature_Songbird_3D_WingL_AvianWing
+    material: {fileID: 2100000, guid: 182421744972f7d4fa18a315df5b7d12, type: 2}
+  - key: Creature_Songbird_3D_WingR_AvianWingR
+    material: {fileID: 2100000, guid: 75965b4e2aa76db43a07753e5d14cfa8, type: 2}
+  - key: Creature_Vulture_3D_Body_AvianBody
+    material: {fileID: 2100000, guid: 130efdcc89010f74ea52fde29d376982, type: 2}
+  - key: Creature_Vulture_3D_Head_AvianBeak
+    material: {fileID: 2100000, guid: 8bca8a83fb653f74c85b8d3f683ee548, type: 2}
+  - key: Creature_Vulture_3D_Head_AvianHead
+    material: {fileID: 2100000, guid: 0581e0ff182e8f04eb2f6cfccaad5414, type: 2}
+  - key: Creature_Vulture_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 3ea02e670b6107949b430f279957eebd, type: 2}
+  - key: Creature_Vulture_3D_WingL_AvianWing
+    material: {fileID: 2100000, guid: c84836bc5efd5794a8ef07a5e947c53d, type: 2}
+  - key: Creature_Vulture_3D_WingR_AvianWingR
+    material: {fileID: 2100000, guid: c124ffc537248e547b982225161e837b, type: 2}
+  - key: Creature_Wolf_3D_Body_WolfChestRuff
+    material: {fileID: 2100000, guid: 274fef009b68bc44abbe21908176e9ad, type: 2}
+  - key: Creature_Wolf_3D_Body_WolfDark
+    material: {fileID: 2100000, guid: d560094f648915446935329f0703cf37, type: 2}
+  - key: Creature_Wolf_3D_Body_WolfFur
+    material: {fileID: 2100000, guid: f5fa1a6e57861db4e84545ad606931c1, type: 2}
+  - key: Creature_Wolf_3D_Body_WolfTail
+    material: {fileID: 2100000, guid: ece7c36574016144781409705c679b6e, type: 2}
+  - key: Creature_Wolf_3D_Head_Eyes
+    material: {fileID: 2100000, guid: 0eee003663e2d9f4cb84a47c23480cd0, type: 2}
+  - key: Creature_Wolf_3D_Head_EyeSclera
+    material: {fileID: 2100000, guid: 30751c5f0559cf64b891bbb61363682a, type: 2}
+  - key: Creature_Wolf_3D_Head_WolfChestRuff
+    material: {fileID: 2100000, guid: d3c8d885ac8f81d409bd8cd4fdb1cd12, type: 2}
+  - key: Creature_Wolf_3D_Head_WolfDark
+    material: {fileID: 2100000, guid: 9d9989aa65fbb644db7de469d47f7e09, type: 2}
+  - key: Creature_Wolf_3D_Head_WolfHead
+    material: {fileID: 2100000, guid: de473d33e9a2c4549a024dd3dc573e0d, type: 2}
+  - key: Creature_Wolf_3D_Head_WolfNose
+    material: {fileID: 2100000, guid: b7d5502daee022c48bcd8a32ab32b8ab, type: 2}
+  - key: Creature_Wolf_3D_Leg_LimbHoof
+    material: {fileID: 2100000, guid: 7956387be9d09f94b95ec3b7e7a60838, type: 2}
+  - key: Creature_Wolf_3D_Leg_LimbUpper
+    material: {fileID: 2100000, guid: 1b1779358289fe84d8a82c0368726d41, type: 2}
+  - key: Dig_SoilMound_3D_BrokenTimber
+    material: {fileID: 2100000, guid: c6463c0a938be204991db462d1514e67, type: 2}
+  - key: Dig_SoilMound_3D_EmbeddedStone
+    material: {fileID: 2100000, guid: af24523a61df58d4a9be5f2d4a2de934, type: 2}
+  - key: Dig_SoilMound_3D_RichSoil
+    material: {fileID: 2100000, guid: f17d9032e18593f4ab79e69203a1106d, type: 2}
+  - key: dried_beef_Model_Biltong
+    material: {fileID: 2100000, guid: 889645e2612c4714ba4af958c309464c, type: 2}
+  - key: dried_fish_Model_FishBelly
+    material: {fileID: 2100000, guid: 30df9a78784d1f54588cebd22a45cb9b, type: 2}
+  - key: dried_fish_Model_FishBody
+    material: {fileID: 2100000, guid: a354e7fe4ed30834f893fc7021387d55, type: 2}
+  - key: dried_fish_Model_FishEye
+    material: {fileID: 2100000, guid: fa03c255425b03444b3972a81ba3035e, type: 2}
+  - key: dried_fish_Model_FishFins
+    material: {fileID: 2100000, guid: 317fe730de7d13c43ac7d3a1d3ecfbf1, type: 2}
+  - key: dried_fish_Model_SaltedFish
+    material: {fileID: 2100000, guid: 3278ebeb0f58ad141951f0fb0ed4dafc, type: 2}
+  - key: dried_fish_Model_SkewerWood
+    material: {fileID: 2100000, guid: b2cfe689ea6ffa34ba47506ff20fdd9c, type: 2}
+  - key: dried_game_Model_SinewTie
+    material: {fileID: 2100000, guid: 0488dbd65a7199b47a65e30a28f9d7a6, type: 2}
+  - key: dried_game_Model_SmokedGame
+    material: {fileID: 2100000, guid: 17bedd2f9f36b4d41b343300490a6051, type: 2}
+  - key: dried_poultry_Model_CuringTwine
+    material: {fileID: 2100000, guid: a57cbb79dfc6ab54d8a514ef49a1a030, type: 2}
+  - key: dried_poultry_Model_DriedBone
+    material: {fileID: 2100000, guid: df716cb53dd63474483181b1e2be4f23, type: 2}
+  - key: dried_poultry_Model_DriedCrust
+    material: {fileID: 2100000, guid: b182f9916d9a5d64daab0255af46d324, type: 2}
+  - key: dried_poultry_Model_DriedPoultryFlesh
+    material: {fileID: 2100000, guid: cf5f797ae68ff2a429fd3ce18cdd4cc7, type: 2}
+  - key: dried_poultry_Model_DriedPoultryStrip
+    material: {fileID: 2100000, guid: ed25cfa1bb7bbd24cacd19e96874e8e4, type: 2}
+  - key: dye_blue_Model_CorkSeal
+    material: {fileID: 2100000, guid: 2beb33669b2cc2b468516b8c1c257914, type: 2}
+  - key: dye_blue_Model_DyePigment
+    material: {fileID: 2100000, guid: 246317d18a8a7d84f82dcba12430f4b9, type: 2}
+  - key: dye_gold_Model_CorkSeal
+    material: {fileID: 2100000, guid: ad10d38e9b11cc14a911d967793ddf28, type: 2}
+  - key: dye_gold_Model_DyePigment
+    material: {fileID: 2100000, guid: b75ba14403b75824b8f6dbb10de0eb9a, type: 2}
+  - key: dye_red_Model_CorkSeal
+    material: {fileID: 2100000, guid: 935e0b0d9c14b5743844ccf448906b55, type: 2}
+  - key: dye_red_Model_DyePigment
+    material: {fileID: 2100000, guid: 727628f133d45474bb63ef6a04df5398, type: 2}
+  - key: dye_yellow_Model_CorkSeal
+    material: {fileID: 2100000, guid: bbd92909ce8f2034aa42f3a2defde442, type: 2}
+  - key: dye_yellow_Model_DyePigment
+    material: {fileID: 2100000, guid: cb461bd0789bcf64f9dbf8fe9f029708, type: 2}
+  - key: egg_omelet_Model_BerryTopping
+    material: {fileID: 2100000, guid: 04557d5eb6b646f4ebba75ee7eca9073, type: 2}
+  - key: egg_omelet_Model_OmeletEgg
+    material: {fileID: 2100000, guid: 634a854498411234f80c09b616034856, type: 2}
+  - key: egg_omelet_Model_WoodenPlate
+    material: {fileID: 2100000, guid: aefd0ac202dc9084b8f95fd84be38c26, type: 2}
+  - key: feather_Model_FeatherPlume
+    material: {fileID: 2100000, guid: d8d0b1abf1a4bd947b2ceba6b36d45a2, type: 2}
+  - key: feather_Model_FeatherQuill
+    material: {fileID: 2100000, guid: a0526b0a5767cc2419d2f5fd94d55af7, type: 2}
+  - key: feather_Model_FeatherTip
+    material: {fileID: 2100000, guid: 90cb9fc1fb622f340b606b8341324e69, type: 2}
+  - key: fiber_Model_Flax
+    material: {fileID: 2100000, guid: 3278cfe2ee44d814da1453a2b71aca4e, type: 2}
+  - key: fiber_Model_Tie
+    material: {fileID: 2100000, guid: f95d0aff0474b5e4faa48f947c9da4ae, type: 2}
+  - key: flower_blue_Model_FrostPad
+    material: {fileID: 2100000, guid: 37933ac061b164d40bb87dbf1fb4b052, type: 2}
+  - key: flower_blue_Model_LotusBlue
+    material: {fileID: 2100000, guid: b4c75072a65d58843a9727cf57aba533, type: 2}
+  - key: flower_gold_Model_DesertStem
+    material: {fileID: 2100000, guid: ab5a736c056ed674fbdcd2edc454b76d, type: 2}
+  - key: flower_gold_Model_MarigoldGold
+    material: {fileID: 2100000, guid: 01969626725da8e4baa6d3cf463913e5, type: 2}
+  - key: flower_red_Model_PoppyCenter
+    material: {fileID: 2100000, guid: c7fed2225a6a2b6449931aafb67666b2, type: 2}
+  - key: flower_red_Model_PoppyRed
+    material: {fileID: 2100000, guid: be13b016f6f665e41aa6b2c3c90cee8d, type: 2}
+  - key: flower_red_Model_StemGreen
+    material: {fileID: 2100000, guid: fd03fcee71eaf4645af4022f58f5a45b, type: 2}
+  - key: flower_yellow_Model_DaisyPetal
+    material: {fileID: 2100000, guid: 07c3243187bb16042b917c864d834df9, type: 2}
+  - key: flower_yellow_Model_DaisyPollen
+    material: {fileID: 2100000, guid: 92355741119838c498592e2076de65d9, type: 2}
+  - key: flower_yellow_Model_StemGreen
+    material: {fileID: 2100000, guid: 876cd162a673936469515bba23555d3a, type: 2}
+  - key: Forest_Fern_3D_FernFrond
+    material: {fileID: 2100000, guid: 86aef5f627644aa47add9a306dcfd24a, type: 2}
+  - key: fresh_milk_Model_JugCap
+    material: {fileID: 2100000, guid: 45d26c141cb8baa43942d03ecf29966b, type: 2}
+  - key: fresh_milk_Model_MilkCeramic
+    material: {fileID: 2100000, guid: 2d036ba679e20e547b13ed1229eb906c, type: 2}
+  - key: frost_iron_Model_CryoSteel
+    material: {fileID: 2100000, guid: 9a99b313a32e02e4281ce5d2c3f734ce, type: 2}
+  - key: frost_iron_Model_PermafrostRock
+    material: {fileID: 2100000, guid: 5ac24f5eca543884090c56cd75dd67bf, type: 2}
+  - key: fur_cloak_Model_ArcticWoolCloth
+    material: {fileID: 2100000, guid: 938951b5a73c3f54cb7280db97ae9196, type: 2}
+  - key: fur_cloak_Model_PlushWolfFur
+    material: {fileID: 2100000, guid: c652207c6f4328f4eabd38329b47dcaa, type: 2}
+  - key: furnace_item_Model_KilnGlow
+    material: {fileID: 2100000, guid: 8abe1619f64dc5447900f9c03a951e9b, type: 2}
+  - key: furnace_item_Model_KilnStone
+    material: {fileID: 2100000, guid: 6240da628108d9c4b96f15127eaf5b56, type: 2}
+  - key: glacial_ice_Model_FrostShard
+    material: {fileID: 2100000, guid: 15ddd15f4ab1d0742a549e0498017680, type: 2}
+  - key: glacial_ice_Model_GlacierCore
+    material: {fileID: 2100000, guid: 9d9b912dc754e4246a24a4ce98686770, type: 2}
+  - key: half_log_Model_Bark
+    material: {fileID: 2100000, guid: f31e16ab4e04ca541995984c030d00a0, type: 2}
+  - key: half_log_Model_HeartRing
+    material: {fileID: 2100000, guid: 0311fe20fe6913e4cb1bf7f2186c994c, type: 2}
+  - key: half_log_Model_TimberInner
+    material: {fileID: 2100000, guid: 7845f2281c5515e4aaa546f181129219, type: 2}
+  - key: herbal_bandage_Model_HerbSeal
+    material: {fileID: 2100000, guid: 2f6bb088aacf04442b3c9a2e749a00c5, type: 2}
+  - key: herbal_bandage_Model_Linen
+    material: {fileID: 2100000, guid: 3f8a874ec7862ea44bb1e417886a9b04, type: 2}
+  - key: Hero_ForearmHand_3D_SkinTone
+    material: {fileID: 2100000, guid: c5758107caa69a7419a1a554c96b1ce7, type: 2}
+  - key: Hero_Head_3D_SkinTone
+    material: {fileID: 2100000, guid: 1c2e49e63ff8f29419e918989d5c51f0, type: 2}
+  - key: Hero_Pelvis_3D_BrassBuckle
+    material: {fileID: 2100000, guid: 3f087b38428069e4ebee662fa754820d, type: 2}
+  - key: Hero_Pelvis_3D_LeatherBelt
+    material: {fileID: 2100000, guid: cad01132ba88b324aa5dca1cb7d24648, type: 2}
+  - key: Hero_Pelvis_3D_PantsFabric
+    material: {fileID: 2100000, guid: fc3d930e2335bd04fab12c0c12e1a2a9, type: 2}
+  - key: Hero_ShinBoot_3D_BootSole
+    material: {fileID: 2100000, guid: c8ccf21f3d77e0e48a74e9cd247b5f8f, type: 2}
+  - key: Hero_ShinBoot_3D_LeatherBelt
+    material: {fileID: 2100000, guid: b9c6d08f216c76f488ca4daf647872d4, type: 2}
+  - key: Hero_ShinBoot_3D_LeatherBoot
+    material: {fileID: 2100000, guid: 9199fa9f39eb16d41bf672a6f9cce53b, type: 2}
+  - key: Hero_ShinBoot_3D_PantsFabric
+    material: {fileID: 2100000, guid: 4aa0ffe140cdd1446b424dd497ed51ba, type: 2}
+  - key: Hero_Thigh_3D_LeatherBelt
+    material: {fileID: 2100000, guid: 42b721ebf05eaa043ae3646b99c188ed, type: 2}
+  - key: Hero_Thigh_3D_OutfitTrim
+    material: {fileID: 2100000, guid: 03db3806fabe21e4185b3d57c5048bf3, type: 2}
+  - key: Hero_Thigh_3D_PantsFabric
+    material: {fileID: 2100000, guid: e86381afd03dee449beec84f60516c67, type: 2}
+  - key: Hero_Torso_3D_BrassBuckle
+    material: {fileID: 2100000, guid: 9f69be783a1c89d44889164c220e612b, type: 2}
+  - key: Hero_Torso_3D_LeatherBelt
+    material: {fileID: 2100000, guid: 2002b0f462d1f0f45abf7f5af52058c1, type: 2}
+  - key: Hero_Torso_3D_OutfitCloth
+    material: {fileID: 2100000, guid: 457d073a90625df43917555346f6d99d, type: 2}
+  - key: Hero_Torso_3D_OutfitTrim
+    material: {fileID: 2100000, guid: 95fea01d5d1872f41b122db3ba1a4bd4, type: 2}
+  - key: Hero_UpperArm_3D_OutfitCloth
+    material: {fileID: 2100000, guid: 4e64d7237b3183d4a907b3a0f8b8fe9e, type: 2}
+  - key: Hero_UpperArm_3D_OutfitTrim
+    material: {fileID: 2100000, guid: 7a7bc0b58e16ea84c98dad79b41e3c8c, type: 2}
+  - key: Hero_UpperArm_3D_SkinTone
+    material: {fileID: 2100000, guid: f52b0d48457da184ea36388cb8c177e0, type: 2}
+  - key: Hero_Backpack_3D_BedrollTan
+    material: {fileID: 2100000, guid: 51775d6de6b18b04fbb1cfbd196fee40, type: 2}
+  - key: Hero_Backpack_3D_BrassHardware
+    material: {fileID: 2100000, guid: 480420d02f8d1194e9e46d7d46eb89e1, type: 2}
+  - key: Hero_Backpack_3D_CanteenSteel
+    material: {fileID: 2100000, guid: 0a49766e624c23d4d99ae24364a6c54f, type: 2}
+  - key: Hero_Backpack_3D_CanvasOlive
+    material: {fileID: 2100000, guid: 18e5d7686c8ae474195c1ed3aaf3a52a, type: 2}
+  - key: Hero_Backpack_3D_LeatherHarness
+    material: {fileID: 2100000, guid: 47c72748863743b45a6b56d1ea6e56ca, type: 2}
+  - key: iron_axe_Model_AxeEdge
+    material: {fileID: 2100000, guid: cf438c43528b3b1408407099bde8d9db, type: 2}
+  - key: iron_axe_Model_AxeHaft
+    material: {fileID: 2100000, guid: a86be9f47a03e38428b44b9875a52e08, type: 2}
+  - key: iron_axe_Model_AxeHead
+    material: {fileID: 2100000, guid: b097177c259b7c2499b2935c6ba91a90, type: 2}
+  - key: iron_axe_Model_Binding
+    material: {fileID: 2100000, guid: 68b17d1c57d190e4294facad7003e58d, type: 2}
+  - key: iron_axe_Model_LeatherGrip
+    material: {fileID: 2100000, guid: 0d7618c1bf4bb6041b8d9d1c4a339cb4, type: 2}
+  - key: iron_chest_Model_PlateCuirass
+    material: {fileID: 2100000, guid: efe58bd64e380d34ab606350e0823916, type: 2}
+  - key: iron_chest_Model_TrimGold
+    material: {fileID: 2100000, guid: 408af5e7f0e0a00498e9af1cd8f06d24, type: 2}
+  - key: iron_helmet_Model_KnightSteel
+    material: {fileID: 2100000, guid: 385eb4968a218ea4cb6116865d3f788c, type: 2}
+  - key: iron_helmet_Model_VisorSlit
+    material: {fileID: 2100000, guid: 33f3631909c237b468820bbd17d93491, type: 2}
+  - key: iron_ingot_Model_SmeltedSteel
+    material: {fileID: 2100000, guid: 53bbcd19c1a0d9b4cafaff19a0f4e335, type: 2}
+  - key: iron_ore_Model_IronVein
+    material: {fileID: 2100000, guid: 9c336b29d33bb9241a6e856d2e2f4134, type: 2}
+  - key: iron_ore_Model_OreMatrix
+    material: {fileID: 2100000, guid: 52c6235accc87ee47931e492d0084a57, type: 2}
+  - key: iron_pickaxe_Model_Binding
+    material: {fileID: 2100000, guid: 827b80591fcd43b4b90ffcfd56e20c40, type: 2}
+  - key: iron_pickaxe_Model_LeatherGrip
+    material: {fileID: 2100000, guid: f1b70a58ff6a690459bebcbca25a9a49, type: 2}
+  - key: iron_pickaxe_Model_PickHaft
+    material: {fileID: 2100000, guid: 9d5836dc7afdbae468f57d2a75150063, type: 2}
+  - key: iron_pickaxe_Model_PickHead
+    material: {fileID: 2100000, guid: 6f851a6775444dd47ab0bbc1c5c350c4, type: 2}
+  - key: iron_shield_Model_BronzeTrim
+    material: {fileID: 2100000, guid: f08d50cb9c9811d40833038ffdfabe7b, type: 2}
+  - key: iron_shield_Model_SteelPlate
+    material: {fileID: 2100000, guid: a7f925d900b4d5b4aa9e5f209264a892, type: 2}
+  - key: iron_sword_Model_BladeSteel
+    material: {fileID: 2100000, guid: 7cf38943f1c97f543b4f865a75b88d7f, type: 2}
+  - key: iron_sword_Model_CrossguardIron
+    material: {fileID: 2100000, guid: 8ec326269146bf34eb7bc69475f4ce67, type: 2}
+  - key: iron_sword_Model_LeatherGrip
+    material: {fileID: 2100000, guid: d0d09b11f5d778146899e6e3fb3cb48e, type: 2}
+  - key: iron_sword_Model_PommelBrass
+    material: {fileID: 2100000, guid: 59b64e33125e79545ba3b436b47c5bb6, type: 2}
+  - key: leather_chest_Model_BuckleBrass
+    material: {fileID: 2100000, guid: f022b36478c8aee4984bc82c34978fc7, type: 2}
+  - key: leather_chest_Model_LeatherCuirass
+    material: {fileID: 2100000, guid: 02c244723c7c6d44e8311ed11567a9a4, type: 2}
+  - key: leather_Model_HideInner
+    material: {fileID: 2100000, guid: cfd04ae0f0ac1634ab577c21425a99b4, type: 2}
+  - key: leather_Model_Strap
+    material: {fileID: 2100000, guid: 5f7ac2fe95d3d9346918149e988e6053, type: 2}
+  - key: leather_Model_TannedHide
+    material: {fileID: 2100000, guid: 47a208a6e25bad348bef31e13f5de847, type: 2}
+  - key: leaves_Model_LeafBright
+    material: {fileID: 2100000, guid: 699f4a3a60de6ad418e021d5acad386a, type: 2}
+  - key: leaves_Model_LeafDark
+    material: {fileID: 2100000, guid: 50b88fb9e025f564ea1c766e346ff07a, type: 2}
+  - key: leaves_Model_Stem
+    material: {fileID: 2100000, guid: 09ab819b59457b44b8c4048c0868855f, type: 2}
+  - key: lighter_Model_BrassCase
+    material: {fileID: 2100000, guid: f732f62cf364eb2469ebb8073cc8cf14, type: 2}
+  - key: lighter_Model_SteelGuard
+    material: {fileID: 2100000, guid: fd17339885fa15f4895bcff2e1868069, type: 2}
+  - key: lighter_Model_WickEmber
+    material: {fileID: 2100000, guid: 53e8e52913223b34baa57605556b275a, type: 2}
+  - key: oil_flask_Model_AmberGlass
+    material: {fileID: 2100000, guid: 329834a1d397d314eb86e269f1f4be12, type: 2}
+  - key: oil_flask_Model_Cork
+    material: {fileID: 2100000, guid: 05002bbdb5210e348bd552c71c0b80b5, type: 2}
+  - key: poison_arrow_Model_ArrowHead
+    material: {fileID: 2100000, guid: 9f34260e34a42ee4584554ccbd246f38, type: 2}
+  - key: poison_arrow_Model_Fletch
+    material: {fileID: 2100000, guid: 23b45ee48dfe4ac44b4c48744d2b611f, type: 2}
+  - key: poison_arrow_Model_Shaft
+    material: {fileID: 2100000, guid: 0635a1af0a787244dac5907a17e21ef3, type: 2}
+  - key: purification_station_item_Model_FilterCrystal
+    material: {fileID: 2100000, guid: faf93ccd05dda974581f29fbea06eb95, type: 2}
+  - key: purification_station_item_Model_PurifierWood
+    material: {fileID: 2100000, guid: c2f094e58156b984285f21afc4797ca0, type: 2}
+  - key: rare_crystal_Model_VoidCrystal
+    material: {fileID: 2100000, guid: f7c02880c63d76944a5adccb84428d10, type: 2}
+  - key: rare_stone_Model_EngravedSeal
+    material: {fileID: 2100000, guid: fb79f4a6fe4a9cf4ca31f52376fb6b7e, type: 2}
+  - key: rare_stone_Model_SlateRune
+    material: {fileID: 2100000, guid: f3edb8959b241b34c8b4cfe59d9b1e19, type: 2}
+  - key: raw_beef_Model_MarblingFat
+    material: {fileID: 2100000, guid: 597b2a24c8e6f9949bcd6a0c12b29e5f, type: 2}
+  - key: raw_beef_Model_RawRedMeat
+    material: {fileID: 2100000, guid: bfe396c27118c9e4e8c7eb701f35b33b, type: 2}
+  - key: raw_fish_Model_FinBlue
+    material: {fileID: 2100000, guid: 4cdc77934456f804598eddf8fb077def, type: 2}
+  - key: raw_fish_Model_FishBelly
+    material: {fileID: 2100000, guid: a1245618ccb1bba4da89b740b8cc95b9, type: 2}
+  - key: raw_fish_Model_FishBody
+    material: {fileID: 2100000, guid: ef8f66a0e42f870448afb3db315d1b85, type: 2}
+  - key: raw_fish_Model_FishEye
+    material: {fileID: 2100000, guid: 51655b4279edd8043987b4f9aa8555d6, type: 2}
+  - key: raw_fish_Model_FishFins
+    material: {fileID: 2100000, guid: 891aa88705954024eaf879a8d418ab79, type: 2}
+  - key: raw_fish_Model_SilverScale
+    material: {fileID: 2100000, guid: 045431c4db60b414b9429392a2662523, type: 2}
+  - key: raw_game_Model_JointBone
+    material: {fileID: 2100000, guid: 2731e5ce713960a449b81c3764a31ee2, type: 2}
+  - key: raw_game_Model_VenisonRed
+    material: {fileID: 2100000, guid: 9f1839a6c8203884d8e00ae8b4baf2f3, type: 2}
+  - key: raw_poultry_Model_BoneWhite
+    material: {fileID: 2100000, guid: d0abe99a8e6727f4f9df770e8fc7d3ad, type: 2}
+  - key: raw_poultry_Model_RawSkinPink
+    material: {fileID: 2100000, guid: b2aa49f5bbe903a4e86e66aeeeb4ceff, type: 2}
+  - key: rope_Model_HempRope
+    material: {fileID: 2100000, guid: 93199c786bad6844383a7d755a83233f, type: 2}
+  - key: ship_core_1_Model_EmeraldHeart
+    material: {fileID: 2100000, guid: 9c331e64aacb3ab4db3fa143259a701a, type: 2}
+  - key: ship_core_1_Model_HeartwoodRing
+    material: {fileID: 2100000, guid: afe7b4d467e3aeb43a32106c7e30daa9, type: 2}
+  - key: ship_core_2_Model_SolarBrass
+    material: {fileID: 2100000, guid: db93060b87def0a4dbd9329a34872b07, type: 2}
+  - key: ship_core_2_Model_SolarDynamo
+    material: {fileID: 2100000, guid: a6d00a80489d1dc438fa7d5fef4f246a, type: 2}
+  - key: ship_core_3_Model_CryoCrystal
+    material: {fileID: 2100000, guid: 44cf0d0e517a8234c92ae38767697d78, type: 2}
+  - key: ship_core_3_Model_CryoFrame
+    material: {fileID: 2100000, guid: 1a7040fe53ac9a44fba975685b99ca61, type: 2}
+  - key: Shipwreck_Debris_3D_CargoCrate
+    material: {fileID: 2100000, guid: b5be3057324bddb4c827652442eb2c12, type: 2}
+  - key: Shipwreck_Debris_3D_HullInterior
+    material: {fileID: 2100000, guid: 3eaa42861b2991445be639438fc2754b, type: 2}
+  - key: Shipwreck_Debris_3D_IronBand
+    material: {fileID: 2100000, guid: 2cd140648dc800743a53a2373d77648c, type: 2}
+  - key: Shipwreck_Debris_3D_TornSailCloth
+    material: {fileID: 2100000, guid: 531c4856101f0dd4993d140f63b1dd15, type: 2}
+  - key: Shipwreck_Debris_3D_WreckTimber
+    material: {fileID: 2100000, guid: 653bc91934372854aa22cb16b9452993, type: 2}
+  - key: shovel_Model_AshShaft
+    material: {fileID: 2100000, guid: 7f4dd30e46e7b9b45a3c4fd04af598b9, type: 2}
+  - key: shovel_Model_GripWrap
+    material: {fileID: 2100000, guid: 942b641e30a7df844a2391fe3bef524d, type: 2}
+  - key: shovel_Model_SpadeSteel
+    material: {fileID: 2100000, guid: 23ee6fa1de419954596fa68482a0d4cd, type: 2}
+  - key: soup_fish_Model_Bowl
+    material: {fileID: 2100000, guid: a6c348b7edd7a11499fbea715a71dd78, type: 2}
+  - key: soup_fish_Model_Broth
+    material: {fileID: 2100000, guid: feb10d68982747a4e8a14ced70a392f8, type: 2}
+  - key: soup_fish_Model_Chives
+    material: {fileID: 2100000, guid: eb3b43ff9ac83b34ba2baf17f9c5aae7, type: 2}
+  - key: soup_fish_Model_FishFillet
+    material: {fileID: 2100000, guid: 263513f0fb3e2c946af3a4e038c7f3c2, type: 2}
+  - key: soup_poultry_Model_Bowl
+    material: {fileID: 2100000, guid: 492d82ccfffc89548bd3a718b17686f3, type: 2}
+  - key: soup_poultry_Model_Broth
+    material: {fileID: 2100000, guid: cbde4358131c089488e18540422ac246, type: 2}
+  - key: soup_poultry_Model_HerbGarnish
+    material: {fileID: 2100000, guid: 82f02c7e1d7cd1342ab802fbf1fb4054, type: 2}
+  - key: soup_poultry_Model_PoultryChunk
+    material: {fileID: 2100000, guid: 4e71e4465c9aa77469cd4f2647e144a7, type: 2}
+  - key: special_fuel_Model_BrassCanister
+    material: {fileID: 2100000, guid: 8926ced80b429844e9cba0d35007fe11, type: 2}
+  - key: special_fuel_Model_FuelCoreGlow
+    material: {fileID: 2100000, guid: 73b3d13cbf7440140aa7e2f79e8433ac, type: 2}
+  - key: special_fuel_Model_ValveCap
+    material: {fileID: 2100000, guid: a5303c23d4663fe4f9ea002d1994ad7f, type: 2}
+  - key: stew_beef_Model_AppleSlice
+    material: {fileID: 2100000, guid: c6de7885bc12a4b4889497fb7bf5d82f, type: 2}
+  - key: stew_beef_Model_BeefCube
+    material: {fileID: 2100000, guid: 1c349e5b02c4b3041a615ac22366d146, type: 2}
+  - key: stew_beef_Model_Bowl
+    material: {fileID: 2100000, guid: d427df4c87057534fab2b79bd3beefc5, type: 2}
+  - key: stew_beef_Model_Broth
+    material: {fileID: 2100000, guid: 5e6ccbb990b649f4fb1ca8a9ffb8b3f1, type: 2}
+  - key: stew_game_Model_BoiledEgg
+    material: {fileID: 2100000, guid: 24209616c33123d4383a5909a7a8d364, type: 2}
+  - key: stew_game_Model_Bowl
+    material: {fileID: 2100000, guid: b80d338893aff1f40b50421eb88667a3, type: 2}
+  - key: stew_game_Model_Broth
+    material: {fileID: 2100000, guid: efe2100d7ab73914e83139c4d46516c5, type: 2}
+  - key: stew_game_Model_GameCube
+    material: {fileID: 2100000, guid: b0974843eaf21fa43903b15d7984e91a, type: 2}
+  - key: stone_axe_Model_AxeEdge
+    material: {fileID: 2100000, guid: 32c33bf2b4ce69b4d87d3462837cd9ae, type: 2}
+  - key: stone_axe_Model_AxeHaft
+    material: {fileID: 2100000, guid: 0cfc3775eec81e046a55f6d4a8419e4b, type: 2}
+  - key: stone_axe_Model_AxeHead
+    material: {fileID: 2100000, guid: f1ea328fdd0ff7d4fb172e35b230b4c7, type: 2}
+  - key: stone_axe_Model_Binding
+    material: {fileID: 2100000, guid: aa469b9baa3720e4e9bf1b8306a27b87, type: 2}
+  - key: stone_axe_Model_LeatherGrip
+    material: {fileID: 2100000, guid: da35299abfc0c4c49a51115c4fbb027c, type: 2}
+  - key: stone_pickaxe_Model_Binding
+    material: {fileID: 2100000, guid: 056d28bbadb2fef4db1c4251cdb4f4f5, type: 2}
+  - key: stone_pickaxe_Model_LeatherGrip
+    material: {fileID: 2100000, guid: 4b3e655bc152cc14d8ddd8362b761c61, type: 2}
+  - key: stone_pickaxe_Model_PickHaft
+    material: {fileID: 2100000, guid: 46521b5ffdb35134896ec741ab26b859, type: 2}
+  - key: stone_pickaxe_Model_PickHead
+    material: {fileID: 2100000, guid: 5c0ffab57f969284dbdd3b5571e9a5eb, type: 2}
+  - key: storage_chest_Model_ChestBands
+    material: {fileID: 2100000, guid: 3f1c6692ef0a4aa45b3b11f7c118fba2, type: 2}
+  - key: storage_chest_Model_ChestOak
+    material: {fileID: 2100000, guid: acb3e877df8c78142b97ada228f8ec24, type: 2}
+  - key: Story_Board_3D_AgedNotePaper
+    material: {fileID: 2100000, guid: d6b110c621e13684e8522109ba74d319, type: 2}
+  - key: Story_Board_3D_DriftwoodPlank
+    material: {fileID: 2100000, guid: 301925b5889d9174fb6aed7c99e6c3f1, type: 2}
+  - key: Story_Board_3D_IronTack
+    material: {fileID: 2100000, guid: 8bcf9f17d71588843835050c8903b987, type: 2}
+  - key: Alarm_Trap_Base_BrassTripwire
+    material: {fileID: 2100000, guid: 2d4d297cffde6fd4cb46d6b27382b1c7, type: 2}
+  - key: Alarm_Trap_Base_StakeWood
+    material: {fileID: 2100000, guid: 801264ba39f450d43b415edeac829a0a, type: 2}
+  - key: Alarm_Trap_Bell_BrassBell
+    material: {fileID: 2100000, guid: 71420e7f2ca691a4491856858359beea, type: 2}
+  - key: Alarm_Trap_Prefab_BrassTripwire
+    material: {fileID: 2100000, guid: 5ecd9186ecf7522429e14118ac4d0c97, type: 2}
+  - key: Alarm_Trap_Prefab_StakeWood
+    material: {fileID: 2100000, guid: ac4ba442223150448a99a38c6e3e6d43, type: 2}
+  - key: Bear_Trap_Base_TrapSteel
+    material: {fileID: 2100000, guid: dd083e7fe0dfb444697e4f62f853051c, type: 2}
+  - key: Bear_Trap_Base_TriggerPan
+    material: {fileID: 2100000, guid: 0f6ab4df1321c824da65fd665497f9a9, type: 2}
+  - key: Bear_Trap_JawL_SerratedJaws
+    material: {fileID: 2100000, guid: 642ff65b33989d04f9928bf33dbc6641, type: 2}
+  - key: Bear_Trap_JawR_SerratedJaws
+    material: {fileID: 2100000, guid: 2f9af2768bf840148968945e5cada12d, type: 2}
+  - key: Bear_Trap_Prefab_SerratedJaws
+    material: {fileID: 2100000, guid: 2ba0b446dc2932a40868ea7b1664bff0, type: 2}
+  - key: Bear_Trap_Prefab_TrapSteel
+    material: {fileID: 2100000, guid: 2d10a9b10afc8844fac934b3325265ca, type: 2}
+  - key: Bear_Trap_Prefab_TriggerPan
+    material: {fileID: 2100000, guid: afe3d8c761e4ee44eae7ca9d79daa1a3, type: 2}
+  - key: Bow_Stand_Prefab_ArrowFletching
+    material: {fileID: 2100000, guid: ebfb576e857e36846935373e31c9c93c, type: 2}
+  - key: Bow_Stand_Prefab_BowStaveWood
+    material: {fileID: 2100000, guid: 8464a864ebb5c1845a9001b2a623bc87, type: 2}
+  - key: Bow_Stand_Prefab_HornRest
+    material: {fileID: 2100000, guid: e65e6e24ccdfbdf4c9028d1b929b0d0d, type: 2}
+  - key: Bow_Stand_Prefab_QuiverCup
+    material: {fileID: 2100000, guid: c54090d2febbad248aa4ae028f741900, type: 2}
+  - key: Bow_Stand_Prefab_StandWood
+    material: {fileID: 2100000, guid: 3f1f0df5fd76b344ead3c16ecfb42a88, type: 2}
+  - key: Campfire_BackBundle_Prefab_BrassBuckle
+    material: {fileID: 2100000, guid: fa4373e448f0c6447ac0b1b3644c3aeb, type: 2}
+  - key: Campfire_BackBundle_Prefab_BundleWood
+    material: {fileID: 2100000, guid: 93cfdbdce1c8fd34a94abadb985f50a4, type: 2}
+  - key: Campfire_BackBundle_Prefab_CharredEnd
+    material: {fileID: 2100000, guid: dd5cdd2375851ab429e88699129afa5a, type: 2}
+  - key: Campfire_BackBundle_Prefab_LeatherHarness
+    material: {fileID: 2100000, guid: dc1a0c51925f47146bae15a502fde49f, type: 2}
+  - key: Campfire_Burning_Model_FirewoodBark
+    material: {fileID: 2100000, guid: f9611bae54f75d94faca2f60b2f8aeff, type: 2}
+  - key: Campfire_Burning_Model_HearthStones
+    material: {fileID: 2100000, guid: 5bbae38f351f2b44ab8427aaa89d6623, type: 2}
+  - key: Campfire_Burning_Model_HotCoalCore
+    material: {fileID: 2100000, guid: 5e6f3ca1c957f4f47abe74e14742081f, type: 2}
+  - key: Campfire_Burning_Model_IronGrate
+    material: {fileID: 2100000, guid: 19f2bd1eb025efb4b942d47ca0750785, type: 2}
+  - key: Campfire_Embers_Model_GlowingEmbers
+    material: {fileID: 2100000, guid: 4a2299335f49b234794a285fdb37c748, type: 2}
+  - key: Campfire_Embers_Model_HearthStones
+    material: {fileID: 2100000, guid: ed6020abb5c14554892fc7a33d5dcf79, type: 2}
+  - key: Campfire_Embers_Model_SmolderingLog
+    material: {fileID: 2100000, guid: 6f6b133b7f7438a47ae68505ebc1911b, type: 2}
+  - key: Campfire_Extinguished_Model_AshBed
+    material: {fileID: 2100000, guid: e51c965a7bf67244f87969746f88c33c, type: 2}
+  - key: Campfire_Extinguished_Model_CharredLog
+    material: {fileID: 2100000, guid: 1073b0c8f49a8c04f9520439fd8f7adc, type: 2}
+  - key: Campfire_Extinguished_Model_HearthStones
+    material: {fileID: 2100000, guid: 4b9e1082d4304f94eb6cc731ec748f46, type: 2}
+  - key: Cooking_Pot_Prefab_CastIron
+    material: {fileID: 2100000, guid: 4f792514cc25fdc44a0d1e7b5ab25785, type: 2}
+  - key: Cooking_Pot_Prefab_RopeLashing
+    material: {fileID: 2100000, guid: 4fef1653962e4a3468457afec0ed73e7, type: 2}
+  - key: Cooking_Pot_Prefab_SimmerBroth
+    material: {fileID: 2100000, guid: 46f1d4a9ba20e3f4bb9201974962779b, type: 2}
+  - key: Cooking_Pot_Prefab_TripodWood
+    material: {fileID: 2100000, guid: 7c8530fe9ab7f1141ab7c1677f655b08, type: 2}
+  - key: Drying_Rack_Prefab_CrossbarOak
+    material: {fileID: 2100000, guid: d9bf6f759000486439c4533cd8f08820, type: 2}
+  - key: Drying_Rack_Prefab_DryingRope
+    material: {fileID: 2100000, guid: e065e19124876eb4c843dddbdffb3b60, type: 2}
+  - key: Drying_Rack_Prefab_FrameWood
+    material: {fileID: 2100000, guid: fc58e4b8fe0742b48a8179d9f136ff34, type: 2}
+  - key: Drying_Rack_Prefab_IronHook
+    material: {fileID: 2100000, guid: dacb03ba68ce19d47892c51a2fce355d, type: 2}
+  - key: Feeding_Trough_Grain_GoldenHay
+    material: {fileID: 2100000, guid: 3cac561e87ddf68418cf758e80e4ff38, type: 2}
+  - key: Feeding_Trough_Mesh_TroughWood
+    material: {fileID: 2100000, guid: 2c2ef15cfcd96f54395dd36c425d8c82, type: 2}
+  - key: Flag_Post_Prefab_BrassFinial
+    material: {fileID: 2100000, guid: da92a31f12dcd574780f3bb1b18fdaf1, type: 2}
+  - key: Flag_Post_Prefab_CairnStone
+    material: {fileID: 2100000, guid: 3a8e8bf963f591a49a2b3b4224400ab2, type: 2}
+  - key: Flag_Post_Prefab_CrimsonPennant
+    material: {fileID: 2100000, guid: d74ade7e42555244e9fad457bc908ab0, type: 2}
+  - key: Flag_Post_Prefab_MastPole
+    material: {fileID: 2100000, guid: 02f20ec333c922848856213055839228, type: 2}
+  - key: FuelProcessor_Station_Prefab_BoilerBands
+    material: {fileID: 2100000, guid: 1f889c7455f17d14c9dbd395d132fc42, type: 2}
+  - key: FuelProcessor_Station_Prefab_BrassGauge
+    material: {fileID: 2100000, guid: efafd528b7633ca4a8ea4f640ec44c86, type: 2}
+  - key: FuelProcessor_Station_Prefab_CopperBoiler
+    material: {fileID: 2100000, guid: 07d0f6509b219ff4f992a22445ebd49b, type: 2}
+  - key: FuelProcessor_Station_Prefab_IronStand
+    material: {fileID: 2100000, guid: 848fa9318ed5ce94c964d398e1c009c5, type: 2}
+  - key: Furnace_Station_Prefab_BrickArch
+    material: {fileID: 2100000, guid: e43fd8ada8c197049890845b670672d2, type: 2}
+  - key: Furnace_Station_Prefab_IronFlueDoor
+    material: {fileID: 2100000, guid: bcabc3b5aaac5ba47adc50b1edbc8787, type: 2}
+  - key: Furnace_Station_Prefab_KilnGlow
+    material: {fileID: 2100000, guid: c31ab2c74d1c68e4eaa108536c674d19, type: 2}
+  - key: Furnace_Station_Prefab_KilnStone
+    material: {fileID: 2100000, guid: 03e59d6904d01fc4b8905156e112820c, type: 2}
+  - key: Pit_Trap_Base_PitDarkAbyss
+    material: {fileID: 2100000, guid: 396067fdc67962d47af49b857a64fe77, type: 2}
+  - key: Pit_Trap_Base_PitFrame
+    material: {fileID: 2100000, guid: e217f18bdfa1de943a0117ab2e599f73, type: 2}
+  - key: Pit_Trap_Base_PitStakes
+    material: {fileID: 2100000, guid: 568bf0fbccc40f64ab90345dd60502b3, type: 2}
+  - key: Pit_Trap_Camo_CamoLeaves
+    material: {fileID: 2100000, guid: 52f9f9e2d6337804a8f24a0b28549a9e, type: 2}
+  - key: Pit_Trap_Camo_CamoSticks
+    material: {fileID: 2100000, guid: 24a95105076bbf14585e8f734f0dad6f, type: 2}
+  - key: Pit_Trap_Prefab_CamoSticks
+    material: {fileID: 2100000, guid: fe4c8bd0cd1e4c849b9bb023d12fb7d5, type: 2}
+  - key: Pit_Trap_Prefab_PitFrame
+    material: {fileID: 2100000, guid: 4ccee32ee39f8264c8fe5a461f4e258b, type: 2}
+  - key: Purification_Station_Prefab_CarvedBasin
+    material: {fileID: 2100000, guid: 820a1cbda7a48c946b3ab737b48de1c3, type: 2}
+  - key: Purification_Station_Prefab_CopperCoil
+    material: {fileID: 2100000, guid: fe15098c7690e18438308d411abae8fb, type: 2}
+  - key: Purification_Station_Prefab_CrystalFilter
+    material: {fileID: 2100000, guid: e906536890d8e8b4a9cc7b9f99aceb22, type: 2}
+  - key: Purification_Station_Prefab_PureWater
+    material: {fileID: 2100000, guid: 82a9e11ac4c49df468af207bd9111c55, type: 2}
+  - key: Purification_Station_Prefab_TimberFrame
+    material: {fileID: 2100000, guid: e800094cfee5d6a4296ef9178ffb7578, type: 2}
+  - key: Rain_Collector_Mesh_CopperFunnel
+    material: {fileID: 2100000, guid: 4d853b5f98e11134abd98c4c1f833068, type: 2}
+  - key: Rain_Collector_Mesh_RainBarrelWood
+    material: {fileID: 2100000, guid: f8d884da4a8d3bb4e8d32b63bc2816c9, type: 2}
+  - key: Rain_Collector_Prefab_CopperFunnel
+    material: {fileID: 2100000, guid: 44c5dc5d4481e1f4cae8fe795f25d72d, type: 2}
+  - key: Rain_Collector_Prefab_PureRainWater
+    material: {fileID: 2100000, guid: 32df3ed5c4f6705428461b2c7393d873, type: 2}
+  - key: Rain_Collector_Prefab_RainBarrelWood
+    material: {fileID: 2100000, guid: 39b5ddb63ff17bf4cb5e29cd3aa64df2, type: 2}
+  - key: Rain_Collector_Water_PureRainWater
+    material: {fileID: 2100000, guid: f6bae0041f693834b81692c34839c4bf, type: 2}
+  - key: Snare_Trap_Base_AnchorStone
+    material: {fileID: 2100000, guid: 0e612c9fe241e3f4399deeffc25a075c, type: 2}
+  - key: Snare_Trap_Base_TriggerPeg
+    material: {fileID: 2100000, guid: 1ac41d383f3ca1647b87365e03e5eca5, type: 2}
+  - key: Snare_Trap_Prefab_AnchorStone
+    material: {fileID: 2100000, guid: d6879e863af9cb94e83cd2451d413260, type: 2}
+  - key: Snare_Trap_Prefab_BentSapling
+    material: {fileID: 2100000, guid: 3a1575ed164ad1d46826055360649d9a, type: 2}
+  - key: Snare_Trap_Prefab_NooseRope
+    material: {fileID: 2100000, guid: f584605a71ba29649add201b994eaed6, type: 2}
+  - key: Snare_Trap_Sapling_BentSapling
+    material: {fileID: 2100000, guid: ad6ec2b4d1e4e9a4c9141c3ec490926f, type: 2}
+  - key: Snare_Trap_Sapling_NooseRope
+    material: {fileID: 2100000, guid: 3bc06e26635cd6d45a45b7dc621fa689, type: 2}
+  - key: Spike_Trap_Prefab_IronTip
+    material: {fileID: 2100000, guid: f14b28f80634db547b18218725666084, type: 2}
+  - key: Spike_Trap_Prefab_SpikeSleeper
+    material: {fileID: 2100000, guid: 618e2cd6e99addd4fb969eb9fcd55fe5, type: 2}
+  - key: Spike_Trap_Prefab_StakeShaft
+    material: {fileID: 2100000, guid: 3ea506918a5b8c24887d451f7ffa0470, type: 2}
+  - key: Storage_Chest_Prefab_BrassLock
+    material: {fileID: 2100000, guid: b3a7888ab9b07394ba27a1e3d64f57ca, type: 2}
+  - key: Storage_Chest_Prefab_ChestOak
+    material: {fileID: 2100000, guid: 097fdfdda0f026b4aafd7cf5762efbe8, type: 2}
+  - key: Storage_Chest_Prefab_IronStraps
+    material: {fileID: 2100000, guid: 8327571a1aac227458a86b7303ef4abc, type: 2}
+  - key: Torch_Post_Prefab_BrazierIron
+    material: {fileID: 2100000, guid: 0a7bafe371ac9ef4782445791d4b84b9, type: 2}
+  - key: Torch_Post_Prefab_FlameCoals
+    material: {fileID: 2100000, guid: 523d4bfb6b1e4fb4a8ee6001f5a54aaa, type: 2}
+  - key: Torch_Post_Prefab_PostTimber
+    material: {fileID: 2100000, guid: 02a9a22654b8f314c88aa7c8f0f65db6, type: 2}
+  - key: Watchtower_Prefab_TowerPlanks
+    material: {fileID: 2100000, guid: e50a2e3fb1e189548a5db2ae4837207a, type: 2}
+  - key: Watchtower_Prefab_TowerTimber
+    material: {fileID: 2100000, guid: 9d7c858c91f2cbf4abc42b360abd1774, type: 2}
+  - key: Weapon_Rack_Prefab_IronPegs
+    material: {fileID: 2100000, guid: 89ad10cfbc851d14ca992bab3cb34854, type: 2}
+  - key: Weapon_Rack_Prefab_RackTimber
+    material: {fileID: 2100000, guid: 4f16a53f236c69e4da8e5fed33b5251d, type: 2}
+  - key: Wooden_Barrel_Prefab_BarrelOak
+    material: {fileID: 2100000, guid: cc94845cae233054685ba56aed4be80c, type: 2}
+  - key: Wooden_Barrel_Prefab_IronHoops
+    material: {fileID: 2100000, guid: 5284d407ee41d604a9daff71d5d22bdf, type: 2}
+  - key: Wooden_Bed_Prefab_BedOak
+    material: {fileID: 2100000, guid: 9197c24fa8e82ea40a812bb419167494, type: 2}
+  - key: Wooden_Bed_Prefab_MattressLinen
+    material: {fileID: 2100000, guid: 8fea0868c0352d64bb7c7c95011f4b35, type: 2}
+  - key: Wooden_Bed_Prefab_QuiltWarm
+    material: {fileID: 2100000, guid: 1f7cd89d1cd84684fbdcb2007585efb2, type: 2}
+  - key: Wooden_Door_Frame_DoorFrame
+    material: {fileID: 2100000, guid: 8b5379809c1b52143bff3359b87435a8, type: 2}
+  - key: Wooden_Door_Leaf_DoorIron
+    material: {fileID: 2100000, guid: 593068c279e80874fbe3f2bd6445a818, type: 2}
+  - key: Wooden_Door_Leaf_DoorPlanks
+    material: {fileID: 2100000, guid: 53e6b0ff5df50ed429dde16937b99074, type: 2}
+  - key: Wooden_Door_Prefab_DoorFrame
+    material: {fileID: 2100000, guid: 756cd619a3632da4ba9f807cce5cd828, type: 2}
+  - key: Wooden_Door_Prefab_DoorIron
+    material: {fileID: 2100000, guid: fbd4df11819ed6742b59981500beb0d4, type: 2}
+  - key: Wooden_Door_Prefab_DoorPlanks
+    material: {fileID: 2100000, guid: 131c86f1f4999614a89f7828e84b3ecb, type: 2}
+  - key: Wooden_Fence_Prefab_FenceWood
+    material: {fileID: 2100000, guid: ae243ef67a9baee4192e1dbb3a507177, type: 2}
+  - key: Wooden_Floor_Prefab_FloorBeams
+    material: {fileID: 2100000, guid: fec46f9bf5897a2439b2c34932cfd85e, type: 2}
+  - key: Wooden_Floor_Prefab_FloorPlanks
+    material: {fileID: 2100000, guid: 46bff6886c4c1284b89c9faa659f6c7e, type: 2}
+  - key: Wooden_Gate_Leaf_GateIron
+    material: {fileID: 2100000, guid: 31bc1279d81a34049a95d5a7947bdca4, type: 2}
+  - key: Wooden_Gate_Leaf_GateLeafWood
+    material: {fileID: 2100000, guid: 5d8302dd57804b24790883c14815239c, type: 2}
+  - key: Wooden_Gate_Posts_GateCrossBeam
+    material: {fileID: 2100000, guid: 546ea21268f575a4e994eebaf2e7d458, type: 2}
+  - key: Wooden_Gate_Posts_GatePost
+    material: {fileID: 2100000, guid: b4a7ff2901091ae4d9e12eed110b2fdb, type: 2}
+  - key: Wooden_Roof_Prefab_RoofRafters
+    material: {fileID: 2100000, guid: 6338e4d37f6bfb24b812b15957506a10, type: 2}
+  - key: Wooden_Roof_Prefab_RoofShingles
+    material: {fileID: 2100000, guid: 6e8b52a3a267a7e4886bbe02ce97009c, type: 2}
+  - key: Wooden_Wall_Prefab_WallBrace
+    material: {fileID: 2100000, guid: 122abc8070173e64f99fcda5e9b91492, type: 2}
+  - key: Wooden_Wall_Prefab_WallStoneFoot
+    material: {fileID: 2100000, guid: ae6d376f9b1aa594c9ecceda59749cc3, type: 2}
+  - key: Wooden_Wall_Prefab_WallTimber
+    material: {fileID: 2100000, guid: 151e4e4c8a5a29141817b560edff3921, type: 2}
+  - key: WoodenBarricade_Prefab_BarricadeLog
+    material: {fileID: 2100000, guid: 15269e0bc1e2d80428cbf42d0623c2fc, type: 2}
+  - key: WoodenBarricade_Prefab_IronBands
+    material: {fileID: 2100000, guid: 3aafe48b32ea662439c353e5b1fff604, type: 2}
+  - key: Worktable_Station_Prefab_BrassRuler
+    material: {fileID: 2100000, guid: 5e4bd201ce29ca34b8b75e267453a88a, type: 2}
+  - key: Worktable_Station_Prefab_IronHardware
+    material: {fileID: 2100000, guid: 31f51c3a83292874eb37f81548cca12b, type: 2}
+  - key: Worktable_Station_Prefab_MalletHead
+    material: {fileID: 2100000, guid: 7bdf639a1ce09014f89a159cd64bf1b1, type: 2}
+  - key: Worktable_Station_Prefab_OakPlank
+    material: {fileID: 2100000, guid: eccedce0336c4864eae017719dc6c793, type: 2}
+  - key: Worktable_Station_Prefab_TimberLeg
+    material: {fileID: 2100000, guid: 52b9f635526f0ad4daaf879af10f3888, type: 2}
+  - key: sulfur_Model_AshBase
+    material: {fileID: 2100000, guid: bbef05a5cc27a9e40b1fc1864cc49db3, type: 2}
+  - key: sulfur_Model_SulfurCrystal
+    material: {fileID: 2100000, guid: bae710c4dafd11c4b90e5344813cd8f8, type: 2}
+  - key: sun_quartz_Model_AmberQuartz
+    material: {fileID: 2100000, guid: b4fc83a1497c7d246a9c52fe735d7982, type: 2}
+  - key: sun_quartz_Model_SandstoneBase
+    material: {fileID: 2100000, guid: 28295395830eeb84484d53447a795f20, type: 2}
+  - key: Survival_GuideBook_3D_BookmarkRibbon
+    material: {fileID: 2100000, guid: bc15f5a4af0e1064bb07bc8d2f3af52a, type: 2}
+  - key: Survival_GuideBook_3D_BrassClasp
+    material: {fileID: 2100000, guid: fc49114fd28e3994b8b7d5a44a38b117, type: 2}
+  - key: Survival_GuideBook_3D_LeatherCover
+    material: {fileID: 2100000, guid: c19c7425a0bf87e4aaa36f5f02a776e2, type: 2}
+  - key: Survival_GuideBook_3D_LeatherTrim
+    material: {fileID: 2100000, guid: 5617027e7e3e0ad48880a3e89a8f44f0, type: 2}
+  - key: Survival_GuideBook_3D_PageEdges
+    material: {fileID: 2100000, guid: 88cf9e5f1d186524b99744a64f76f45a, type: 2}
+  - key: Survival_GuideBook_3D_ParchmentPages
+    material: {fileID: 2100000, guid: 5fa8a78552d934447b112260312522b1, type: 2}
+  - key: Survival_GuideBook_3D_SpineCrease
+    material: {fileID: 2100000, guid: 931fdd6e753a67b4c98573026002c776, type: 2}
+  - key: torch_Model_IronCollar
+    material: {fileID: 2100000, guid: 74ff41790cbb9924ba9a20ba0c0e7dbd, type: 2}
+  - key: torch_Model_OilRag
+    material: {fileID: 2100000, guid: 1442b956bf354064c8e00aafa06f97d3, type: 2}
+  - key: torch_Model_TorchWood
+    material: {fileID: 2100000, guid: 817090f5379e69540a46bf3942a79bcd, type: 2}
+  - key: white_egg_Model_EggShell
+    material: {fileID: 2100000, guid: 1a5ffd87317abea4c81fde34514606b2, type: 2}
+  - key: white_egg_Model_StrawNest
+    material: {fileID: 2100000, guid: 63d04beeda2e64c4bbec54166104c5cf, type: 2}
+  - key: wild_berries_Model_BerryLeaf
+    material: {fileID: 2100000, guid: f4662a6bd3361dc4488c77752a6fcb87, type: 2}
+  - key: wild_berries_Model_BerryViolet
+    material: {fileID: 2100000, guid: 66382785bbdc70b4ab5ff8b8895a08bb, type: 2}
+  - key: wild_berries_Model_Twig
+    material: {fileID: 2100000, guid: 9ee5e1b3ac09b134d8bb53e598150b88, type: 2}
+  - key: wooden_arrow_Model_ArrowHead
+    material: {fileID: 2100000, guid: 891ba1b2c11c7b14abcfbfd00c655278, type: 2}
+  - key: wooden_arrow_Model_Fletch
+    material: {fileID: 2100000, guid: f7a7d30c85b091140b036dc2672f03df, type: 2}
+  - key: wooden_arrow_Model_Shaft
+    material: {fileID: 2100000, guid: 6a57ac9e774295a409b377f8c669a753, type: 2}
+  - key: wooden_barricade_Model_StakeTimber
+    material: {fileID: 2100000, guid: 368eae590260c504488bf9f1b790e95c, type: 2}
+  - key: wooden_bow_Model_ArrowTip
+    material: {fileID: 2100000, guid: 1e3d3a6854f53124f9f8de0010351f3e, type: 2}
+  - key: wooden_bow_Model_BowString
+    material: {fileID: 2100000, guid: 946f3d97eb419254dac906a61b4df312, type: 2}
+  - key: wooden_bow_Model_LeatherRiser
+    material: {fileID: 2100000, guid: c4c88843024894f4eb259a1600d6488f, type: 2}
+  - key: wooden_bow_Model_RecurveOak
+    material: {fileID: 2100000, guid: ac97373e517261a438fe7989b19a435d, type: 2}
+  - key: wooden_shield_Model_IronRim
+    material: {fileID: 2100000, guid: 339ce10ce1a39b74789c60581e0bfdc7, type: 2}
+  - key: wooden_shield_Model_OakPlanks
+    material: {fileID: 2100000, guid: 16aee678c95e663488338c596a00c155, type: 2}
+  - key: wooden_spear_Model_FlintSpearhead
+    material: {fileID: 2100000, guid: 8d5276dc47ea8c040abdb7f747c27254, type: 2}
+  - key: wooden_spear_Model_RawhideWrap
+    material: {fileID: 2100000, guid: fe8e64a3d7910834eb575bfcf6960cea, type: 2}
+  - key: wooden_spear_Model_SpearShaft
+    material: {fileID: 2100000, guid: b2ef54938adccb741a73f25a40f392db, type: 2}
+  - key: wool_Model_Fleece
+    material: {fileID: 2100000, guid: ce690c974381dc2448008d358e54e953, type: 2}
+  - key: wool_Model_YarnTail
+    material: {fileID: 2100000, guid: a21500e6360f4ab4e85c04c8e25a1423, type: 2}
+  - key: Biome_Cactus_3D_CactusFruit
+    material: {fileID: 2100000, guid: 34521eb2c37e24343b55ffa2f1c2fb60, type: 2}
+  - key: Biome_Cactus_3D_CactusSkin
+    material: {fileID: 2100000, guid: 6f581fbec7b78a640b0e8a3309c172ea, type: 2}
+  - key: Biome_FrostIronVein_3D_BasaltBoulder
+    material: {fileID: 2100000, guid: d894b930b667a544dbdfb438c6e666f0, type: 2}
+  - key: Biome_FrostIronVein_3D_FrostIronCrystal
+    material: {fileID: 2100000, guid: ffd63f36211b0574fbff605d80f6de39, type: 2}
+  - key: Biome_FrostPine_3D_FrostNeedle
+    material: {fileID: 2100000, guid: 79fc232af6ef69e40803a725e82713a9, type: 2}
+  - key: Biome_FrostPine_3D_PineTrunk
+    material: {fileID: 2100000, guid: 1bed068271e3b9d44ae98ceb661bfded, type: 2}
+  - key: Biome_FrostPine_3D_SnowCap
+    material: {fileID: 2100000, guid: ab38d39dbad3aaf4ea6fc393472d680a, type: 2}
+  - key: Biome_GlacialIce_3D_GlacierBase
+    material: {fileID: 2100000, guid: cdc99c58aab5b6741a15994d3868bca4, type: 2}
+  - key: Biome_GlacialIce_3D_GlacierShard
+    material: {fileID: 2100000, guid: d973002d1ec8daa4481ef4a5d98a842e, type: 2}
+  - key: Biome_PalmTree_3D_Coconut
+    material: {fileID: 2100000, guid: 0e8e856cfb822ff4784947257f37081d, type: 2}
+  - key: Biome_PalmTree_3D_PalmFrond
+    material: {fileID: 2100000, guid: a68297162bde2784e9d542d4e5094e71, type: 2}
+  - key: Biome_PalmTree_3D_PalmTrunk
+    material: {fileID: 2100000, guid: 14202721610bd8b47990f06fa0e6fa62, type: 2}
+  - key: Biome_SunQuartzRock_3D_DesertSandstone
+    material: {fileID: 2100000, guid: 841920bfd9564c146bc137c309bb89aa, type: 2}
+  - key: Biome_SunQuartzRock_3D_SunQuartzGlow
+    material: {fileID: 2100000, guid: d875025233632d744b510f3a65d4e196, type: 2}
+  - key: Bridge_DeckSegment_3D_CurbTimber
+    material: {fileID: 2100000, guid: a2b52c883074c964e8868e0cacf2b192, type: 2}
+  - key: Bridge_DeckSegment_3D_DeckPlanks
+    material: {fileID: 2100000, guid: 249ce406a4103d2429e67210f7418a37, type: 2}
+  - key: Bridge_DeckSegment_3D_IronRivets
+    material: {fileID: 2100000, guid: b5de7323278f8044f83caabf74896f32, type: 2}
+  - key: Bridge_DeckSegment_3D_StringerBeam
+    material: {fileID: 2100000, guid: fb31a351995b70b4b893db8473703bfd, type: 2}
+  - key: Bridge_Lantern_3D_AmberFlameGlass
+    material: {fileID: 2100000, guid: 55a28ba18e6eb794db2909117c1bea0e, type: 2}
+  - key: Bridge_Lantern_3D_WroughtIron
+    material: {fileID: 2100000, guid: 1c226992a1b812b46bbade1e6fe5b8dc, type: 2}
+  - key: Bridge_PostAndBrace_3D_IronStrap
+    material: {fileID: 2100000, guid: 1375ae76f931f4842adb12f4dd361ff5, type: 2}
+  - key: Bridge_PostAndBrace_3D_PostTimber
+    material: {fileID: 2100000, guid: ee3a0f2198082954eb2177e0be3b7bad, type: 2}
+  - key: Bridge_PostAndBrace_3D_RopeWrap
+    material: {fileID: 2100000, guid: 325f54a78c639d9409406469ceca0879, type: 2}
+  - key: BridgeRepairNote_Prefab_Parchment
+    material: {fileID: 2100000, guid: 55f1856fccfc90a4d9d4e4e7c9b8db4a, type: 2}
+  - key: BridgeRepairNote_Prefab_RedWaxSeal
+    material: {fileID: 2100000, guid: 32f41aa426f50c84caeb85d7c02b77ef, type: 2}
+  - key: BridgeRepairNote_Prefab_SignPostWood
+    material: {fileID: 2100000, guid: 7767fc705b59ec54c8eb63c9b140fe1f, type: 2}
+  - key: Cave_Archway_3D_CaveStone
+    material: {fileID: 2100000, guid: c5848d3d2acbd0746b95556b56176454, type: 2}
+  - key: Cave_CrystalCluster_3D_CaveCrystal
+    material: {fileID: 2100000, guid: 80d7f8cf05b544a4b83974505ce85523, type: 2}
+  - key: Cave_OreCoal_3D_OreMatrixRock
+    material: {fileID: 2100000, guid: d6c98f2ab4e0da94b9e933a7fe42f449, type: 2}
+  - key: Cave_OreCoal_3D_OreMineral
+    material: {fileID: 2100000, guid: 3b21c8bd0fefb3649b67f64f63ef9d15, type: 2}
+  - key: Cave_OreCrystal_3D_OreMatrixRock
+    material: {fileID: 2100000, guid: 370ef50751fce154995f76f8b14e1c5f, type: 2}
+  - key: Cave_OreCrystal_3D_OreMineral
+    material: {fileID: 2100000, guid: 505f28cb8ea220f4d8ed3fd19981db2b, type: 2}
+  - key: Cave_OreIron_3D_OreMatrixRock
+    material: {fileID: 2100000, guid: e5b2c699920b71e4bb10e43a0792cb84, type: 2}
+  - key: Cave_OreIron_3D_OreMineral
+    material: {fileID: 2100000, guid: 81e9bbdcd5d1ab0468e0ba023ea2f619, type: 2}
+  - key: Cave_OreSulfur_3D_OreMatrixRock
+    material: {fileID: 2100000, guid: 3b2f0c6c2e54c4a42b28e26cabcebb84, type: 2}
+  - key: Cave_OreSulfur_3D_OreMineral
+    material: {fileID: 2100000, guid: 2a807abb3ca44ee4186d5f08d64cee3a, type: 2}
+  - key: Cave_RunePillar_3D_RunePlinth
+    material: {fileID: 2100000, guid: 63c3dac03ccf31c41bf944dffeefe64a, type: 2}
+  - key: Cave_Stalactite_3D_StalactiteRock
+    material: {fileID: 2100000, guid: 50221005b7c1339488d0f0f24ad2ee84, type: 2}
+  - key: DeadSailor_Prefab_CaptainHat
+    material: {fileID: 2100000, guid: 8f7f7b199e17c464ea16098e161069e9, type: 2}
+  - key: DeadSailor_Prefab_DriftwoodCrate
+    material: {fileID: 2100000, guid: 9d221f32cfb254b4e868af57cc4c1c84, type: 2}
+  - key: DeadSailor_Prefab_SailorBoots
+    material: {fileID: 2100000, guid: d732622570128814ebd0e867229ba0c3, type: 2}
+  - key: DeadSailor_Prefab_WeatheredCoat
+    material: {fileID: 2100000, guid: 2a0763a1a7ae0054abcb2fa6521ad190, type: 2}
+  - key: DeathLootBag_Prefab_BedrollCloth
+    material: {fileID: 2100000, guid: a39b24ef0e99833408ca9c71d11bbf0c, type: 2}
+  - key: DeathLootBag_Prefab_BoneCharm
+    material: {fileID: 2100000, guid: d7e94fe9e2887d4418deae29e4671af9, type: 2}
+  - key: DeathLootBag_Prefab_BrassClasp
+    material: {fileID: 2100000, guid: 858d790ffd248e64088f9a1ed760bc8b, type: 2}
+  - key: DeathLootBag_Prefab_SatchelLeather
+    material: {fileID: 2100000, guid: 4a759568381eaca49ad16f1db284ae3d, type: 2}
+  - key: Ship_Stage1_Hull_3D_GunwaleRail
+    material: {fileID: 2100000, guid: e6b0208ae86114c4f8cee2127bdbe2cd, type: 2}
+  - key: Ship_Stage1_Hull_3D_SloopDeck
+    material: {fileID: 2100000, guid: c97ce630fa2899341bf4302b13da66e9, type: 2}
+  - key: Ship_Stage1_Hull_3D_SloopHullDark
+    material: {fileID: 2100000, guid: f61430d3780caa4418fc923d56f73f90, type: 2}
+  - key: Ship_Stage2_Masts_3D_MastTimber
+    material: {fileID: 2100000, guid: e054a6c99e60f754bb7af83e3f1da940, type: 2}
+  - key: Ship_Stage2_Masts_3D_RiggingShroud
+    material: {fileID: 2100000, guid: ef768ce45d3b156469c13d858173b3d0, type: 2}
+  - key: Ship_Stage3_SailsCores_3D_CoreCryo
+    material: {fileID: 2100000, guid: 3783b672f76e93647a5a4dfcc05a3d40, type: 2}
+  - key: Ship_Stage3_SailsCores_3D_CoreGold
+    material: {fileID: 2100000, guid: 3105d2aa3d60d504fae51a6653f0b052, type: 2}
+  - key: Ship_Stage3_SailsCores_3D_CoreHeartwood
+    material: {fileID: 2100000, guid: 946eb7e5b8f88b34696d7c4a948a6d54, type: 2}
+  - key: Ship_Stage3_SailsCores_3D_SailCanvas
+    material: {fileID: 2100000, guid: b3505947e83712644b454f375f936694, type: 2}
+  - key: Ship_WreckHull_3D_TornCanvas
+    material: {fileID: 2100000, guid: 47fc6bb603d3e5d49b4f47f728133eeb, type: 2}
+  - key: Ship_WreckHull_3D_WreckTimber
+    material: {fileID: 2100000, guid: fdea14d92a97b57479f4294b8c6806dd, type: 2}
+  - key: Axe_Palette_Mat
+    material: {fileID: 2100000, guid: ab0d138c11722d04bb9217d32372a3f2, type: 2}
+  - key: Pickaxe_Handle_Mat
+    material: {fileID: 2100000, guid: 3fb3167fd70302241a260052efd47c76, type: 2}
+  - key: Pickaxe_Head_Mat
+    material: {fileID: 2100000, guid: 8b9bed191fb65b54a93ac1e99a13ef74, type: 2}
+  - key: Menu_FlameGlow
+    material: {fileID: 2100000, guid: 8c1d044e8bd0dc44fb73ed41c21d9f76, type: 2}
+  - key: Menu_Leaves
+    material: {fileID: 2100000, guid: 013ce9f057334f64ebd7daac1b8f422b, type: 2}
+  - key: Menu_Ocean
+    material: {fileID: 2100000, guid: 72af65bcd2eaf7f4f8729a1549c723cf, type: 2}
+  - key: Menu_Sand
+    material: {fileID: 2100000, guid: 9ec8d61c85ef01c4a8896e3e8c25fa6b, type: 2}
+  - key: Menu_Stone
+    material: {fileID: 2100000, guid: cd383c85de8e2d94581cb4307b2d5c5a, type: 2}
+  - key: Menu_Wood
+    material: {fileID: 2100000, guid: b6964ffb9b80f40429f7c3065a673e44, type: 2}
+  - key: Candle
+    material: {fileID: 2100000, guid: 6496f94e68879274eaa094d871336592, type: 2}
+  - key: Fire 1
+    material: {fileID: 2100000, guid: b1cd69ecc6caa78438e9d665b81bfa11, type: 2}
+  - key: Fire 2
+    material: {fileID: 2100000, guid: 69a3b54a37b7cac4fb416ff9233e56d0, type: 2}
+  - key: Fire 3
+    material: {fileID: 2100000, guid: eaba60bb524558b4fb97c4f367a78101, type: 2}
+  - key: Fire 4
+    material: {fileID: 2100000, guid: cc11f02c5db50dc44b630270c45b6c8f, type: 2}
+  - key: Fire 5
+    material: {fileID: 2100000, guid: c891d3b1fe53b7f4da9c128fb4c62f7d, type: 2}
+  - key: Fire 6
+    material: {fileID: 2100000, guid: 61b2357ef1bb9be45876e56ded6344f3, type: 2}
+  - key: Fire 7
+    material: {fileID: 2100000, guid: aefb5abcb33f42a4da6023d5e8dbee7f, type: 2}
+  - key: wood 1
+    material: {fileID: 2100000, guid: aa84f334e655eba4b90fdf945450fbba, type: 2}
+  - key: wood 2
+    material: {fileID: 2100000, guid: 7fe6f625606aa0b41900b43de12d84da, type: 2}
+  - key: wood
+    material: {fileID: 2100000, guid: 57d22149c764d3246be3af11fca23014, type: 2}
+  meshes:
+  - key: Apple_Mesh
+    mesh: {fileID: 4300000, guid: c1eb6a172b7297541a635b3ed45a6201, type: 2}
+  - key: Arctic_Island_Mesh
+    mesh: {fileID: 4300000, guid: ecdd1ee2f914d3a4e8ce5e76c195bd24, type: 2}
+  - key: Backpack.001
+    mesh: {fileID: -1267387190335963497, guid: 05886c0693994e74a302c0e6a9b3ae20, type: 3}
+  - key: Axe_Normalized_Mesh
+    mesh: {fileID: 4300000, guid: a213afdd9d2bd214ebdca8343355286e, type: 2}
+  - key: PP_Barrel_03
+    mesh: {fileID: 7204880635309103947, guid: b011e10088924a66a1e50529d38101a1, type: 3}
+  - key: BerryBush_Berries_Mesh
+    mesh: {fileID: 4300000, guid: d96ad32091f605e469b32d9bb9d435b0, type: 2}
+  - key: BerryBush_Foliage_Mesh
+    mesh: {fileID: 4300000, guid: f945a504c5f2e2244a3d21ced94eb2b3, type: 2}
+  - key: Egg
+    mesh: {fileID: 8048870288576412449, guid: 9cd7a920be344d498841d181dbaf1a52, type: 3}
+  - key: Sphere
+    mesh: {fileID: 4711208715938537054, guid: cdbec2530c8c18e4f97b3605b42bdc45, type: 3}
+  - key: Crystals_MainHall
+    mesh: {fileID: 7603248336620108436, guid: 35b757fcbd1822049beb54148f88cd1a, type: 3}
+  - key: MainMesh
+    mesh: {fileID: -5484324590262091436, guid: 27a10f798c3441b48a9202de93b622b0, type: 3}
+  - key: Low_Poly_Chicken_v1_001.001
+    mesh: {fileID: 1664744156468884466, guid: c81c3e4a191240398efca110294722bb, type: 3}
+  - key: Chicken Drum
+    mesh: {fileID: -4624520434105973769, guid: dbef542d6e698514b88116f9b8fb758e, type: 3}
+  - key: Cube.005
+    mesh: {fileID: 2212009239438826721, guid: c81c3e4a191240398efca110294711aa, type: 3}
+  - key: Chicken_Meat_Ground_Mesh
+    mesh: {fileID: 4300000, guid: b2d2144e9688a2341b75c4e5b35975e0, type: 2}
+  - key: Chicken_Meat_Held_Mesh
+    mesh: {fileID: 4300000, guid: 7b8d9a6bed2359d4688677c1deea8504, type: 2}
+  - key: Desert_Island_Mesh
+    mesh: {fileID: 4300000, guid: e406b7184ca66c14b949932696255c63, type: 2}
+  - key: FallenHollowLog_Mesh
+    mesh: {fileID: 4300000, guid: 05629ec9c6b26674eb3367b85c5103c6, type: 2}
+  - key: Feather
+    mesh: {fileID: -5116120378975819861, guid: 8f413a96cb814041b17a61d1988df914, type: 3}
+  - key: Feather_Normalized_Mesh
+    mesh: {fileID: 4300000, guid: 4a96729f078cdb646a4f98cbd9c6ae17, type: 2}
+  - key: River.001
+    mesh: {fileID: -8318451865023843355, guid: a949a901dc3abeb4eac47d1d97a00bb4, type: 3}
+  - key: fish03
+    mesh: {fileID: 6477998668216777739, guid: fb0af9b6240ae904188b20cf2a90ce69, type: 3}
+  - key: Grass.Clump.Style_1
+    mesh: {fileID: -8171738245397249736, guid: 9ccea390cd267a947927f9f76c7d99c7, type: 3}
+  - key: Grass.Clump.Style_2
+    mesh: {fileID: -2721129456563507891, guid: 4a69eaf3faba79c469ad4f3b6a7d70cd, type: 3}
+  - key: Grass.Clump.Style_3
+    mesh: {fileID: -2824023591127961982, guid: 50df303400786bb4aad18abff316c5ea, type: 3}
+  - key: Grass.Clump.Style_4
+    mesh: {fileID: -1208171696320917877, guid: a3143a90514e1b445b00cdf4ef85def8, type: 3}
+  - key: stone 3
+    mesh: {fileID: -258358157530087740, guid: 4b1ddfc27a8895442afad9b67c1d9d30, type: 3}
+  - key: stone 1
+    mesh: {fileID: 6495264305046478163, guid: f8012a647bdfa0c42aa1d977f59b5ac3, type: 3}
+  - key: Cave0.001
+    mesh: {fileID: -208142221599274956, guid: 245d5011c04f7f94f930a350dd60f681, type: 3}
+  - key: Landscape
+    mesh: {fileID: 3237046608918968389, guid: c43bb497adee95f4aa85ed36d7fe138f, type: 3}
+  - key: PickAxe
+    mesh: {fileID: 4543358190787473920, guid: f6249ce515270464eb51f2fda75ff12b, type: 3}
+  - key: Pickaxe_Normalized_Mesh
+    mesh: {fileID: 4300000, guid: 805f2e137d3fde046acb3b6099e80124, type: 2}
+  - key: Rock1
+    mesh: {fileID: 7702779526387289552, guid: 563dee9b93f38de4dafc06ca971b3cae, type: 3}
+  - key: Stick_A
+    mesh: {fileID: -7545866528088262265, guid: 97a7d76a48bd89d4cb4add6c604a139e, type: 3}
+  - key: Rock0
+    mesh: {fileID: -6026691098196925969, guid: 8ec766230be15a34c9b1355125f56a46, type: 3}
+  - key: Terrain_CaveCarved_Mesh
+    mesh: {fileID: 4300000, guid: 6af83a714457c12488608e74b5fc70f0, type: 2}
+  - key: 02-barkas.001
+    mesh: {fileID: 2394781418416129811, guid: d53a5e8353ae9c44e8b253f7c83af01a, type: 3}
+  - key: Tree_0_0
+    mesh: {fileID: 4538338884962117950, guid: e9372369463c5fc44a036889291f045c, type: 3}
+  - key: Tree_1_0
+    mesh: {fileID: 2034059119599019997, guid: e8f726547f13e3c458b9640a895a6a24, type: 3}
+  - key: Tree_2_29
+    mesh: {fileID: 7823775706592620621, guid: 3e89db3e66387794688d42591b7f93c8, type: 3}
+  - key: Volcanic_Island_Mesh
+    mesh: {fileID: 4300000, guid: 602904d9bfc59854abe9b1e8baac3e93, type: 2}
+  - key: Sphere.001
+    mesh: {fileID: 70948873267775455, guid: 0abcf2ecb5ee1f7409dbcad68cd91358, type: 3}
+  - key: Wood_Log
+    mesh: {fileID: -234399514717144303, guid: e00eadf8b6b4cd14cb6399e67e071a2e, type: 3}
+  textures:
+  - key: Terrain.001_Color
+    texture: {fileID: 2800000, guid: 1efacca22bfc452419945b6bcdce0bf3, type: 3}

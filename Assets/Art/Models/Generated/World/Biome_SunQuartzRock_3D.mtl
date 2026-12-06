@@ -1,0 +1,9 @@
+newmtl DesertSandstone
+Kd 0.7600 0.5000 0.2800
+illum 2
+
+newmtl SunQuartzGlow
+Kd 0.9800 0.6800 0.1800
+Ke 1.0560 0.6380 0.1100
+illum 2
+

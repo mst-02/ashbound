@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c06a50fe7495a44fbf8a045f0668bbf, type: 3}
+  m_Name: apple
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: apple
+  itemName: Ripe Apple
+  description: A crisp, sweet apple picked from an island oak tree. Restores hunger
+    and health.
+  icon: {fileID: 21300000, guid: 8b7875bb6b99d7c459aa49d90c2c04ca, type: 3}
+  category: 2
+  maxStackSize: 30
+  isFuel: 0
+  fuelValue: 0
+  equipmentSlot: 0
+  armorDefense: 0
+  toolAttackPower: 0
+  isConsumable: 1
+  healthRestored: 15
+  hungerRestored: 25
+  thirstRestored: 0
+  sanityRestored: 0
+  meatSpecies: 0
+  meatState: 0
+  isReviveStone: 0
+  worldDropPrefab: {fileID: 5568164146934007432, guid: ef37e21d22a2c73458c9e3c8599ed707, type: 3}

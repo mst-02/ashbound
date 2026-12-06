@@ -1,0 +1,8 @@
+newmtl ChestOak
+Kd 0.5200 0.3400 0.1800
+illum 2
+
+newmtl ChestBands
+Kd 0.3200 0.3400 0.3800
+illum 2
+

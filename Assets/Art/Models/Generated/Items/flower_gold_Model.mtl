@@ -1,0 +1,8 @@
+newmtl DesertStem
+Kd 0.3200 0.5200 0.2200
+illum 2
+
+newmtl MarigoldGold
+Kd 1.0000 0.6200 0.0800
+illum 2
+

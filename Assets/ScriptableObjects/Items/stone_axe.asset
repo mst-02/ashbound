@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c06a50fe7495a44fbf8a045f0668bbf, type: 3}
+  m_Name: stone_axe
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: stone_axe
+  itemName: Axe
+  description: Essential crafted tool for felling trees, gathering wood, and defense.
+  icon: {fileID: 21300000, guid: 3b8e08462b71976448f6b6428d477eba, type: 3}
+  category: 5
+  maxStackSize: 99
+  isFuel: 0
+  fuelValue: 0
+  equipmentSlot: 0
+  armorDefense: 0
+  toolAttackPower: 15
+  isConsumable: 0
+  healthRestored: 0
+  hungerRestored: 0
+  thirstRestored: 0
+  sanityRestored: 0
+  meatSpecies: 0
+  meatState: 0
+  isReviveStone: 0
+  worldDropPrefab: {fileID: 6973400468526969287, guid: f8b07543ca4009b4289c7aa034ad8cbc, type: 3}

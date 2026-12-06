@@ -1,0 +1,12 @@
+newmtl WallStoneFoot
+Kd 0.4200 0.4200 0.4400
+illum 2
+
+newmtl WallTimber
+Kd 0.5000 0.3300 0.1800
+illum 2
+
+newmtl WallBrace
+Kd 0.3600 0.2200 0.1200
+illum 2
+

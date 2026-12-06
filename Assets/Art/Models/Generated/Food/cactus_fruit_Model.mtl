@@ -1,0 +1,8 @@
+newmtl PricklyPear
+Kd 0.8600 0.1800 0.3600
+illum 2
+
+newmtl GreenBase
+Kd 0.2400 0.5600 0.2400
+illum 2
+

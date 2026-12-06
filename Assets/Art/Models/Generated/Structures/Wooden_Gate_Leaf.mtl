@@ -1,0 +1,8 @@
+newmtl GateLeafWood
+Kd 0.5000 0.3300 0.1800
+illum 2
+
+newmtl GateIron
+Kd 0.2200 0.2400 0.2800
+illum 2
+

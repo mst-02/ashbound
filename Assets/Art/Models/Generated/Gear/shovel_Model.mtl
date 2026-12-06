@@ -1,0 +1,12 @@
+newmtl AshShaft
+Kd 0.5500 0.3800 0.2000
+illum 2
+
+newmtl GripWrap
+Kd 0.2800 0.1600 0.0900
+illum 2
+
+newmtl SpadeSteel
+Kd 0.6600 0.7000 0.7500
+illum 2
+

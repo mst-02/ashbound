@@ -1,0 +1,8 @@
+newmtl AshBase
+Kd 0.2800 0.2400 0.1800
+illum 2
+
+newmtl SulfurCrystal
+Kd 0.9600 0.8400 0.1400
+illum 2
+

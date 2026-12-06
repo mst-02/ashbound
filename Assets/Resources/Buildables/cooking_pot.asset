@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8058fee68187924a89a3d5794dd1aa7, type: 3}
+  m_Name: cooking_pot
+  m_EditorClassIdentifier: Assembly-CSharp::BuildableData
+  buildableName: Cooking Pot
+  buildableId: cooking_pot
+  description: Cast-iron cauldron for simmering nourishing soups, stews, and omelets
+    near a lit Campfire.
+  icon: {fileID: 21300000, guid: 7b1d63b5257fa4c4e9e82bf74b468f57, type: 3}
+  category: 4
+  requirements:
+  - item: {fileID: 11400000, guid: 0445412ead7a64c4e91d34db67aa6d33, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: 309cc17379974e5438185d521badfafa, type: 2}
+    amount: 3
+  builtPrefab: {fileID: 7333637455827058249, guid: 802df6ae8bfdfc74bb82003fd25b359e, type: 3}
+  ghostPrefab: {fileID: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  snapToGround: 1
+  placementRange: 8
+  alignToSlope: 0
+  groundClearance: 0.05

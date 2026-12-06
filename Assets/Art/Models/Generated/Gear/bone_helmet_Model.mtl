@@ -1,0 +1,8 @@
+newmtl SkullBone
+Kd 0.9200 0.8800 0.7800
+illum 2
+
+newmtl HornIvory
+Kd 0.8200 0.7400 0.5400
+illum 2
+

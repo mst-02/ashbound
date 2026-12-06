@@ -1,0 +1,12 @@
+newmtl StemGreen
+Kd 0.2400 0.5600 0.2200
+illum 2
+
+newmtl DaisyPetal
+Kd 0.9800 0.8800 0.2200
+illum 2
+
+newmtl DaisyPollen
+Kd 0.8600 0.4800 0.0800
+illum 2
+

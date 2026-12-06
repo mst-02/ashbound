@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c06a50fe7495a44fbf8a045f0668bbf, type: 3}
+  m_Name: frost_iron
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: frost_iron
+  itemName: Frost-Iron Ore
+  description: Rare cold-forged blue iron ore mined on Arctic ridges.
+  icon: {fileID: 21300000, guid: 16ba445b181f4c849a01629170ba8fc5, type: 3}
+  category: 0
+  maxStackSize: 50
+  isFuel: 0
+  fuelValue: 0
+  equipmentSlot: 0
+  armorDefense: 0
+  toolAttackPower: 0
+  isConsumable: 0
+  healthRestored: 0
+  hungerRestored: 0
+  thirstRestored: 0
+  sanityRestored: 0
+  meatSpecies: 0
+  meatState: 0
+  isReviveStone: 0
+  worldDropPrefab: {fileID: 3423438265940894405, guid: 08bfb035fb0a03a4c9ef4649b2412bc8, type: 3}

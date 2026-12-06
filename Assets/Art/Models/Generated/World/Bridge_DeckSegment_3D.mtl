@@ -1,0 +1,16 @@
+newmtl StringerBeam
+Kd 0.3500 0.2200 0.1200
+illum 2
+
+newmtl CurbTimber
+Kd 0.3500 0.2200 0.1200
+illum 2
+
+newmtl DeckPlanks
+Kd 0.5600 0.3700 0.2000
+illum 2
+
+newmtl IronRivets
+Kd 0.2400 0.2600 0.3000
+illum 2
+

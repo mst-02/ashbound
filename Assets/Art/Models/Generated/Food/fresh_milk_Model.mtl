@@ -1,0 +1,8 @@
+newmtl MilkCeramic
+Kd 0.9600 0.9600 0.9400
+illum 2
+
+newmtl JugCap
+Kd 0.2800 0.5200 0.8400
+illum 2
+

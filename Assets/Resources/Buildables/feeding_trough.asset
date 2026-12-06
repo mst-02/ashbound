@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8058fee68187924a89a3d5794dd1aa7, type: 3}
+  m_Name: feeding_trough
+  m_EditorClassIdentifier: Assembly-CSharp::BuildableData
+  buildableName: Feeding Trough
+  buildableId: feeding_trough
+  description: Place inside a closed Fence + Gate pen and fill with Berries, Apples,
+    or Leaves to enable Egg Laying and Animal Breeding.
+  icon: {fileID: 21300000, guid: 3b2b4e9c8ebd5fb4c8d925a49cc7a9a2, type: 3}
+  category: 4
+  requirements:
+  - item: {fileID: 11400000, guid: b5e76fdc4a97eb14c806b6ea12346fdd, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: 309cc17379974e5438185d521badfafa, type: 2}
+    amount: 3
+  builtPrefab: {fileID: 4786261670201309973, guid: 0490f8cf8c5880c4998fc7be9f788157, type: 3}
+  ghostPrefab: {fileID: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  snapToGround: 1
+  placementRange: 8
+  alignToSlope: 0
+  groundClearance: 0.05

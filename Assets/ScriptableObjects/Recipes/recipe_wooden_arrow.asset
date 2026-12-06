@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40ea6c4f72ae2284cbd1c5d38409d2ba, type: 3}
+  m_Name: recipe_wooden_arrow
+  m_EditorClassIdentifier: Assembly-CSharp::CraftingRecipe
+  recipeId: recipe_wooden_arrow
+  recipeName: Craft Arrows (x4)
+  description: 
+  requiredStation: 1
+  ingredients:
+  - item: {fileID: 11400000, guid: b1d6c2f9c8af3024daad4ff429e8e3de, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 1ce83c0b27157ef4393543901c80e536, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 7b68c25772e8e20409ad2f472b0125be, type: 2}
+    amount: 1
+  resultItem: {fileID: 11400000, guid: 0970a83955403274b95f1365d11cd030, type: 2}
+  resultAmount: 4
+  craftDuration: 0
+  requiresActiveFire: 0

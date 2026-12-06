@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40ea6c4f72ae2284cbd1c5d38409d2ba, type: 3}
+  m_Name: recipe_stew_game
+  m_EditorClassIdentifier: Assembly-CSharp::CraftingRecipe
+  recipeId: recipe_stew_game
+  recipeName: Cook Game Stew
+  description: 
+  requiredStation: 6
+  ingredients:
+  - item: {fileID: 11400000, guid: a593d437cd6f37847a0ca1e8233bc9c6, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: ce2db4b50171d2c449abf2f09478c5a3, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: c53c52b69718497bb3553a8454908898, type: 2}
+    amount: 1
+  resultItem: {fileID: 11400000, guid: 145ea694554fbfd47b4080ed1f878a88, type: 2}
+  resultAmount: 1
+  craftDuration: 0
+  requiresActiveFire: 1

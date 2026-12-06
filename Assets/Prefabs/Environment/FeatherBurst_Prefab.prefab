@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4506373444451875372
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 396802481064471002}
+  - component: {fileID: 7023582245764931342}
+  m_Layer: 0
+  m_Name: FeatherBurst_Prefab
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &396802481064471002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4506373444451875372}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7023582245764931342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4506373444451875372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09e4bf03d2ee4db45a8b9561eb7495fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FeatherBurstEffect
+  featherCount: 14
+  featherMesh: {fileID: -5116120378975819861, guid: 8f413a96cb814041b17a61d1988df914, type: 3}
+  featherMaterials:
+  - {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030401, type: 2}
+  - {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030406, type: 2}
+  - {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030407, type: 2}
+  - {fileID: 2100000, guid: 51b8c0e1234547898fabca0102030402, type: 2}
+  featherScale: {x: 1, y: 1, z: 1}
+  burstForceMin: 0.8
+  burstForceMax: 1.9
+  upwardForceMin: 0.6
+  upwardForceMax: 1.4
+  gravity: 2
+  drag: 2.8
+  flutterSpeed: 6.5
+  flutterAmount: 0.45
+  lifetime: 1.4

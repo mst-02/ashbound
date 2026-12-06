@@ -1,0 +1,12 @@
+newmtl Twig
+Kd 0.3800 0.2400 0.1200
+illum 2
+
+newmtl BerryViolet
+Kd 0.4500 0.1200 0.5600
+illum 2
+
+newmtl BerryLeaf
+Kd 0.2200 0.5800 0.2200
+illum 2
+

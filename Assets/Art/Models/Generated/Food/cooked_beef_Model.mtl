@@ -1,0 +1,8 @@
+newmtl SearedSteak
+Kd 0.4200 0.2000 0.1000
+illum 2
+
+newmtl CharLines
+Kd 0.1800 0.0800 0.0400
+illum 2
+

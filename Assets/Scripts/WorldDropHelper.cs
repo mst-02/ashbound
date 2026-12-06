@@ -1,0 +1,258 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Unified world drop, ground snapping, and death-bag spawner for Ashbound.
+/// Eliminates duplicated RaycastAll logic and prevents drops from:
+/// - Snapping onto trees, rocks, chickens, monsters, fish, players, or other pickups
+/// - Sinking into deep ocean water
+/// - Stacking at the exact same pixel
+/// </summary>
+public static class WorldDropHelper
+{
+    public const float SeaLevelY = 0.25f;
+
+    public static bool IsWaterCollider(Collider col)
+    {
+        if (col == null) return false;
+        string n = col.name.ToLowerInvariant();
+        if (n.Contains("ocean") || n.Contains("water_plane") || n.Contains("waterhazard") || n.Contains("river") || n.Contains("stream"))
+            return true;
+        int waterLayer = LayerMask.NameToLayer("Water");
+        return waterLayer >= 0 && col.gameObject.layer == waterLayer;
+    }
+
+    public static bool IsIgnoredDropCollider(Collider col, Transform selfRoot)
+    {
+        if (col == null || col.isTrigger) return true;
+        if (selfRoot != null && col.transform.root == selfRoot) return true;
+        if (IsWaterCollider(col)) return true;
+
+        if (col.GetComponentInParent<TreeGathering>() != null) return true;
+        if (col.GetComponentInParent<StoneGathering>() != null) return true;
+        if (col.GetComponentInParent<BerryBush>() != null) return true;
+        if (col.GetComponentInParent<FallenHollowLog>() != null) return true;
+        if (col.GetComponentInParent<EscapeShipWreckSite>() != null || col.GetComponentInParent<SailorIntroNote>() != null || col.GetComponentInParent<WreckChestInteractable>() != null)
+            return true;
+        if (col.GetComponentInParent<Campfire>() != null || col.GetComponentInParent<CraftingStation>() != null || col.GetComponentInParent<SleepBed>() != null)
+            return true;
+        if (col.GetComponentInParent<ChickenAI>() != null) return true;
+        if (col.GetComponentInParent<FarmAnimalAI>() != null) return true;
+        if (col.GetComponentInParent<WildPredatorAI>() != null) return true;
+        if (col.GetComponentInParent<BiomeBirdAI>() != null) return true;
+        if (col.GetComponentInParent<BiomeHazardCreatureAI>() != null) return true;
+        if (col.GetComponentInParent<CaveMonsterAI>() != null) return true;
+        if (col.GetComponentInParent<MountAI>() != null) return true;
+        if (col.GetComponentInParent<MonsterAI>() != null) return true;
+        if (col.GetComponentInParent<Fish>() != null) return true;
+        if (col.GetComponentInParent<WorldPickup>() != null) return true;
+        if (col.GetComponentInParent<DeathLootBag>() != null) return true;
+        if (col.CompareTag("Player") || col.GetComponentInParent<PlayerMovement>() != null || col.GetComponentInParent<CharacterController>() != null)
+            return true;
+
+        string cName = col.name.ToLowerInvariant();
+        string rootName = col.transform.root.name.ToLowerInvariant();
+        if (cName.Contains("tree") || rootName.Contains("tree") || cName.Contains("leaves") || cName.Contains("branch") ||
+            cName.Contains("rock") || cName.Contains("boulder") || cName.Contains("stone") || cName.Contains("bush") ||
+            cName.Contains("wreck") || cName.Contains("hull") || cName.Contains("crate") || cName.Contains("chest") ||
+            cName.Contains("barrel") || cName.Contains("sailor") || cName.Contains("fence") || cName.Contains("wall") ||
+            cName.Contains("campfire"))
+            return true;
+
+        return false;
+    }
+
+    public static bool TrySampleAnimalGround(Vector3 pos, Transform selfRoot, out float groundY)
+    {
+        groundY = pos.y;
+        Vector3 start = new Vector3(pos.x, pos.y + 3.2f, pos.z);
+        RaycastHit[] hits = Physics.RaycastAll(start, Vector3.down, 28f, ~0, QueryTriggerInteraction.Ignore);
+        float bestY = float.MinValue;
+        bool found = false;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            var h = hits[i];
+            if (IsIgnoredDropCollider(h.collider, selfRoot)) continue;
+            if (h.point.y > bestY)
+            {
+                bestY = h.point.y;
+                groundY = h.point.y;
+                found = true;
+            }
+        }
+        if (found) return true;
+
+        if (TrySampleSolidGround(new Vector3(pos.x, Mathf.Max(pos.y, 120f), pos.z), selfRoot, out Vector3 fallbackPt))
+        {
+            groundY = fallbackPt.y;
+            return true;
+        }
+        return false;
+    }
+
+    public static bool TrySampleSolidGround(Vector3 xzOrigin, Transform selfRoot, out Vector3 groundPoint)
+    {
+        groundPoint = xzOrigin;
+        Vector3 rayStart = new Vector3(xzOrigin.x, xzOrigin.y + 8f, xzOrigin.z);
+        RaycastHit[] hits = Physics.RaycastAll(rayStart, Vector3.down, 195f, ~0, QueryTriggerInteraction.Ignore);
+
+        float bestY = float.MinValue;
+        bool found = false;
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            var hit = hits[i];
+            if (IsIgnoredDropCollider(hit.collider, selfRoot)) continue;
+            if (hit.point.y > bestY)
+            {
+                bestY = hit.point.y;
+                groundPoint = hit.point;
+                found = true;
+            }
+        }
+
+        return found;
+    }
+
+    public static void SnapTransformToGround(Transform target, float yOffset = 0.04f)
+    {
+        if (target == null) return;
+
+        Collider[] ownCols = target.GetComponentsInChildren<Collider>(true);
+        bool[] prevStates = new bool[ownCols.Length];
+        for (int i = 0; i < ownCols.Length; i++)
+        {
+            prevStates[i] = ownCols[i].enabled;
+            ownCols[i].enabled = false;
+        }
+
+        if (TrySampleSolidGround(target.position, target.root, out Vector3 ground))
+        {
+            target.position = new Vector3(target.position.x, ground.y + yOffset, target.position.z);
+        }
+
+        for (int i = 0; i < ownCols.Length; i++)
+        {
+            if (ownCols[i] != null) ownCols[i].enabled = prevStates[i];
+        }
+    }
+
+    public static GameObject SpawnDrop(ItemData item, int amount, Vector3 origin, float scatterRadius = 0.65f, Vector3? safeLandOrigin = null)
+    {
+        if (item == null || amount <= 0) return null;
+
+        Vector2 offset2D = scatterRadius > 0.01f ? Random.insideUnitCircle * scatterRadius : Vector2.zero;
+        Vector3 candidate = new Vector3(origin.x + offset2D.x, origin.y, origin.z + offset2D.y);
+
+        // Guard against spawning over deep ocean when a shore anchor is known
+        if (TrySampleSolidGround(candidate, null, out Vector3 ground))
+        {
+            if (ground.y < SeaLevelY && safeLandOrigin.HasValue)
+            {
+                candidate = safeLandOrigin.Value + new Vector3(offset2D.x * 0.4f, 0.25f, offset2D.y * 0.4f);
+            }
+            else
+            {
+                candidate = ground + Vector3.up * 0.05f;
+            }
+        }
+        else if (safeLandOrigin.HasValue)
+        {
+            candidate = safeLandOrigin.Value + Vector3.up * 0.25f;
+        }
+
+        GameObject prefab = item.worldDropPrefab;
+        if (prefab == null && !string.IsNullOrEmpty(item.itemId))
+        {
+            prefab = AshboundAssetRegistry.GetPrefab($"Drop_{item.itemId}_Prefab")
+                  ?? AshboundAssetRegistry.GetPrefab(item.itemId);
+        }
+
+        GameObject dropObj;
+        Quaternion rot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+        if (prefab != null)
+        {
+            dropObj = Object.Instantiate(prefab, candidate, rot);
+        }
+        else
+        {
+            dropObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            dropObj.transform.SetPositionAndRotation(candidate, rot);
+            dropObj.transform.localScale = Vector3.one * 0.28f;
+            var rend = dropObj.GetComponent<Renderer>();
+            if (rend != null)
+            {
+                Shader s = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                Material m = new Material(s);
+                m.color = new Color(0.75f, 0.55f, 0.35f);
+                rend.sharedMaterial = m;
+            }
+        }
+
+        dropObj.name = $"Drop_{item.itemName}";
+
+        WorldPickup wp = dropObj.GetComponent<WorldPickup>();
+        if (wp == null) wp = dropObj.AddComponent<WorldPickup>();
+        wp.itemData = item;
+        wp.amount = amount;
+        wp.enableAutoPickup = false;
+
+        SnapTransformToGround(dropObj.transform);
+        return dropObj;
+    }
+
+    public static DeathLootBag SpawnDeathLootBag(Vector3 deathPosition, Inventory inventory)
+    {
+        if (inventory == null) return null;
+
+        List<InventorySlot> lostItems = inventory.ExtractAllItemsForDeathDrop();
+        if (lostItems == null || lostItems.Count == 0) return null;
+
+        Vector3 spawnPos = deathPosition + Vector3.up * 0.25f;
+        if (TrySampleSolidGround(deathPosition, null, out Vector3 ground) && ground.y >= SeaLevelY)
+        {
+            spawnPos = ground + Vector3.up * 0.05f;
+        }
+
+        GameObject bagGo = new GameObject("Player_DeathLootBag");
+        bagGo.transform.position = spawnPos;
+
+        GameObject bagPrefab = AshboundAssetRegistry.GetPrefab("DeathLootBag_Prefab");
+        if (bagPrefab != null)
+        {
+            GameObject vis = Object.Instantiate(bagPrefab, bagGo.transform);
+            vis.name = "BagVisual";
+            vis.transform.localPosition = Vector3.zero;
+            vis.transform.localScale = Vector3.one * 1.25f;
+        }
+        else
+        {
+            // Fallback weathered crate/satchel marker
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.name = "BagVisual";
+            body.transform.SetParent(bagGo.transform, false);
+            body.transform.localPosition = new Vector3(0f, 0.22f, 0f);
+            body.transform.localScale = new Vector3(0.55f, 0.40f, 0.42f);
+            var bodyCol = body.GetComponent<Collider>();
+            if (bodyCol != null) Object.Destroy(bodyCol);
+
+            var rend = body.GetComponent<Renderer>();
+            if (rend != null)
+            {
+                Shader s = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                Material m = new Material(s);
+                m.color = new Color(0.42f, 0.24f, 0.14f);
+                rend.sharedMaterial = m;
+            }
+        }
+
+        SphereCollider trigger = bagGo.AddComponent<SphereCollider>();
+        trigger.radius = 0.85f;
+        trigger.isTrigger = true;
+
+        DeathLootBag bag = bagGo.AddComponent<DeathLootBag>();
+        bag.Initialize(lostItems);
+        SnapTransformToGround(bagGo.transform, 0.02f);
+        return bag;
+    }
+}

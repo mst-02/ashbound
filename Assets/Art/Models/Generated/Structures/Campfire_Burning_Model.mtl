@@ -1,0 +1,17 @@
+newmtl HearthStones
+Kd 0.4200 0.4000 0.3800
+illum 2
+
+newmtl HotCoalCore
+Kd 1.0000 0.4500 0.1000
+Ke 1.6000 0.6720 0.1280
+illum 2
+
+newmtl FirewoodBark
+Kd 0.4400 0.2600 0.1400
+illum 2
+
+newmtl IronGrate
+Kd 0.2000 0.2200 0.2500
+illum 2
+

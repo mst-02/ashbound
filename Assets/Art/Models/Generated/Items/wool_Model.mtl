@@ -1,0 +1,8 @@
+newmtl Fleece
+Kd 0.9500 0.9400 0.9000
+illum 2
+
+newmtl YarnTail
+Kd 0.8600 0.8400 0.7800
+illum 2
+

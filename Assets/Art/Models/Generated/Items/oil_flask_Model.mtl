@@ -1,0 +1,8 @@
+newmtl AmberGlass
+Kd 0.6200 0.4200 0.1400
+illum 2
+
+newmtl Cork
+Kd 0.5500 0.3600 0.2000
+illum 2
+

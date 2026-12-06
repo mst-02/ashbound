@@ -1,0 +1,16 @@
+newmtl WreckHullDark
+Kd 0.2400 0.1500 0.0900
+illum 2
+
+newmtl WreckTimber
+Kd 0.3600 0.2300 0.1300
+illum 2
+
+newmtl HullInterior
+Kd 0.3000 0.1900 0.1100
+illum 2
+
+newmtl TornSailCloth
+Kd 0.8600 0.8000 0.6800
+illum 2
+

@@ -1,0 +1,12 @@
+newmtl FeatherQuill
+Kd 0.5800 0.4400 0.2400
+illum 2
+
+newmtl FeatherPlume
+Kd 0.8600 0.8100 0.7200
+illum 2
+
+newmtl FeatherTip
+Kd 0.3800 0.2900 0.2100
+illum 2
+

@@ -1,0 +1,16 @@
+newmtl Bowl
+Kd 0.3200 0.3400 0.3800
+illum 2
+
+newmtl Broth
+Kd 0.9400 0.9000 0.7800
+illum 2
+
+newmtl FishFillet
+Kd 0.9200 0.5600 0.4200
+illum 2
+
+newmtl Chives
+Kd 0.2200 0.6500 0.2600
+illum 2
+

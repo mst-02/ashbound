@@ -1,0 +1,9 @@
+newmtl ChitinArmor
+Kd 0.2900 0.1400 0.0800
+illum 2
+
+newmtl VenomStinger
+Kd 0.8400 0.2000 0.1200
+Ke 0.5040 0.1200 0.0720
+illum 2
+

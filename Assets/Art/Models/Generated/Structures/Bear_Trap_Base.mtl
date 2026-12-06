@@ -1,0 +1,8 @@
+newmtl TrapSteel
+Kd 0.2200 0.2400 0.2800
+illum 2
+
+newmtl TriggerPan
+Kd 0.6200 0.2400 0.1600
+illum 2
+

@@ -1,0 +1,9 @@
+newmtl BasaltBoulder
+Kd 0.3800 0.4400 0.5200
+illum 2
+
+newmtl FrostIronCrystal
+Kd 0.3200 0.7200 0.9600
+Ke 0.1980 0.6050 0.9680
+illum 2
+

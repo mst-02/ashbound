@@ -1,0 +1,9 @@
+newmtl CaveSkull
+Kd 0.1500 0.1200 0.2000
+illum 2
+
+newmtl Eyes
+Kd 1.0000 0.1600 0.2000
+Ke 1.6000 0.2560 0.3200
+illum 2
+

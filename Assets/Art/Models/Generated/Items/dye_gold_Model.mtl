@@ -1,0 +1,8 @@
+newmtl DyePigment
+Kd 0.9600 0.6200 0.1000
+illum 2
+
+newmtl CorkSeal
+Kd 0.5600 0.3800 0.2200
+illum 2
+

@@ -1,0 +1,8 @@
+newmtl PurifierWood
+Kd 0.4600 0.3000 0.1800
+illum 2
+
+newmtl FilterCrystal
+Kd 0.2800 0.7800 0.9600
+illum 2
+

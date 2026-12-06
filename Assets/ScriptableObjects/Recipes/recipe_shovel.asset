@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40ea6c4f72ae2284cbd1c5d38409d2ba, type: 3}
+  m_Name: recipe_shovel
+  m_EditorClassIdentifier: Assembly-CSharp::CraftingRecipe
+  recipeId: 
+  recipeName: Craft Shovel
+  description: 
+  requiredStation: 1
+  ingredients:
+  - item: {fileID: 11400000, guid: 309cc17379974e5438185d521badfafa, type: 2}
+    amount: 4
+  - item: {fileID: 11400000, guid: 1ce83c0b27157ef4393543901c80e536, type: 2}
+    amount: 4
+  resultItem: {fileID: 11400000, guid: c5299db5df004ab47b46554115a9e557, type: 2}
+  resultAmount: 1
+  craftDuration: 0

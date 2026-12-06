@@ -1,0 +1,20 @@
+newmtl AxeHaft
+Kd 0.3800 0.2200 0.1200
+illum 2
+
+newmtl LeatherGrip
+Kd 0.2600 0.1400 0.0800
+illum 2
+
+newmtl AxeHead
+Kd 0.6400 0.6800 0.7400
+illum 2
+
+newmtl AxeEdge
+Kd 0.8600 0.9000 0.9500
+illum 2
+
+newmtl Binding
+Kd 0.8400 0.6400 0.2200
+illum 2
+

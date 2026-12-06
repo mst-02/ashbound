@@ -1,0 +1,50 @@
+# Unity generated & cache directories
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/scratch/
+/antigravity_mobile_app/
+
+# IDE & build artifacts
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.vscode/
+.cursor/
+.kombai/
+
+# Large local review videos, temp screenshot dumps & unused third-party archives
+*.mp4
+*.mp4.meta
+*.unitypackage
+*.unitypackage.meta
+Assets/*_frames/
+Assets/*_frames.meta
+*.log
+*.slnx
+barrel_info.txt
+final_map*.txt
+map4_nodes.txt
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

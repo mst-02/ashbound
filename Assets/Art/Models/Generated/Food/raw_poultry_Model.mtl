@@ -1,0 +1,8 @@
+newmtl RawSkinPink
+Kd 0.9500 0.6800 0.6800
+illum 2
+
+newmtl BoneWhite
+Kd 0.9400 0.9100 0.8400
+illum 2
+

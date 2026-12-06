@@ -1,0 +1,12 @@
+newmtl LionHead
+Kd 0.8400 0.6500 0.3000
+illum 2
+
+newmtl LionManeRing
+Kd 0.4600 0.2600 0.1100
+illum 2
+
+newmtl Eyes
+Kd 0.9500 0.6800 0.1200
+illum 2
+

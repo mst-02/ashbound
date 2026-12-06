@@ -1,0 +1,8 @@
+newmtl CoconutShell
+Kd 0.3600 0.2200 0.1200
+illum 2
+
+newmtl CoconutEyes
+Kd 0.1600 0.1000 0.0600
+illum 2
+

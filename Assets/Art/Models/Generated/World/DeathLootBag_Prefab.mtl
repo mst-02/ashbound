@@ -1,0 +1,16 @@
+newmtl SatchelLeather
+Kd 0.4600 0.2600 0.1400
+illum 2
+
+newmtl BedrollCloth
+Kd 0.6400 0.6000 0.5000
+illum 2
+
+newmtl BrassClasp
+Kd 0.9000 0.7200 0.2500
+illum 2
+
+newmtl BoneCharm
+Kd 0.9400 0.9100 0.8400
+illum 2
+

@@ -1,0 +1,8 @@
+newmtl KnightSteel
+Kd 0.7000 0.7400 0.8000
+illum 2
+
+newmtl VisorSlit
+Kd 0.1200 0.1300 0.1600
+illum 2
+

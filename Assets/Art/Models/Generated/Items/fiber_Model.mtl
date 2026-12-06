@@ -1,0 +1,8 @@
+newmtl Flax
+Kd 0.7400 0.6400 0.3400
+illum 2
+
+newmtl Tie
+Kd 0.4500 0.3000 0.1600
+illum 2
+

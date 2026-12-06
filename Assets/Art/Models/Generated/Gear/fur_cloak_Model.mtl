@@ -1,0 +1,8 @@
+newmtl ArcticWoolCloth
+Kd 0.2600 0.3600 0.4800
+illum 2
+
+newmtl PlushWolfFur
+Kd 0.9200 0.9400 0.9600
+illum 2
+

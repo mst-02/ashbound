@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40ea6c4f72ae2284cbd1c5d38409d2ba, type: 3}
+  m_Name: recipe_stone_axe
+  m_EditorClassIdentifier: Assembly-CSharp::CraftingRecipe
+  recipeId: recipe_stone_axe
+  recipeName: Craft Axe
+  description: Crafted with sturdy wood, stone, and woven rope.
+  requiredStation: 1
+  ingredients:
+  - item: {fileID: 11400000, guid: 309cc17379974e5438185d521badfafa, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: 1ce83c0b27157ef4393543901c80e536, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: 8ba1d7343541157438ca259789f79685, type: 2}
+    amount: 1
+  resultItem: {fileID: 11400000, guid: ff134827acd34f940b4738d109ce01c8, type: 2}
+  resultAmount: 1
+  craftDuration: 1

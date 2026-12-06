@@ -1,0 +1,9 @@
+newmtl WroughtIron
+Kd 0.2400 0.2600 0.3000
+illum 2
+
+newmtl AmberFlameGlass
+Kd 1.0000 0.8200 0.3600
+Ke 2.1000 1.5120 0.4620
+illum 2
+

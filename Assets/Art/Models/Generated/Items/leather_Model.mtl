@@ -1,0 +1,12 @@
+newmtl TannedHide
+Kd 0.5200 0.3000 0.1600
+illum 2
+
+newmtl HideInner
+Kd 0.6600 0.4400 0.2600
+illum 2
+
+newmtl Strap
+Kd 0.2400 0.1400 0.0800
+illum 2
+

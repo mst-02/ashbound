@@ -1,0 +1,12 @@
+newmtl DriedPoultryFlesh
+Kd 0.6800 0.6000 0.4800
+illum 2
+
+newmtl DriedCrust
+Kd 0.5400 0.4700 0.3700
+illum 2
+
+newmtl DriedBone
+Kd 0.8600 0.8400 0.7600
+illum 2
+

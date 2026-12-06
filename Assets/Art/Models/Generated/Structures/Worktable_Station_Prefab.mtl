@@ -1,0 +1,20 @@
+newmtl OakPlank
+Kd 0.5400 0.3600 0.2000
+illum 2
+
+newmtl TimberLeg
+Kd 0.3800 0.2400 0.1300
+illum 2
+
+newmtl IronHardware
+Kd 0.2800 0.3100 0.3500
+illum 2
+
+newmtl MalletHead
+Kd 0.6600 0.4800 0.2600
+illum 2
+
+newmtl BrassRuler
+Kd 0.8400 0.6800 0.2800
+illum 2
+

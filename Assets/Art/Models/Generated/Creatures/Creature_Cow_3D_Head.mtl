@@ -1,0 +1,28 @@
+newmtl CowHead
+Kd 0.9500 0.9200 0.8700
+illum 2
+
+newmtl CowHeadSpot
+Kd 0.2000 0.1400 0.1000
+illum 2
+
+newmtl CowMuzzle
+Kd 0.9200 0.6800 0.7000
+illum 2
+
+newmtl CowNostrils
+Kd 0.1800 0.1500 0.1300
+illum 2
+
+newmtl CowHorns
+Kd 0.8600 0.8000 0.6200
+illum 2
+
+newmtl EyeSclera
+Kd 0.9700 0.9700 0.9600
+illum 2
+
+newmtl Eyes
+Kd 0.0000 0.0000 0.0000
+illum 2
+

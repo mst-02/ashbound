@@ -1,0 +1,16 @@
+newmtl SheepFace
+Kd 0.2200 0.2000 0.2000
+illum 2
+
+newmtl SheepFlopEar
+Kd 0.2200 0.2000 0.2000
+illum 2
+
+newmtl WoolTop
+Kd 0.9600 0.9500 0.9100
+illum 2
+
+newmtl Eyes
+Kd 0.9500 0.8500 0.3500
+illum 2
+

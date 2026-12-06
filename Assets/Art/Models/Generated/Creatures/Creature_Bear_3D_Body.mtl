@@ -1,0 +1,8 @@
+newmtl BearFur
+Kd 0.3400 0.2100 0.1200
+illum 2
+
+newmtl BearTail
+Kd 0.2400 0.1500 0.0900
+illum 2
+

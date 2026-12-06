@@ -1,0 +1,8 @@
+newmtl LimbUpper
+Kd 0.9500 0.9200 0.8700
+illum 2
+
+newmtl LimbHoof
+Kd 0.1800 0.1500 0.1300
+illum 2
+

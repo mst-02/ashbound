@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40ea6c4f72ae2284cbd1c5d38409d2ba, type: 3}
+  m_Name: recipe_dye_red
+  m_EditorClassIdentifier: Assembly-CSharp::CraftingRecipe
+  recipeId: recipe_dye_red
+  recipeName: Craft Red Dye
+  description: 
+  requiredStation: 1
+  ingredients:
+  - item: {fileID: 11400000, guid: ef80daff62b6c29429ffb8b934f126df, type: 2}
+    amount: 2
+  resultItem: {fileID: 11400000, guid: dd62e72d4ef370941bd2bafa644cea1f, type: 2}
+  resultAmount: 1
+  craftDuration: 0
+  requiresActiveFire: 0

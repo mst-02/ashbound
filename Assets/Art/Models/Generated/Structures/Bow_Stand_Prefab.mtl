@@ -1,0 +1,20 @@
+newmtl StandWood
+Kd 0.3600 0.2200 0.1200
+illum 2
+
+newmtl HornRest
+Kd 0.8600 0.8000 0.6600
+illum 2
+
+newmtl QuiverCup
+Kd 0.4600 0.2600 0.1400
+illum 2
+
+newmtl BowStaveWood
+Kd 0.5000 0.3300 0.1800
+illum 2
+
+newmtl ArrowFletching
+Kd 0.8400 0.2200 0.2000
+illum 2
+

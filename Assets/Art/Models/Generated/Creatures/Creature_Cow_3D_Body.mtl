@@ -1,0 +1,12 @@
+newmtl CowHide
+Kd 0.9500 0.9200 0.8700
+illum 2
+
+newmtl CowSpot
+Kd 0.2000 0.1400 0.1000
+illum 2
+
+newmtl CowUdder
+Kd 0.9200 0.6800 0.7000
+illum 2
+

@@ -1,0 +1,12 @@
+newmtl Shaft
+Kd 0.6000 0.4200 0.2200
+illum 2
+
+newmtl ArrowHead
+Kd 0.5500 0.5800 0.6200
+illum 2
+
+newmtl Fletch
+Kd 0.8800 0.2200 0.2000
+illum 2
+

@@ -1,0 +1,13 @@
+newmtl BrassCanister
+Kd 0.7600 0.5600 0.2200
+illum 2
+
+newmtl FuelCoreGlow
+Kd 0.2200 0.9200 0.4800
+Ke 0.1200 0.6500 0.3000
+illum 2
+
+newmtl ValveCap
+Kd 0.2800 0.3000 0.3400
+illum 2
+

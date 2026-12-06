@@ -1,0 +1,12 @@
+newmtl PostTimber
+Kd 0.3500 0.2200 0.1200
+illum 2
+
+newmtl RopeWrap
+Kd 0.7600 0.6400 0.4200
+illum 2
+
+newmtl IronStrap
+Kd 0.2400 0.2600 0.3000
+illum 2
+

@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5606373444451875372
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 596802481064471002}
+  - component: {fileID: 8023582245764931342}
+  m_Layer: 0
+  m_Name: FeatherBurstWhite_Prefab
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &596802481064471002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5606373444451875372}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8023582245764931342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5606373444451875372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09e4bf03d2ee4db45a8b9561eb7495fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FeatherBurstEffect
+  featherCount: 18
+  featherMesh: {fileID: 4300000, guid: 4a96729f078cdb646a4f98cbd9c6ae17, type: 2}
+  featherMaterials:
+  - {fileID: 2100000, guid: fa0a26d8b4d743ce842a129402e4305b, type: 2}
+  featherScale: {x: 0.85, y: 0.85, z: 0.85}
+  burstForceMin: 0.8
+  burstForceMax: 1.9
+  upwardForceMin: 0.6
+  upwardForceMax: 1.4
+  gravity: 2
+  drag: 2.8
+  flutterSpeed: 6.5
+  flutterAmount: 0.45
+  lifetime: 1.4

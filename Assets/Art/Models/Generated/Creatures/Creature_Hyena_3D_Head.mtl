@@ -1,0 +1,8 @@
+newmtl HyenaHead
+Kd 0.2400 0.1800 0.1200
+illum 2
+
+newmtl Eyes
+Kd 0.9500 0.5800 0.1500
+illum 2
+

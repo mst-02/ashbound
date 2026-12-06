@@ -1,0 +1,8 @@
+newmtl BarricadeLog
+Kd 0.4500 0.2900 0.1600
+illum 2
+
+newmtl IronBands
+Kd 0.2400 0.2600 0.3000
+illum 2
+

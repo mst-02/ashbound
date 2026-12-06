@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40ea6c4f72ae2284cbd1c5d38409d2ba, type: 3}
+  m_Name: recipe_purify_poultry
+  m_EditorClassIdentifier: Assembly-CSharp::CraftingRecipe
+  recipeId: recipe_purify_poultry
+  recipeName: Purify Poultry
+  description: 
+  requiredStation: 3
+  ingredients:
+  - item: {fileID: 11400000, guid: 10e9f3023b7b80241b329c9ef585c792, type: 2}
+    amount: 1
+  resultItem: {fileID: 11400000, guid: 8deaa8b68fa134c449ac8c658c4bf9e3, type: 2}
+  resultAmount: 1
+  craftDuration: 0
+  requiresActiveFire: 0

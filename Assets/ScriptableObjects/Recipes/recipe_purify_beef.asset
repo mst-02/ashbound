@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40ea6c4f72ae2284cbd1c5d38409d2ba, type: 3}
+  m_Name: recipe_purify_beef
+  m_EditorClassIdentifier: Assembly-CSharp::CraftingRecipe
+  recipeId: recipe_purify_beef
+  recipeName: Purify Beef
+  description: 
+  requiredStation: 3
+  ingredients:
+  - item: {fileID: 11400000, guid: 846e0262c4945db40871a3b819340853, type: 2}
+    amount: 1
+  resultItem: {fileID: 11400000, guid: 36e4680cb748e86449e89bec73890b00, type: 2}
+  resultAmount: 1
+  craftDuration: 0
+  requiresActiveFire: 0

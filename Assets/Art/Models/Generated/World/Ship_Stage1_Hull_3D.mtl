@@ -1,0 +1,12 @@
+newmtl SloopHullDark
+Kd 0.3200 0.2000 0.1200
+illum 2
+
+newmtl SloopDeck
+Kd 0.4800 0.3200 0.1800
+illum 2
+
+newmtl GunwaleRail
+Kd 0.6200 0.4400 0.2200
+illum 2
+

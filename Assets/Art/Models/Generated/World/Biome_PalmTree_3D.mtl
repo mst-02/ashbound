@@ -1,0 +1,12 @@
+newmtl PalmTrunk
+Kd 0.4800 0.3300 0.1900
+illum 2
+
+newmtl Coconut
+Kd 0.3400 0.2000 0.1000
+illum 2
+
+newmtl PalmFrond
+Kd 0.2400 0.5800 0.2200
+illum 2
+

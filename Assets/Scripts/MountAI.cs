@@ -1,0 +1,521 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public enum MountSpecies
+{
+    Horse,
+    Camel
+}
+
+/// <summary>
+/// Rideable Horse and Camel mounts for Ashbound:
+/// - Horse: High speed across Home Forest and Arctic Islands. Strictly refuses the Desert:
+///   entering Desert heat triggers an immediate buck-off and panic flee back toward Home Island.
+/// - Camel: Desert-hardy mount with a 6-stack Cargo Saddlebag ([F] to stash active Hotbar stack or retrieve cargo).
+/// </summary>
+[RequireComponent(typeof(CapsuleCollider))]
+public class MountAI : MonoBehaviour, IInteractable, IUpgradable
+{
+    public static readonly List<MountAI> AllMounts = new List<MountAI>();
+
+    // Desert biome center from SetupTriIslandArchipelago (250, 0, 270), radius ~95-105m
+    private static readonly Vector2 DesertCenterXZ = new Vector2(250f, 270f);
+    private static readonly Vector3 HorseDesertEscapePoint = new Vector3(115f, 2f, 128f);
+
+    [Header("Mount Settings")]
+    public MountSpecies species = MountSpecies.Horse;
+    public float walkSpeed = 6.2f;
+    public float sprintSpeed = 11.4f;
+    public float turnSpeed = 9f;
+    public int maxCargoStacks = 6;
+
+    [Header("Cargo State (Camel)")]
+    public List<InventorySlot> cargoItems = new List<InventorySlot>();
+
+    public bool IsMounted { get; private set; }
+    public float CurrentMountSpeed { get; private set; }
+    public bool IsGalloping { get; private set; }
+    private Transform riderTransform;
+    private PlayerStats riderStats;
+    private CharacterController riderController;
+    private Vector3 saddleLocalOffset;
+    private float mountVerticalVel = 0f;
+    private bool mountGrounded = true;
+
+    private float desertPanicTimer = 0f;
+    private float buckCooldown = 0f;
+    private Transform visualRoot;
+    private float gaitTimer = 0f;
+
+    private Vector3 wanderHome;
+    private Vector3 wanderTarget;
+    private float wanderWaitTimer = 2f;
+
+    private void OnEnable()
+    {
+        if (!AllMounts.Contains(this)) AllMounts.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        AllMounts.Remove(this);
+        if (IsMounted) DismountPlayer(false);
+    }
+
+    private void Awake()
+    {
+        ConfigureSpecies();
+        BuildVisual();
+        AshboundRigUtils.AttachRig(gameObject, animateTransformBody: false);
+        wanderHome = transform.position;
+        SnapToGroundImmediate();
+        PickWanderTarget();
+    }
+
+    private void ConfigureSpecies()
+    {
+        CapsuleCollider col = GetComponent<CapsuleCollider>();
+        if (species == MountSpecies.Horse)
+        {
+            walkSpeed = 6.5f;
+            sprintSpeed = 11.8f;
+            saddleLocalOffset = new Vector3(0f, 1.62f, -0.02f);
+            transform.localScale = Vector3.one * 1.06f;
+            col.radius = 0.65f;
+            col.height = 1.95f;
+            col.center = new Vector3(0f, 0.98f, 0f);
+        }
+        else
+        {
+            walkSpeed = 5.6f;
+            sprintSpeed = 9.4f;
+            saddleLocalOffset = new Vector3(0f, 1.92f, -0.04f);
+            transform.localScale = Vector3.one * 1.06f;
+            col.radius = 0.72f;
+            col.height = 2.05f;
+            col.center = new Vector3(0f, 1.02f, 0f);
+        }
+    }
+
+    private void Update()
+    {
+        if (buckCooldown > 0f) buckCooldown -= Time.deltaTime;
+
+        // Enforce Horse Desert panic rule
+        if (species == MountSpecies.Horse && IsInsideDesertBiome(transform.position))
+        {
+            if (IsMounted)
+            {
+                DismountPlayer(buckedOff: true);
+            }
+            desertPanicTimer = 6.0f;
+        }
+
+        if (desertPanicTimer > 0f)
+        {
+            desertPanicTimer -= Time.deltaTime;
+            Vector3 fleeDir = (HorseDesertEscapePoint - transform.position);
+            fleeDir.y = 0f;
+            if (fleeDir.sqrMagnitude > 0.1f)
+            {
+                MoveMountStep(fleeDir.normalized, sprintSpeed, ignoreDangerCheck: true);
+                AnimateGait(sprintSpeed);
+            }
+            return;
+        }
+
+        if (IsMounted)
+        {
+            UpdateMountedRiding();
+        }
+        else
+        {
+            UpdateIdleWandering();
+        }
+    }
+
+    private void UpdateMountedRiding()
+    {
+        if (riderTransform == null || (riderStats != null && riderStats.lifeState == PlayerLifeState.Dead))
+        {
+            DismountPlayer(false);
+            return;
+        }
+
+        if ((UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) || Cursor.lockState != CursorLockMode.Locked)
+        {
+            CurrentMountSpeed = 0f;
+            IsGalloping = false;
+            SyncRiderOnSaddle();
+            AnimateGait(0f);
+            return;
+        }
+
+        if (mountGrounded && AshboundInput.GetActionDown(GameAction.Jump))
+        {
+            mountVerticalVel = 6.6f;
+            mountGrounded = false;
+        }
+
+        Vector2 mv = AshboundInput.GetMoveVector();
+        Vector3 input = new Vector3(mv.x, 0f, mv.y);
+
+        float spd = 0f;
+        bool sprinting = false;
+        if (input.sqrMagnitude > 0.01f)
+        {
+            input.Normalize();
+            float yaw = Camera.main != null ? Camera.main.transform.eulerAngles.y : riderTransform.eulerAngles.y;
+            Vector3 worldDir = Quaternion.Euler(0f, yaw, 0f) * input;
+            worldDir.y = 0f;
+            worldDir.Normalize();
+
+            sprinting = AshboundInput.IsSprintActive(true);
+            spd = sprinting ? sprintSpeed : walkSpeed;
+            MoveMountStep(worldDir, spd, ignoreDangerCheck: false);
+        }
+        else if (!mountGrounded)
+        {
+            MoveMountStep(transform.forward, 0f, ignoreDangerCheck: false);
+        }
+
+        CurrentMountSpeed = spd;
+        IsGalloping = sprinting && spd > 0.5f;
+        AnimateGait(spd);
+        SyncRiderOnSaddle();
+    }
+
+    private void UpdateIdleWandering()
+    {
+        wanderWaitTimer -= Time.deltaTime;
+        if (wanderWaitTimer <= 0f)
+        {
+            Vector3 delta = wanderTarget - transform.position;
+            delta.y = 0f;
+            if (delta.magnitude < 1.2f)
+            {
+                PickWanderTarget();
+                wanderWaitTimer = Random.Range(3f, 7f);
+                AnimateGait(0f);
+            }
+            else
+            {
+                MoveMountStep(delta.normalized, walkSpeed * 0.4f, ignoreDangerCheck: false);
+                AnimateGait(walkSpeed * 0.4f);
+            }
+        }
+        else
+        {
+            AnimateGait(0f);
+        }
+    }
+
+    private void MoveMountStep(Vector3 dir, float speed, bool ignoreDangerCheck)
+    {
+        Vector3 step = speed > 0.01f ? dir * (speed * Time.deltaTime) : Vector3.zero;
+        if (step.sqrMagnitude > 0.00001f && Physics.SphereCast(transform.position + Vector3.up * 0.95f, 0.45f, step.normalized, out RaycastHit wallHit, step.magnitude + 0.35f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (wallHit.collider != null && wallHit.collider.transform.root != transform.root && (riderTransform == null || !wallHit.collider.transform.IsChildOf(riderTransform)))
+            {
+                if (wallHit.normal.y < 0.45f)
+                {
+                    step = Vector3.ProjectOnPlane(step, new Vector3(wallHit.normal.x, 0f, wallHit.normal.z).normalized);
+                }
+            }
+        }
+
+        Vector3 next = transform.position + step;
+
+        if (WorldDropHelper.TrySampleAnimalGround(next, transform, out float groundY))
+        {
+            if (groundY < 0.35f)
+            {
+                if (!ignoreDangerCheck)
+                {
+                    if (!IsMounted) PickWanderTarget();
+                    return;
+                }
+            }
+            else if (!mountGrounded || mountVerticalVel > 0.1f)
+            {
+                mountVerticalVel -= 18f * Time.deltaTime;
+                next.y = transform.position.y + mountVerticalVel * Time.deltaTime;
+                if (next.y <= groundY)
+                {
+                    next.y = groundY;
+                    mountVerticalVel = 0f;
+                    mountGrounded = true;
+                }
+            }
+            else
+            {
+                mountGrounded = true;
+                next.y = Mathf.Lerp(transform.position.y, groundY, Time.deltaTime * 16f);
+            }
+        }
+        else if (!ignoreDangerCheck)
+        {
+            return;
+        }
+
+        transform.position = next;
+        if (speed > 0.05f && dir.sqrMagnitude > 0.001f)
+        {
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * turnSpeed);
+        }
+    }
+
+    private void SyncRiderOnSaddle()
+    {
+        if (riderTransform != null)
+        {
+            Vector3 bobWorld = visualRoot != null ? (transform.rotation * Vector3.Scale(visualRoot.localPosition, transform.localScale)) : Vector3.zero;
+            riderTransform.position = transform.TransformPoint(saddleLocalOffset) + bobWorld;
+        }
+    }
+
+    public static bool IsInsideDesertBiome(Vector3 pos)
+    {
+        Vector2 xz = new Vector2(pos.x, pos.z);
+        return Vector2.Distance(xz, DesertCenterXZ) <= 102f;
+    }
+
+    public void MountPlayer(GameObject playerObj)
+    {
+        if (IsMounted || playerObj == null || buckCooldown > 0f) return;
+        if (species == MountSpecies.Horse && IsInsideDesertBiome(transform.position))
+        {
+            UIManager.Instance?.ShowTemporaryPrompt("🐎 Horses refuse to enter or be ridden in the scorching Desert!", 2.2f);
+            return;
+        }
+
+        PlayerMovement pm = playerObj.GetComponentInParent<PlayerMovement>();
+        if (pm == null || PlayerMovement.ActiveMount != null) return;
+
+        riderTransform = pm.transform;
+        riderStats = pm.GetComponent<PlayerStats>();
+        riderController = pm.GetComponent<CharacterController>();
+
+        if (riderController != null) riderController.enabled = false;
+
+        IsMounted = true;
+        PlayerMovement.ActiveMount = this;
+        riderTransform.rotation = transform.rotation;
+        SyncRiderOnSaddle();
+
+        UIManager.Instance?.ShowTemporaryPrompt($"🏇 Mounted {species}! Press [E] or [F] to dismount.", 2.2f);
+    }
+
+    public void DismountPlayer(bool buckedOff)
+    {
+        if (!IsMounted && PlayerMovement.ActiveMount != this) return;
+
+        Vector3 dismountPos = transform.position + transform.right * 1.45f + Vector3.up * 0.4f;
+        if (Physics.Raycast(dismountPos + Vector3.up * 4f, Vector3.down, out RaycastHit hit, 12f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (!WorldDropHelper.IsWaterCollider(hit.collider))
+            {
+                dismountPos.y = hit.point.y + 0.1f;
+            }
+        }
+
+        if (riderTransform != null)
+        {
+            riderTransform.position = dismountPos;
+        }
+        if (riderController != null)
+        {
+            riderController.enabled = true;
+        }
+
+        if (buckedOff && riderStats != null)
+        {
+            buckCooldown = 3.5f;
+            riderStats.TakeDamage(8f, -transform.forward, "Desert Heat Buck-Off");
+            UIManager.Instance?.ShowTemporaryPrompt("🐎 Your Horse panicked in the Desert heat, bucked you off, and fled!", 3.2f);
+        }
+
+        IsMounted = false;
+        if (PlayerMovement.ActiveMount == this) PlayerMovement.ActiveMount = null;
+        riderTransform = null;
+        riderStats = null;
+        riderController = null;
+    }
+
+    // IInteractable -> Mount / Dismount
+    public string GetInteractionPrompt()
+    {
+        if (IsMounted) return "";
+        if (species == MountSpecies.Horse)
+        {
+            return "🐎 [E] Ride Horse";
+        }
+        return $"🐪 [E] Ride Camel (Cargo: {cargoItems.Count}/{maxCargoStacks})";
+    }
+
+    public void OnInteract(GameObject interactor)
+    {
+        if (!IsMounted) MountPlayer(interactor);
+    }
+
+    // IUpgradable -> Camel Cargo Saddlebag [F]
+    public string GetUpgradePrompt()
+    {
+        if (species != MountSpecies.Camel || IsMounted) return "";
+        return $"🎒 [F] Stash Hotbar / Take Camel Cargo ({cargoItems.Count}/{maxCargoStacks})";
+    }
+
+    public bool CanUpgrade() => species == MountSpecies.Camel && !IsMounted;
+
+    public void TryUpgrade()
+    {
+        if (species != MountSpecies.Camel || IsMounted) return;
+        Inventory inv = Inventory.Instance;
+        if (inv == null) return;
+
+        ItemData held = inv.GetActiveHotbarItem();
+        if (held != null && cargoItems.Count < maxCargoStacks)
+        {
+            int qty = inv.GetHotbarItemCount(held);
+            if (qty > 0)
+            {
+                inv.RemoveFromTotalInventory(held, qty);
+                cargoItems.Add(new InventorySlot(held, qty));
+                UIManager.Instance?.ShowTemporaryPrompt($"🎒 Stashed {qty}x {held.itemName} in Camel Cargo ({cargoItems.Count}/{maxCargoStacks}).", 2.2f);
+                return;
+            }
+        }
+
+        // Retrieve stored cargo back into inventory (drop excess safely if full)
+        if (cargoItems.Count > 0)
+        {
+            int retrieved = 0;
+            for (int i = cargoItems.Count - 1; i >= 0; i--)
+            {
+                var slot = cargoItems[i];
+                if (slot == null || slot.item == null || slot.quantity <= 0)
+                {
+                    cargoItems.RemoveAt(i);
+                    continue;
+                }
+
+                int added = inv.AddItemReturningAdded(slot.item, slot.quantity);
+                retrieved += added;
+                int left = slot.quantity - added;
+                if (left > 0)
+                {
+                    WorldDropHelper.SpawnDrop(slot.item, left, transform.position + Vector3.up * 0.6f, 0.7f);
+                }
+                cargoItems.RemoveAt(i);
+            }
+            UIManager.Instance?.ShowTemporaryPrompt($"🎒 Retrieved Camel Cargo (+{retrieved} items).", 2.2f);
+        }
+        else
+        {
+            UIManager.Instance?.ShowTemporaryPrompt("🎒 Hold an item on Hotbar & press [F] to store in Camel Cargo!", 2.2f);
+        }
+    }
+
+    private void PickWanderTarget()
+    {
+        Vector2 rnd = Random.insideUnitCircle * 14f;
+        wanderTarget = wanderHome + new Vector3(rnd.x, 0f, rnd.y);
+    }
+
+    private void SnapToGroundImmediate()
+    {
+        if (WorldDropHelper.TrySampleAnimalGround(transform.position, transform, out float groundY))
+        {
+            Vector3 p = transform.position;
+            p.y = groundY;
+            transform.position = p;
+        }
+    }
+
+    private void AnimateGait(float speed)
+    {
+        if (visualRoot == null) return;
+        if (speed > 0.25f)
+        {
+            gaitTimer += Time.deltaTime * speed * 1.9f;
+            visualRoot.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(gaitTimer)) * 0.11f, 0f);
+            visualRoot.localRotation = Quaternion.Euler(Mathf.Sin(gaitTimer) * 2.5f, 0f, 0f);
+        }
+        else
+        {
+            visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, Vector3.zero, Time.deltaTime * 8f);
+            visualRoot.localRotation = Quaternion.Slerp(visualRoot.localRotation, Quaternion.identity, Time.deltaTime * 8f);
+        }
+    }
+
+    private void BuildVisual()
+    {
+        string rigKey = species == MountSpecies.Horse ? "Creature_Horse_3D" : "Creature_Camel_3D";
+        GameObject rigPref = AshboundAssetRegistry.GetPrefab(rigKey);
+        if (rigPref != null)
+        {
+            GameObject inst = Instantiate(rigPref, transform);
+            Transform vm = inst.transform.Find("VisualModel");
+            if (vm != null)
+            {
+                vm.SetParent(transform, false);
+                vm.name = "VisualModel";
+                if (Application.isPlaying) Destroy(inst); else DestroyImmediate(inst);
+                visualRoot = vm;
+                return;
+            }
+            if (Application.isPlaying) Destroy(inst); else DestroyImmediate(inst);
+        }
+
+        GameObject root = new GameObject("VisualModel");
+        root.transform.SetParent(transform, false);
+        visualRoot = root.transform;
+
+        if (species == MountSpecies.Horse)
+        {
+            Color coat = new Color(0.48f, 0.30f, 0.18f);
+            Color mane = new Color(0.14f, 0.10f, 0.08f);
+            AddBox(root.transform, "Body", new Vector3(0f, 1.05f, 0f), new Vector3(0.72f, 0.68f, 1.75f), coat);
+            AddBox(root.transform, "Neck", new Vector3(0f, 1.48f, 0.85f), new Vector3(0.38f, 0.65f, 0.42f), coat);
+            AddBox(root.transform, "Mane", new Vector3(0f, 1.56f, 0.72f), new Vector3(0.16f, 0.56f, 0.24f), mane);
+            AddBox(root.transform, "Head", new Vector3(0f, 1.72f, 1.18f), new Vector3(0.36f, 0.36f, 0.62f), coat);
+            AddBox(root.transform, "Tail", new Vector3(0f, 1.02f, -0.98f), new Vector3(0.14f, 0.55f, 0.18f), mane);
+            AddFourLegs(root.transform, 0.25f, 0.62f, 0.78f, 0.18f, coat);
+        }
+        else
+        {
+            Color sandCoat = new Color(0.78f, 0.64f, 0.40f);
+            Color bagColor = new Color(0.45f, 0.28f, 0.16f);
+            AddBox(root.transform, "Body", new Vector3(0f, 1.18f, 0f), new Vector3(0.74f, 0.68f, 1.80f), sandCoat);
+            AddBox(root.transform, "Hump", new Vector3(0f, 1.65f, -0.05f), new Vector3(0.56f, 0.42f, 0.75f), sandCoat);
+            AddBox(root.transform, "SaddleBagL", new Vector3(-0.46f, 1.24f, -0.20f), new Vector3(0.24f, 0.42f, 0.52f), bagColor);
+            AddBox(root.transform, "SaddleBagR", new Vector3(0.46f, 1.24f, -0.20f), new Vector3(0.24f, 0.42f, 0.52f), bagColor);
+            AddBox(root.transform, "Neck", new Vector3(0f, 1.55f, 0.92f), new Vector3(0.32f, 0.72f, 0.36f), sandCoat);
+            AddBox(root.transform, "Head", new Vector3(0f, 1.88f, 1.18f), new Vector3(0.34f, 0.32f, 0.56f), sandCoat);
+            AddFourLegs(root.transform, 0.26f, 0.64f, 0.92f, 0.18f, sandCoat);
+        }
+    }
+
+    private void AddFourLegs(Transform parent, float xOff, float zOff, float height, float w, Color col)
+    {
+        float y = height * 0.5f;
+        Vector3 s = new Vector3(w, height, w);
+        AddBox(parent, "LegFL", new Vector3(-xOff, y, zOff), s, col);
+        AddBox(parent, "LegFR", new Vector3(xOff, y, zOff), s, col);
+        AddBox(parent, "LegBL", new Vector3(-xOff, y, -zOff), s, col);
+        AddBox(parent, "LegBR", new Vector3(xOff, y, -zOff), s, col);
+    }
+
+    private static void AddBox(Transform parent, string name, Vector3 pos, Vector3 scale, Color color)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = name;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = pos;
+        part.transform.localScale = scale;
+        Collider c = part.GetComponent<Collider>();
+        if (c != null) Destroy(c);
+        Renderer r = part.GetComponent<Renderer>();
+        if (r != null) r.material.color = color;
+    }
+}

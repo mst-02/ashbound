@@ -1,0 +1,12 @@
+newmtl RoastedGold
+Kd 0.5800 0.2500 0.0800
+illum 2
+
+newmtl SearCrust
+Kd 0.2600 0.1000 0.0300
+illum 2
+
+newmtl RoastedBone
+Kd 0.8400 0.7400 0.5400
+illum 2
+

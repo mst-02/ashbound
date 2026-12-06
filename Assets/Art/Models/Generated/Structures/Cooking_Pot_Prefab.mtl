@@ -1,0 +1,16 @@
+newmtl TripodWood
+Kd 0.3600 0.2200 0.1200
+illum 2
+
+newmtl RopeLashing
+Kd 0.7600 0.6500 0.4600
+illum 2
+
+newmtl CastIron
+Kd 0.2200 0.2400 0.2800
+illum 2
+
+newmtl SimmerBroth
+Kd 0.8600 0.5400 0.1800
+illum 2
+

@@ -1,0 +1,28 @@
+newmtl DeerHead
+Kd 0.6400 0.3900 0.2100
+illum 2
+
+newmtl DeerBelly
+Kd 0.9400 0.8900 0.7800
+illum 2
+
+newmtl DeerNose
+Kd 0.1600 0.1300 0.1100
+illum 2
+
+newmtl DeerCoat
+Kd 0.6400 0.3900 0.2100
+illum 2
+
+newmtl DeerAntlers
+Kd 0.8600 0.8000 0.6500
+illum 2
+
+newmtl EyeSclera
+Kd 0.9700 0.9700 0.9600
+illum 2
+
+newmtl Eyes
+Kd 0.0000 0.0000 0.0000
+illum 2
+

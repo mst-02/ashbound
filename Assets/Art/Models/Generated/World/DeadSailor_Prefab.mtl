@@ -1,0 +1,16 @@
+newmtl WeatheredCoat
+Kd 0.2000 0.2800 0.3600
+illum 2
+
+newmtl SailorBoots
+Kd 0.1800 0.1300 0.1000
+illum 2
+
+newmtl CaptainHat
+Kd 0.1600 0.1500 0.1800
+illum 2
+
+newmtl DriftwoodCrate
+Kd 0.4600 0.3200 0.1800
+illum 2
+

@@ -1,0 +1,8 @@
+newmtl LeatherCuirass
+Kd 0.5200 0.3000 0.1500
+illum 2
+
+newmtl BuckleBrass
+Kd 0.8400 0.6600 0.2400
+illum 2
+

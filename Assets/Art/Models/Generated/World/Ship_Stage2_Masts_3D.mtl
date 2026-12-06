@@ -1,0 +1,8 @@
+newmtl MastTimber
+Kd 0.3200 0.2000 0.1200
+illum 2
+
+newmtl RiggingShroud
+Kd 0.7200 0.6200 0.4400
+illum 2
+

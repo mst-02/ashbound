@@ -1,0 +1,514 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Single-file JSON persistence system for Ashbound survival expeditions.
+/// Persists player vitals & transform, day/time, game mode, full inventory/hotbar/armor,
+/// placed structures, campfires, bridge bays, buried caves, and sailor intro note state.
+/// </summary>
+public class AshboundSaveSystem : MonoBehaviour
+{
+    public static bool PendingLoadSave { get; set; }
+    private static AshboundSaveSystem instance;
+
+    private static string SaveFilePath =>
+        Path.Combine(Application.persistentDataPath, "ashbound_save.json");
+
+    [Serializable]
+    public class SavedSlotData
+    {
+        public string itemId;
+        public int quantity;
+        public float durability = -1f;
+    }
+
+    [Serializable]
+    public class SavedStructureData
+    {
+        public string buildableKey;
+        public Vector3 position;
+        public Quaternion rotation;
+        public bool isCompleted;
+        public List<string> deliveredKeys = new List<string>();
+        public List<int> deliveredValues = new List<int>();
+    }
+
+    [Serializable]
+    public class SavedCampfireData
+    {
+        public Vector3 position;
+        public float fuel;
+        public float maxFuel = 100f;
+        public int level = 1;
+        public bool isBurning;
+    }
+
+    [Serializable]
+    public class SavedBridgeData
+    {
+        public string bridgeLabel;
+        public int completedBays;
+        public int deliveredHalfLogs;
+        public int deliveredRope;
+    }
+
+    [Serializable]
+    public class SavedDigCaveData
+    {
+        public Vector3 position;
+        public int currentDigs;
+        public bool isCleared;
+    }
+
+    [Serializable]
+    public class AshboundSaveData
+    {
+        public int saveVersion = 1;
+        public string savedAtIso;
+        public int gameModeIndex;
+
+        public Vector3 playerPos;
+        public float playerYaw;
+        public float health;
+        public float hunger;
+        public float thirst;
+        public float stamina;
+        public float warmth;
+        public bool hasPackedCampfire;
+        public float packedCampfireFuel;
+        public int packedCampfireLevel;
+
+        public int currentDay;
+        public float currentTimeInCycle;
+        public bool sailorLighterClaimed;
+
+        public int activeHotbarIndex;
+        public List<SavedSlotData> hotbarSlots = new List<SavedSlotData>();
+        public List<SavedSlotData> backpackSlots = new List<SavedSlotData>();
+        public string equippedMainHandId;
+        public string equippedOffHandId;
+        public string equippedHeadId;
+        public string equippedChestId;
+
+        public List<SavedStructureData> structures = new List<SavedStructureData>();
+        public List<SavedCampfireData> campfires = new List<SavedCampfireData>();
+        public List<SavedBridgeData> bridges = new List<SavedBridgeData>();
+        public List<SavedDigCaveData> digCaves = new List<SavedDigCaveData>();
+    }
+
+    public static bool HasSaveFile()
+    {
+        try
+        {
+            return File.Exists(SaveFilePath);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static string GetSaveSummaryText()
+    {
+        if (!HasSaveFile()) return string.Empty;
+        try
+        {
+            string json = File.ReadAllText(SaveFilePath);
+            AshboundSaveData data = JsonUtility.FromJson<AshboundSaveData>(json);
+            if (data == null) return string.Empty;
+            string modeLabel = ((AshboundGameMode)Mathf.Clamp(data.gameModeIndex, 0, 2)).ToString();
+            return $"Day {Mathf.Max(1, data.currentDay)} • {modeLabel}";
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    public static void BootstrapOnSceneLoaded()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+        if (string.Equals(sceneName, "MainMenu", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        if (instance == null)
+        {
+            GameObject host = new GameObject("AshboundSaveSystem_Runtime");
+            if (Application.isPlaying) DontDestroyOnLoad(host);
+            instance = host.AddComponent<AshboundSaveSystem>();
+        }
+
+        if (PendingLoadSave)
+        {
+            PendingLoadSave = false;
+            instance.StartCoroutine(instance.ApplySavedGameAfterSpawners());
+        }
+    }
+
+    private IEnumerator ApplySavedGameAfterSpawners()
+    {
+        // Wait two frames so all scene spawners (bridges, caves, HUD, player stats) finish Start()
+        yield return null;
+        yield return null;
+        if (LoadGameFromDisk())
+        {
+            UIManager.Instance?.ShowTemporaryPrompt("💾 Saved Expedition Loaded!", 2.8f);
+        }
+    }
+
+    public static bool SaveGameToDisk()
+    {
+        try
+        {
+            AshboundSaveData data = new AshboundSaveData
+            {
+                savedAtIso = DateTime.UtcNow.ToString("o"),
+                gameModeIndex = (int)AshboundGameModeManager.CurrentMode
+            };
+
+            PlayerStats ps = PlayerStats.LocalPlayer != null ? PlayerStats.LocalPlayer : FindAnyObjectByType<PlayerStats>();
+            if (ps != null)
+            {
+                data.playerPos = ps.transform.position;
+                data.playerYaw = ps.transform.eulerAngles.y;
+                data.health = ps.currentHealth;
+                data.hunger = ps.currentHunger;
+                data.thirst = ps.currentThirst;
+                data.stamina = ps.currentStamina;
+                data.hasPackedCampfire = ps.hasPackedCampfireState;
+                data.packedCampfireFuel = ps.packedCampfireFuel;
+                data.packedCampfireLevel = ps.packedCampfireLevel;
+            }
+
+            if (BiomeAtmosphereAndSurvival.Instance != null)
+                data.warmth = BiomeAtmosphereAndSurvival.Instance.currentWarmth;
+
+            if (DayNightCycle.Instance != null)
+            {
+                data.currentDay = DayNightCycle.Instance.currentDay;
+                data.currentTimeInCycle = DayNightCycle.Instance.CurrentTimeInCycle;
+            }
+
+            SailorIntroNote note = FindAnyObjectByType<SailorIntroNote>();
+            if (note != null) data.sailorLighterClaimed = note.lighterClaimed;
+
+            Inventory inv = Inventory.Instance;
+            if (inv != null)
+            {
+                data.activeHotbarIndex = inv.activeHotbarIndex;
+                for (int i = 0; i < 6; i++)
+                {
+                    var s = (inv.hotbarSlots != null && i < inv.hotbarSlots.Length) ? inv.hotbarSlots[i] : null;
+                    data.hotbarSlots.Add(ToSavedSlot(s));
+                }
+
+                var bagSlots = inv.Slots;
+                if (bagSlots != null)
+                {
+                    for (int i = 0; i < bagSlots.Count; i++)
+                    {
+                        data.backpackSlots.Add(ToSavedSlot(bagSlots[i]));
+                    }
+                }
+
+                data.equippedMainHandId = inv.equippedMainHand != null ? inv.equippedMainHand.itemId : "";
+                data.equippedOffHandId = inv.equippedOffHand != null ? inv.equippedOffHand.itemId : "";
+                data.equippedHeadId = inv.equippedHead != null ? inv.equippedHead.itemId : "";
+                data.equippedChestId = inv.equippedChest != null ? inv.equippedChest.itemId : "";
+            }
+
+            foreach (var bs in BuildableStructure.AllStructures)
+            {
+                if (bs == null || bs.buildData == null) continue;
+                string key = !string.IsNullOrEmpty(bs.buildData.buildableId) ? bs.buildData.buildableId : bs.buildData.buildableName;
+                var sd = new SavedStructureData
+                {
+                    buildableKey = key,
+                    position = bs.transform.position,
+                    rotation = bs.transform.rotation,
+                    isCompleted = bs.isCompleted
+                };
+                foreach (var kv in bs.GetDeliveredSnapshot())
+                {
+                    sd.deliveredKeys.Add(kv.Key);
+                    sd.deliveredValues.Add(kv.Value);
+                }
+                data.structures.Add(sd);
+            }
+
+            foreach (var cf in Campfire.AllCampfires)
+            {
+                if (cf == null) continue;
+                data.campfires.Add(new SavedCampfireData
+                {
+                    position = cf.transform.position,
+                    fuel = cf.currentFuel,
+                    maxFuel = cf.maxFuel,
+                    level = cf.currentLevel,
+                    isBurning = cf.isBurning
+                });
+            }
+
+            foreach (var br in BuildableBridgeSite.AllBridges)
+            {
+                if (br == null) continue;
+                data.bridges.Add(new SavedBridgeData
+                {
+                    bridgeLabel = br.bridgeLabel,
+                    completedBays = br.completedBays,
+                    deliveredHalfLogs = br.deliveredHalfLogs,
+                    deliveredRope = br.deliveredRope
+                });
+            }
+
+            foreach (var dc in FindObjectsByType<ShovelDiggableCaveEntrance>(FindObjectsSortMode.None))
+            {
+                if (dc == null) continue;
+                data.digCaves.Add(new SavedDigCaveData
+                {
+                    position = dc.transform.position,
+                    currentDigs = dc.currentDigs,
+                    isCleared = dc.isCleared
+                });
+            }
+
+            string json = JsonUtility.ToJson(data, true);
+            File.WriteAllText(SaveFilePath, json);
+            Debug.Log($"[AshboundSaveSystem] Saved game to {SaveFilePath}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[AshboundSaveSystem] Failed to save game: {ex.Message}");
+            return false;
+        }
+    }
+
+    public static bool LoadGameFromDisk()
+    {
+        if (!HasSaveFile()) return false;
+        try
+        {
+            string json = File.ReadAllText(SaveFilePath);
+            AshboundSaveData data = JsonUtility.FromJson<AshboundSaveData>(json);
+            if (data == null) return false;
+
+            AshboundGameModeManager.CurrentMode = (AshboundGameMode)Mathf.Clamp(data.gameModeIndex, 0, 2);
+
+            PlayerStats ps = PlayerStats.LocalPlayer != null ? PlayerStats.LocalPlayer : FindAnyObjectByType<PlayerStats>();
+            if (ps != null)
+            {
+                CharacterController cc = ps.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                ps.transform.position = data.playerPos;
+                ps.transform.rotation = Quaternion.Euler(0f, data.playerYaw, 0f);
+                if (cc != null) cc.enabled = true;
+
+                ps.currentHealth = Mathf.Clamp(data.health, 5f, ps.maxHealth);
+                ps.currentHunger = Mathf.Clamp(data.hunger, 0f, ps.maxHunger);
+                ps.currentThirst = Mathf.Clamp(data.thirst <= 0f && data.saveVersion <= 0 ? ps.maxThirst : data.thirst, 0f, ps.maxThirst);
+                ps.currentStamina = Mathf.Clamp(data.stamina, 0f, ps.maxStamina);
+                ps.hasPackedCampfireState = data.hasPackedCampfire;
+                ps.packedCampfireFuel = data.packedCampfireFuel;
+                ps.packedCampfireLevel = Mathf.Max(1, data.packedCampfireLevel);
+            }
+
+            if (BiomeAtmosphereAndSurvival.Instance != null)
+                BiomeAtmosphereAndSurvival.Instance.currentWarmth = Mathf.Clamp(data.warmth, 0f, 100f);
+
+            if (DayNightCycle.Instance != null)
+                DayNightCycle.Instance.RestoreSavedTime(data.currentDay, data.currentTimeInCycle);
+
+            SailorIntroNote note = FindAnyObjectByType<SailorIntroNote>();
+            if (note != null) note.lighterClaimed = data.sailorLighterClaimed;
+
+            Inventory inv = Inventory.Instance;
+            if (inv != null)
+            {
+                var bag = new InventorySlot[Inventory.INVENTORY_CAPACITY];
+                for (int i = 0; i < bag.Length; i++)
+                {
+                    if (data.backpackSlots != null && i < data.backpackSlots.Count)
+                        bag[i] = FromSavedSlot(data.backpackSlots[i]);
+                    else
+                        bag[i] = new InventorySlot(null, 0);
+                }
+
+                var hotbar = new InventorySlot[6];
+                for (int i = 0; i < 6; i++)
+                {
+                    if (data.hotbarSlots != null && i < data.hotbarSlots.Count)
+                        hotbar[i] = FromSavedSlot(data.hotbarSlots[i]);
+                    else
+                        hotbar[i] = new InventorySlot(null, 0);
+                }
+
+                inv.ClearAndRestoreFromSave(
+                    bag, hotbar, data.activeHotbarIndex,
+                    AshboundAssetRegistry.GetItem(data.equippedMainHandId),
+                    AshboundAssetRegistry.GetItem(data.equippedOffHandId),
+                    AshboundAssetRegistry.GetItem(data.equippedHeadId),
+                    AshboundAssetRegistry.GetItem(data.equippedChestId));
+            }
+
+            // Restore Bridges
+            if (data.bridges != null)
+            {
+                foreach (var savedBr in data.bridges)
+                {
+                    foreach (var sceneBr in BuildableBridgeSite.AllBridges)
+                    {
+                        if (sceneBr != null && string.Equals(sceneBr.bridgeLabel, savedBr.bridgeLabel, StringComparison.OrdinalIgnoreCase))
+                        {
+                            sceneBr.RestoreSavedProgress(savedBr.completedBays, savedBr.deliveredHalfLogs, savedBr.deliveredRope);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Restore Diggable Caves
+            if (data.digCaves != null)
+            {
+                var sceneCaves = FindObjectsByType<ShovelDiggableCaveEntrance>(FindObjectsSortMode.None);
+                foreach (var savedCave in data.digCaves)
+                {
+                    foreach (var dc in sceneCaves)
+                    {
+                        if (dc != null && Vector3.Distance(dc.transform.position, savedCave.position) < 4f)
+                        {
+                            dc.RestoreSavedDigs(savedCave.currentDigs, savedCave.isCleared);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Restore Campfires (nearest match for pre-placed campfires)
+            if (data.campfires != null)
+            {
+                foreach (var savedCf in data.campfires)
+                {
+                    Campfire nearest = null;
+                    float bestDist = 4.5f;
+                    foreach (var cf in Campfire.AllCampfires)
+                    {
+                        if (cf == null) continue;
+                        float d = Vector3.Distance(cf.transform.position, savedCf.position);
+                        if (d < bestDist) { bestDist = d; nearest = cf; }
+                    }
+                    if (nearest != null)
+                    {
+                        float mf = savedCf.maxFuel > 0f ? savedCf.maxFuel : nearest.maxFuel;
+                        int lvl = Mathf.Max(1, savedCf.level);
+                        nearest.ApplyNetworkState(savedCf.fuel, mf, lvl, savedCf.isBurning);
+                    }
+                }
+            }
+
+            // Restore Placed Structures
+            if (data.structures != null && data.structures.Count > 0)
+            {
+                BuildableData[] catalog = Resources.LoadAll<BuildableData>("Buildables");
+                foreach (var savedStruct in data.structures)
+                {
+                    BuildableData match = FindBuildable(catalog, savedStruct.buildableKey);
+                    if (match == null) continue;
+
+                    // Avoid duplicating an already-present structure at same position
+                    bool exists = false;
+                    foreach (var existing in BuildableStructure.AllStructures)
+                    {
+                        if (existing != null && Vector3.Distance(existing.transform.position, savedStruct.position) < 0.4f)
+                        {
+                            existing.RestoreSavedProgress(savedStruct.isCompleted, savedStruct.deliveredKeys, savedStruct.deliveredValues);
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if (exists) continue;
+
+                    GameObject obj = match.builtPrefab != null
+                        ? Instantiate(match.builtPrefab, savedStruct.position, savedStruct.rotation)
+                        : GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    obj.transform.SetPositionAndRotation(savedStruct.position, savedStruct.rotation);
+                    obj.name = match.buildableName + (savedStruct.isCompleted ? "_Built" : "_Frame");
+
+                    BuildableStructure bs = obj.GetComponent<BuildableStructure>() ?? obj.AddComponent<BuildableStructure>();
+                    bs.Initialize(match);
+                    if (!savedStruct.isCompleted)
+                        ApplyTranslucentFrameMaterials(obj);
+                    bs.RestoreSavedProgress(savedStruct.isCompleted, savedStruct.deliveredKeys, savedStruct.deliveredValues);
+
+                    int interactLayer = LayerMask.NameToLayer("Interactable");
+                    if (interactLayer >= 0) obj.layer = interactLayer;
+                }
+            }
+
+            Debug.Log($"[AshboundSaveSystem] Loaded save from {SaveFilePath}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[AshboundSaveSystem] Failed to load save: {ex.Message}");
+            return false;
+        }
+    }
+
+    private static SavedSlotData ToSavedSlot(InventorySlot s)
+    {
+        if (s == null || s.item == null || s.quantity <= 0)
+            return new SavedSlotData { itemId = "", quantity = 0, durability = -1f };
+        return new SavedSlotData
+        {
+            itemId = s.item.itemId,
+            quantity = s.quantity,
+            durability = s.durability
+        };
+    }
+
+    private static InventorySlot FromSavedSlot(SavedSlotData d)
+    {
+        if (d == null || string.IsNullOrEmpty(d.itemId) || d.quantity <= 0)
+            return new InventorySlot(null, 0);
+        ItemData item = AshboundAssetRegistry.GetItem(d.itemId);
+        return item != null ? new InventorySlot(item, d.quantity, d.durability) : new InventorySlot(null, 0);
+    }
+
+    private static BuildableData FindBuildable(BuildableData[] catalog, string key)
+    {
+        if (catalog == null || string.IsNullOrEmpty(key)) return null;
+        foreach (var b in catalog)
+        {
+            if (b == null) continue;
+            if (string.Equals(b.buildableId, key, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(b.buildableName, key, StringComparison.OrdinalIgnoreCase))
+                return b;
+        }
+        return null;
+    }
+
+    private static void ApplyTranslucentFrameMaterials(GameObject structureObj)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        Material mat = new Material(shader);
+        mat.color = new Color(0.28f, 0.72f, 0.96f, 0.48f);
+        mat.SetFloat("_Surface", 1f);
+        mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        mat.SetFloat("_ZWrite", 0f);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = 3000;
+
+        foreach (var r in structureObj.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] mats = new Material[Mathf.Max(1, r.sharedMaterials.Length)];
+            for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+            r.sharedMaterials = mats;
+        }
+    }
+}

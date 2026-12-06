@@ -1,0 +1,20 @@
+newmtl RabbitHead
+Kd 0.7800 0.6500 0.4600
+illum 2
+
+newmtl RabbitEarInner
+Kd 0.9000 0.6200 0.6500
+illum 2
+
+newmtl RabbitNose
+Kd 0.9000 0.6200 0.6500
+illum 2
+
+newmtl EyeSclera
+Kd 0.9700 0.9700 0.9600
+illum 2
+
+newmtl Eyes
+Kd 0.0800 0.0600 0.0600
+illum 2
+

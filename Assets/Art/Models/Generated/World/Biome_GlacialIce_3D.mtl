@@ -1,0 +1,10 @@
+newmtl GlacierBase
+Kd 0.5600 0.8400 0.9600
+Ke 0.1200 0.3360 0.4800
+illum 2
+
+newmtl GlacierShard
+Kd 0.7600 0.9400 1.0000
+Ke 0.2240 0.4760 0.6440
+illum 2
+

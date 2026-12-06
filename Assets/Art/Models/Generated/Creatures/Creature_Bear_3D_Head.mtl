@@ -1,0 +1,20 @@
+newmtl BearHead
+Kd 0.3400 0.2100 0.1200
+illum 2
+
+newmtl BearMuzzle
+Kd 0.5164 0.3906 0.2796
+illum 2
+
+newmtl BearNose
+Kd 0.1100 0.1000 0.1100
+illum 2
+
+newmtl EyeSclera
+Kd 0.9700 0.9700 0.9600
+illum 2
+
+newmtl Eyes
+Kd 0.0000 0.0000 0.0000
+illum 2
+

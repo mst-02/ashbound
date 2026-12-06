@@ -1,0 +1,8 @@
+newmtl StrawNest
+Kd 0.7600 0.6200 0.2800
+illum 2
+
+newmtl EggShell
+Kd 0.6400 0.3900 0.2200
+illum 2
+

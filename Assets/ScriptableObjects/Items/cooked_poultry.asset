@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c06a50fe7495a44fbf8a045f0668bbf, type: 3}
+  m_Name: cooked_poultry
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: cooked_poultry
+  itemName: Cooked Poultry
+  description: Roasted poultry. Restores hunger and health.
+  icon: {fileID: 21300000, guid: 1e14dee1b1e70024c9477c5da4453c69, type: 3}
+  category: 2
+  maxStackSize: 20
+  isFuel: 0
+  fuelValue: 0
+  equipmentSlot: 0
+  armorDefense: 0
+  toolAttackPower: 0
+  isConsumable: 1
+  healthRestored: 18
+  hungerRestored: 35
+  thirstRestored: 0
+  sanityRestored: 0
+  meatSpecies: 1
+  meatState: 2
+  isReviveStone: 0
+  worldDropPrefab: {fileID: 724559753430367525, guid: 856c712a93581684ab3f3f5ecfff2e10, type: 3}

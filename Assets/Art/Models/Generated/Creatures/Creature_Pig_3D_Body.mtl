@@ -1,0 +1,8 @@
+newmtl PigBody
+Kd 0.9500 0.6900 0.7100
+illum 2
+
+newmtl PigBelly
+Kd 0.9800 0.7800 0.7900
+illum 2
+
