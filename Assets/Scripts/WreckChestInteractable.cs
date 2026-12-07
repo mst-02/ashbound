@@ -63,12 +63,20 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
         if (chestBoxCol == null) chestBoxCol = GetComponent<BoxCollider>();
         if (chestBoxCol != null)
         {
-            // When closed, whole chest triggers Open; when open, shrink base collider below tray so inner Lighter & Note receive direct crosshair raycasts!
-            chestBoxCol.center = isOpened ? new Vector3(0f, 0.14f, 0f) : new Vector3(0f, 0.34f, 0f);
-            chestBoxCol.size = isOpened ? new Vector3(0.92f, 0.28f, 0.68f) : new Vector3(0.92f, 0.68f, 0.68f);
+            // When closed, whole chest opens on [E]; once open, shrink chestBoxCol below tray so Lighter & Note take full priority and [E] never closes the lid!
+            chestBoxCol.center = isOpened ? new Vector3(0f, 0.08f, 0f) : new Vector3(0f, 0.34f, 0f);
+            chestBoxCol.size = isOpened ? new Vector3(0.70f, 0.16f, 0.45f) : new Vector3(0.92f, 0.68f, 0.68f);
         }
-        if (lighterPickCol != null) lighterPickCol.enabled = isOpened && lighterPickCol.gameObject.activeSelf;
-        if (noteReadCol != null) noteReadCol.enabled = isOpened;
+        if (lighterPickCol != null)
+        {
+            lighterPickCol.isTrigger = false;
+            lighterPickCol.enabled = isOpened && lighterPickCol.gameObject.activeSelf;
+        }
+        if (noteReadCol != null)
+        {
+            noteReadCol.isTrigger = false;
+            noteReadCol.enabled = isOpened;
+        }
     }
 
     public void EnsureVisualAndCollider()
@@ -132,35 +140,35 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
 
         GameObject txtGo = new GameObject("ChestNote_3DText");
         txtGo.transform.SetParent(noteObj.transform, false);
-        txtGo.transform.localPosition = new Vector3(0f, 0.06f, -0.64f);
+        txtGo.transform.localPosition = new Vector3(0f, 0.04f, -0.65f);
         txtGo.transform.localRotation = Quaternion.identity;
-        txtGo.transform.localScale = new Vector3(0.016f / 0.42f, 0.016f / 0.34f, 1f);
+        txtGo.transform.localScale = new Vector3(0.042f / 0.42f, 0.042f / 0.34f, 1f);
         TextMesh tm = txtGo.AddComponent<TextMesh>();
         tm.text = noteMessage;
-        tm.fontSize = 28;
-        tm.characterSize = 0.22f;
+        tm.fontSize = 48;
+        tm.characterSize = IslandLoreBoard.ComputeFittedCharacterSize(noteMessage, 0.33f, 0.22f);
         tm.anchor = TextAnchor.MiddleCenter;
-        tm.alignment = TextAlignment.Left;
+        tm.alignment = TextAlignment.Center;
         tm.fontStyle = FontStyle.Bold;
         tm.color = new Color(0.11f, 0.06f, 0.03f);
         DiegeticStoryBoardReader.ApplyFrontOnlyTextMaterial(tm, tm.color);
 
         noteReadCol = noteObj.AddComponent<BoxCollider>();
-        noteReadCol.isTrigger = true;
-        noteReadCol.center = new Vector3(0f, 0f, -0.5f);
-        noteReadCol.size = new Vector3(1.1f, 1.1f, 4.0f);
+        noteReadCol.isTrigger = false;
+        noteReadCol.center = new Vector3(0f, 0f, -0.35f);
+        noteReadCol.size = new Vector3(1.25f, 1.25f, 1.6f);
         var noteInt = noteObj.AddComponent<ChestNoteInteractable>();
         noteInt.parentChest = this;
 
         // 2. Separately targetable Lighter #1 resting inside right tray
-        GameObject lighterObj = AddBox(vis.transform, "InsideLighterProp", new Vector3(0.21f, 0.46f, 0.04f), new Vector3(0.11f, 0.08f, 0.08f), goldMat);
+        GameObject lighterObj = AddBox(vis.transform, "InsideLighterProp", new Vector3(0.21f, 0.48f, 0.04f), new Vector3(0.11f, 0.08f, 0.08f), goldMat);
         GameObject flintWheel = AddBox(lighterObj.transform, "LighterCap", new Vector3(0f, 0.65f, 0f), new Vector3(0.8f, 0.45f, 0.8f), ironMat);
         flintWheel.transform.localScale = new Vector3(0.82f, 0.45f, 0.82f);
 
         lighterPickCol = lighterObj.AddComponent<BoxCollider>();
-        lighterPickCol.isTrigger = true;
-        lighterPickCol.center = Vector3.zero;
-        lighterPickCol.size = new Vector3(1.8f, 2.5f, 1.8f);
+        lighterPickCol.isTrigger = false;
+        lighterPickCol.center = new Vector3(0f, 0.4f, 0f);
+        lighterPickCol.size = new Vector3(2.4f, 3.0f, 2.4f);
         var lighterInt = lighterObj.AddComponent<ChestLighterPickup>();
         lighterInt.parentChest = this;
 
@@ -193,8 +201,10 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
     public string GetInteractionPrompt()
     {
         string key = AshboundInput.GetKeyLabel(GameAction.Interact);
-        if (!isOpened) return $"📦 [{key}] Open Supply Chest";
-        return $"📦 [{key}] Close Chest";
+        if (!isOpened) return $"[{key}] Open Supply Chest";
+        SailorIntroNote sailor = FindAnyObjectByType<SailorIntroNote>();
+        if (sailor == null || !sailor.lighterClaimed) return $"[{key}] Take Lighter #1";
+        return $"[{key}] Read Survivor Note";
     }
 
     public void OnInteract(GameObject interactor)
@@ -203,13 +213,17 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
         {
             SetOpenState(true);
             reopenGraceTimer = 0.65f;
-            AshboundAudioManager.PlayBackpackSound(true);
-            UIManager.Instance?.ShowTemporaryPrompt("📦 Chest opened — aim at Lighter [E] or Note [E] inside!", 2.2f);
+            AshboundAudioManager.PlayWoodCreakSound();
+            UIManager.Instance?.ShowTemporaryPrompt("Chest opened - aim at Lighter [E] or Note [E] inside!", 2.2f);
         }
         else
         {
-            SetOpenState(false);
-            AshboundAudioManager.PlayBackpackSound(false);
+            // Never slam lid shut on [E] while open! Auto-closes cleanly on walk away.
+            SailorIntroNote sailor = FindAnyObjectByType<SailorIntroNote>();
+            if (sailor == null || !sailor.lighterClaimed)
+                TryTakeLighter(interactor);
+            else
+                ZoomReadNote();
         }
     }
 
@@ -236,7 +250,7 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
                 {
                     UIManager.Instance.SetQuest("Ignite the Campfire", "Craft & place a Campfire, then Right-Click with the Lighter to ignite it!");
                 }
-                UIManager.Instance.ShowTemporaryPrompt("🔥 Took Lighter #1!", 2.2f);
+                UIManager.Instance.ShowTemporaryPrompt("Took Lighter #1!", 2.2f);
             }
         }
         else

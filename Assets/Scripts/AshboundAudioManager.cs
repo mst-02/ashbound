@@ -60,6 +60,8 @@ public class AshboundAudioManager : MonoBehaviour
     public AudioClip customFireLoop;
 
     private AudioSource sfxSource;
+    private AudioSource[] sfxPool;
+    private int sfxPoolIndex = 0;
     private AudioSource wildlife3DSource;
     private AudioSource ambientSource;
     private AudioSource birdsAmbienceSource;
@@ -74,6 +76,9 @@ public class AshboundAudioManager : MonoBehaviour
     private AudioClip uiClickClip, uiHoverClip, waterSplashClip;
     private AudioClip windForestClip, windDesertClip, windArcticClip, caveHumClip, forestBirdAmbienceClip;
     private AudioClip callChicken, callCow, callSheep, callPig, callWolf, callBird, callSeagull, callOwl;
+    private AudioClip horseGallopClip, horseNeighClip, jumpClip, landClip, pickupClip, swingWhooshClip;
+    private AudioClip treeFallClip, rockScrapeClip, woodCreakClip, trapSnapClip, playerHurtClip;
+    private AudioClip bridgeCompleteClip, swimStrokeClip, oceanWavesClip;
 
     private Vector3 lastStepPos;
     private float stepDistanceAccum = 0f;
@@ -138,9 +143,15 @@ public class AshboundAudioManager : MonoBehaviour
 
     private void SetupSources()
     {
-        sfxSource = gameObject.AddComponent<AudioSource>();
-        sfxSource.playOnAwake = false;
-        sfxSource.spatialBlend = 0f;
+        sfxPool = new AudioSource[4];
+        for (int i = 0; i < sfxPool.Length; i++)
+        {
+            AudioSource s = gameObject.AddComponent<AudioSource>();
+            s.playOnAwake = false;
+            s.spatialBlend = 0f;
+            sfxPool[i] = s;
+        }
+        sfxSource = sfxPool[0];
 
         GameObject w3d = new GameObject("Wildlife_3D_Voice");
         w3d.transform.SetParent(transform, false);
@@ -235,6 +246,21 @@ public class AshboundAudioManager : MonoBehaviour
         callSeagull = LoadClip("call_seagull");
         callOwl = LoadClip("call_owl");
 
+        horseGallopClip = LoadClip("horse_gallop");
+        horseNeighClip = LoadClip("horse_neigh");
+        jumpClip = LoadClip("player_jump");
+        landClip = LoadClip("player_land");
+        pickupClip = LoadClip("item_pickup");
+        swingWhooshClip = LoadClip("swing_whoosh");
+        treeFallClip = LoadClip("tree_fall");
+        rockScrapeClip = LoadClip("rock_shatter");
+        woodCreakClip = LoadClip("wood_creak");
+        trapSnapClip = LoadClip("trap_snap");
+        playerHurtClip = LoadClip("player_hurt");
+        bridgeCompleteClip = LoadClip("bridge_complete");
+        swimStrokeClip = LoadClip("swim_stroke");
+        oceanWavesClip = LoadClip("ocean_waves_loop");
+
         // Graceful fallback only if Resources/Audio is stripped in test harnesses
         if (stepGrassClips.Length == 0) stepGrassClips = new[] { MakeNoiseBurst("Step_Grass", 0.10f, 180f, 0.35f, 0.75f) };
         if (woodChopClips.Length == 0) woodChopClips = new[] { MakeToneDrop("Impact_WoodChop", 0.14f, 165f, 70f, 0.90f, 0.35f) };
@@ -245,13 +271,45 @@ public class AshboundAudioManager : MonoBehaviour
     private void Update()
     {
         PlayerStats ps = PlayerStats.LocalPlayer;
-        if (ps == null) return;
+        if (ps == null)
+        {
+            UpdateMainMenuAmbience();
+            return;
+        }
 
         Vector3 pos = ps.transform.position;
         UpdateFootsteps(ps, pos);
         UpdateFireCrackle(pos);
         UpdateBiomeWindAndAmbience(pos);
         UpdateAmbientWildlifeCalls(pos);
+    }
+
+    private void UpdateMainMenuAmbience()
+    {
+        AudioClip menuSurf = oceanWavesClip != null ? oceanWavesClip : windForestClip;
+        if (ambientSource != null && menuSurf != null)
+        {
+            if (ambientSource.clip != menuSurf)
+            {
+                ambientSource.clip = menuSurf;
+                ambientSource.Play();
+            }
+            else if (!ambientSource.isPlaying)
+            {
+                ambientSource.Play();
+            }
+            ambientSource.volume = Mathf.MoveTowards(ambientSource.volume, Mathf.Max(0.10f, ambientVolume), Time.deltaTime * 0.4f);
+        }
+
+        if (fireLoopSource != null && fireLoopClip != null)
+        {
+            if (!fireLoopSource.isPlaying)
+            {
+                fireLoopSource.clip = fireLoopClip;
+                fireLoopSource.Play();
+            }
+            fireLoopSource.volume = Mathf.MoveTowards(fireLoopSource.volume, Mathf.Max(0.08f, fireVolume * 0.45f), Time.deltaTime * 0.4f);
+        }
     }
 
     private void UpdateFootsteps(PlayerStats ps, Vector3 pos)
@@ -278,12 +336,20 @@ public class AshboundAudioManager : MonoBehaviour
         if (moved > 8f) return;
 
         stepDistanceAccum += moved;
-        float strideLength = PlayerMovement.ActiveMount != null ? 1.55f : 2.05f;
+        bool swimming = WaterHazard.Instance != null && WaterHazard.Instance.IsSwimming;
+        float strideLength = swimming ? 2.25f : (PlayerMovement.ActiveMount != null ? 1.55f : 2.05f);
         if (stepDistanceAccum >= strideLength)
         {
             stepDistanceAccum = 0f;
-            SurfaceAudioType surface = DetectSurfaceAt(pos);
-            PlayFootstep(surface, PlayerMovement.ActiveMount != null);
+            if (swimming)
+            {
+                PlaySwimStrokeSound();
+            }
+            else
+            {
+                SurfaceAudioType surface = DetectSurfaceAt(pos);
+                PlayFootstep(surface, PlayerMovement.ActiveMount != null);
+            }
         }
     }
 
@@ -469,9 +535,32 @@ public class AshboundAudioManager : MonoBehaviour
         return pool[Random.Range(0, pool.Length)];
     }
 
+    private static void PlayPooled(AudioClip clip, float volumeScale, float pitchMin = 1f, float pitchMax = 1f)
+    {
+        if (Instance == null || clip == null) return;
+        AudioSource src = null;
+        if (Instance.sfxPool != null && Instance.sfxPool.Length > 0)
+        {
+            src = Instance.sfxPool[Instance.sfxPoolIndex % Instance.sfxPool.Length];
+            Instance.sfxPoolIndex++;
+        }
+        else
+        {
+            src = Instance.sfxSource;
+        }
+        if (src == null) return;
+        src.pitch = (pitchMin == pitchMax) ? pitchMin : Random.Range(pitchMin, pitchMax);
+        src.PlayOneShot(clip, Instance.sfxVolume * volumeScale);
+    }
+
     public static void PlayFootstep(SurfaceAudioType surface, bool mountedHoof = false)
     {
-        if (Instance == null || Instance.sfxSource == null) return;
+        if (Instance == null) return;
+        if (mountedHoof && Instance.horseGallopClip != null)
+        {
+            PlayPooled(Instance.horseGallopClip, 0.72f, 0.92f, 1.08f);
+            return;
+        }
         AudioClip clip = surface switch
         {
             SurfaceAudioType.Sand => PickRandom(Instance.stepSandClips),
@@ -481,15 +570,12 @@ public class AshboundAudioManager : MonoBehaviour
             SurfaceAudioType.Stone => PickRandom(Instance.stepStoneClips),
             _ => PickRandom(Instance.stepGrassClips)
         };
-        if (clip == null) return;
-        Instance.sfxSource.pitch = mountedHoof ? Random.Range(0.76f, 0.88f) : Random.Range(0.92f, 1.08f);
-        Instance.sfxSource.PlayOneShot(clip, Instance.sfxVolume * (mountedHoof ? 0.72f : 0.60f));
-        Instance.sfxSource.pitch = 1f;
+        PlayPooled(clip, mountedHoof ? 0.72f : 0.60f, mountedHoof ? 0.76f : 0.92f, mountedHoof ? 0.88f : 1.08f);
     }
 
     public static void PlayToolImpact(ToolImpactKind kind)
     {
-        if (Instance == null || Instance.sfxSource == null) return;
+        if (Instance == null) return;
         AudioClip clip = kind switch
         {
             ToolImpactKind.WoodChop => Instance.customWoodChop != null ? Instance.customWoodChop : PickRandom(Instance.woodChopClips),
@@ -499,75 +585,80 @@ public class AshboundAudioManager : MonoBehaviour
             ToolImpactKind.BuildThud => PickRandom(Instance.buildThudClips),
             _ => PickRandom(Instance.slashClips)
         };
-        if (clip == null) return;
-        Instance.sfxSource.pitch = Random.Range(0.92f, 1.08f);
-        Instance.sfxSource.PlayOneShot(clip, Instance.sfxVolume * 0.92f);
-        Instance.sfxSource.pitch = 1f;
+        PlayPooled(clip, 0.92f, 0.92f, 1.08f);
     }
 
     public static void PlayEatSound()
     {
-        if (Instance == null || Instance.sfxSource == null) return;
-        AudioClip clip = Instance.eatClips != null && Instance.eatClips.Length > 0 ? Instance.eatClips[0] : PickRandom(Instance.eatClips);
-        if (clip == null) return;
-        Instance.sfxSource.pitch = Random.Range(0.95f, 1.06f);
-        Instance.sfxSource.PlayOneShot(clip, Instance.sfxVolume * 0.95f);
-        Instance.sfxSource.pitch = 1f;
+        if (Instance == null) return;
+        AudioClip clip = Instance.eatClips != null && Instance.eatClips.Length > 0 ? PickRandom(Instance.eatClips) : null;
+        PlayPooled(clip, 0.92f, 0.95f, 1.06f);
     }
 
     public static void PlayDrinkSound()
     {
-        if (Instance == null || Instance.sfxSource == null) return;
-        AudioClip clip = Instance.drinkClips != null && Instance.drinkClips.Length > 0 ? Instance.drinkClips[0] : PickRandom(Instance.drinkClips);
-        if (clip == null) return;
-        Instance.sfxSource.pitch = Random.Range(0.95f, 1.05f);
-        Instance.sfxSource.PlayOneShot(clip, Instance.sfxVolume * 0.95f);
-        Instance.sfxSource.pitch = 1f;
+        if (Instance == null) return;
+        AudioClip clip = Instance.drinkClips != null && Instance.drinkClips.Length > 0 ? PickRandom(Instance.drinkClips) : null;
+        PlayPooled(clip, 0.92f, 0.95f, 1.05f);
     }
 
     public static void PlayBookSound(BookAudioKind kind)
     {
-        if (Instance == null || Instance.sfxSource == null) return;
+        if (Instance == null) return;
         AudioClip clip = kind switch
         {
             BookAudioKind.Open => Instance.bookOpenClip,
             BookAudioKind.Flip => Instance.bookFlipClip,
             _ => Instance.bookCloseClip
         };
-        if (clip != null) Instance.sfxSource.PlayOneShot(clip, Instance.sfxVolume * 0.85f);
+        PlayPooled(clip, 0.85f);
     }
 
     public static void PlayBackpackSound(bool open)
     {
-        if (Instance == null || Instance.sfxSource == null) return;
+        if (Instance == null) return;
         AudioClip clip = open ? Instance.packOpenClip : Instance.packCloseClip;
-        if (clip != null) Instance.sfxSource.PlayOneShot(clip, Instance.sfxVolume * 0.85f);
+        PlayPooled(clip, 0.85f);
     }
 
     public static void PlayIgniteSound()
     {
-        if (Instance == null || Instance.sfxSource == null || Instance.igniteFireClip == null) return;
-        Instance.sfxSource.PlayOneShot(Instance.igniteFireClip, Instance.sfxVolume * 0.90f);
+        if (Instance == null) return;
+        PlayPooled(Instance.igniteFireClip, 0.90f);
     }
+
+    public static void PlayIgniteFireSound() => PlayIgniteSound();
 
     public static void PlayWaterSplash()
     {
-        if (Instance == null || Instance.sfxSource == null || Instance.waterSplashClip == null) return;
-        Instance.sfxSource.PlayOneShot(Instance.waterSplashClip, Instance.sfxVolume * 0.80f);
+        if (Instance == null) return;
+        PlayPooled(Instance.waterSplashClip, 0.80f);
     }
 
     public static void PlayMonsterRoar()
     {
-        if (Instance == null || Instance.sfxSource == null) return;
-        AudioClip clip = PickRandom(Instance.monsterRoarClips);
-        if (clip != null) Instance.sfxSource.PlayOneShot(clip, Instance.sfxVolume * 0.78f);
+        if (Instance == null) return;
+        PlayPooled(PickRandom(Instance.monsterRoarClips), 0.78f, 0.92f, 1.06f);
     }
 
     public static void PlayUIClick()
     {
-        if (Instance == null || Instance.sfxSource == null || Instance.uiClickClip == null) return;
-        Instance.sfxSource.PlayOneShot(Instance.uiClickClip, Instance.sfxVolume * 0.75f);
+        if (Instance == null) return;
+        PlayPooled(Instance.uiClickClip, 0.75f);
     }
+
+    public static void PlayJumpSound() => PlayPooled(Instance?.jumpClip, 0.72f, 0.95f, 1.06f);
+    public static void PlayLandSound() => PlayPooled(Instance?.landClip, 0.82f, 0.92f, 1.06f);
+    public static void PlayPickupSound() => PlayPooled(Instance?.pickupClip, 0.78f, 0.96f, 1.08f);
+    public static void PlaySwingWhooshSound() => PlayPooled(Instance?.swingWhooshClip, 0.65f, 0.92f, 1.08f);
+    public static void PlayTreeFallSound() => PlayPooled(Instance?.treeFallClip, 0.90f, 0.94f, 1.04f);
+    public static void PlayRockScrapeSound() => PlayPooled(Instance?.rockScrapeClip, 0.85f, 0.92f, 1.06f);
+    public static void PlayWoodCreakSound() => PlayPooled(Instance?.woodCreakClip, 0.82f, 0.95f, 1.05f);
+    public static void PlayTrapSnapSound() => PlayPooled(Instance?.trapSnapClip, 0.85f, 0.96f, 1.05f);
+    public static void PlayPlayerHurtSound() => PlayPooled(Instance?.playerHurtClip, 0.88f, 0.94f, 1.04f);
+    public static void PlayBridgeCompleteSound() => PlayPooled(Instance?.bridgeCompleteClip, 0.90f);
+    public static void PlayMountNeighSound() => PlayPooled(Instance?.horseNeighClip, 0.82f, 0.95f, 1.05f);
+    public static void PlaySwimStrokeSound() => PlayPooled(Instance?.swimStrokeClip ?? Instance?.stepWaterClips?[0], 0.70f, 0.92f, 1.08f);
 
     public static void PlayWildlifeCall(WildlifeCallKind kind)
     {

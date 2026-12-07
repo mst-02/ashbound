@@ -104,8 +104,12 @@ public class WaterHazard : MonoBehaviour
             return;
         }
 
+        float playerFeetY = playerObj.transform.position.y;
+        float surfaceY = SampleWaterSurfaceHeightAt(playerObj.transform.position);
+        ActiveWaterSurfaceY = surfaceY;
+
         // Standing on dry land, bridge, ship, cave, or safely wading in shallow shore water
-        if (IsPlayerOnSafeGroundOrShallowShore(playerObj.transform.position, out float seabedDepth))
+        if (IsPlayerOnSafeGroundOrShallowShore(playerObj.transform.position, surfaceY, out float seabedDepth))
         {
             if (isPlayerSwimming || isPlayerInShallowWater || isPlayerInDeepWater)
             {
@@ -118,11 +122,10 @@ public class WaterHazard : MonoBehaviour
             return;
         }
 
-        float playerFeetY = playerObj.transform.position.y;
-        float submersion = waterSurfaceY - playerFeetY;
+        float submersion = surfaceY - playerFeetY;
 
         // Hysteresis so player exits swimming smoothly when walking back onto shore
-        float enterDepth = isPlayerSwimming ? (swimStartDepth - 0.20f) : swimStartDepth;
+        float enterDepth = isPlayerSwimming ? (swimStartDepth - 0.22f) : swimStartDepth;
         if (submersion <= 0.05f || (seabedDepth >= 0f && seabedDepth < enterDepth))
         {
             if (isPlayerSwimming || isPlayerInShallowWater || isPlayerInDeepWater)
@@ -196,7 +199,30 @@ public class WaterHazard : MonoBehaviour
         }
     }
 
-    private bool IsPlayerOnSafeGroundOrShallowShore(Vector3 playerPos, out float seabedDepth)
+    private float SampleWaterSurfaceHeightAt(Vector3 playerPos)
+    {
+        float bestY = waterSurfaceY;
+        Ray ray = new Ray(new Vector3(playerPos.x, Mathf.Max(playerPos.y + 4.5f, 40f), playerPos.z), Vector3.down);
+        RaycastHit[] hits = Physics.RaycastAll(ray, 90f, ~0, QueryTriggerInteraction.Collide);
+        int waterLayer = LayerMask.NameToLayer("Water");
+
+        foreach (var h in hits)
+        {
+            if (h.collider == null || h.collider.transform.root == playerObj.transform.root) continue;
+            string n = h.collider.name.ToLowerInvariant();
+            bool isWaterSurface = (waterLayer >= 0 && h.collider.gameObject.layer == waterLayer) ||
+                                  n.Contains("river") || n.Contains("stream") || n.Contains("lake") ||
+                                  n.Contains("pond") || n.Contains("ocean") || n.Contains("water_plane") || n.Contains("waterplane");
+            if (!isWaterSurface) continue;
+            if (h.point.y > bestY && h.point.y <= playerPos.y + 3.2f)
+            {
+                bestY = h.point.y;
+            }
+        }
+        return bestY;
+    }
+
+    private bool IsPlayerOnSafeGroundOrShallowShore(Vector3 playerPos, float activeSurfaceY, out float seabedDepth)
     {
         seabedDepth = -1f;
         Ray ray = new Ray(playerPos + Vector3.up * 0.6f, Vector3.down);
@@ -210,23 +236,28 @@ public class WaterHazard : MonoBehaviour
 
             string hitName = hit.collider.name.ToLower();
             string rootName = hit.collider.transform.root.name.ToLower();
-            bool isOceanWater = hitName.Contains("ocean") || hitName.Contains("water_plane") || hitName.Contains("hazard");
-            if (isOceanWater) continue;
+            int waterLayer = LayerMask.NameToLayer("Water");
+            bool isWaterPlane = (waterLayer >= 0 && hit.collider.gameObject.layer == waterLayer) ||
+                                hitName.Contains("ocean") || hitName.Contains("water_plane") ||
+                                hitName.Contains("waterplane") || hitName.Contains("hazard") ||
+                                hitName.Contains("river") || hitName.Contains("stream") ||
+                                hitName.Contains("pond") || hitName.Contains("lake");
+            if (isWaterPlane) continue;
 
-            // Bridges, ships, buildables, and caves are always solid safe platforms
+            // Bridges, ships, buildables, and non-flooded cave floors above active water are solid platforms
             bool isPlatform = hit.collider.GetComponentInParent<RescueShip>() != null ||
                               hit.collider.GetComponentInParent<BuildableStructure>() != null ||
                               hitName.Contains("bridge") || hitName.Contains("deck") ||
                               hitName.Contains("ship") || hitName.Contains("cave") ||
                               rootName.Contains("bridge");
 
-            if (isPlatform && hit.distance <= 1.8f)
+            if (isPlatform && hit.distance <= 1.8f && (activeSurfaceY - hit.point.y) < swimStartDepth)
             {
                 return true;
             }
 
-            // Sample terrain / island / rock height relative to water surface
-            seabedDepth = waterSurfaceY - hit.point.y;
+            // Sample terrain / riverbed / rock height relative to local water surface
+            seabedDepth = activeSurfaceY - hit.point.y;
             float safeLimit = isPlayerSwimming ? (shallowMaxDepth - 0.15f) : shallowMaxDepth;
             return seabedDepth <= safeLimit;
         }
@@ -249,4 +280,5 @@ public class WaterHazard : MonoBehaviour
     public bool IsInDeepWater => isPlayerInDeepWater;
     public bool IsInShallowWater => isPlayerInShallowWater;
     public bool IsSwimming => isPlayerSwimming;
+    public float ActiveWaterSurfaceY { get; private set; } = 0f;
 }

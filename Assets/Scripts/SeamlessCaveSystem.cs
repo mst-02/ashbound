@@ -68,7 +68,7 @@ public class SeamlessCaveSystem : MonoBehaviour
                 hasPuzzleVault: false,
                 shovelSealed: false,
                 pickaxeSealed: true,
-                descendingBurrow: false
+                descendingBurrow: true
             );
         }
 
@@ -142,52 +142,286 @@ public class SeamlessCaveSystem : MonoBehaviour
 
     private static void PlugMountainPassTerrainHoles()
     {
-        if (GameObject.Find("TwinPeak_Pass_HolePlug") != null) return;
-        GameObject plugRoot = new GameObject("TwinPeak_Pass_HolePlug");
-        Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        Material slateMat = new Material(sh) { color = new Color(0.26f, 0.25f, 0.22f) };
-        slateMat.SetFloat("_Smoothness", 0.05f);
-
-        int patched = 0;
-        for (int gx = -68; gx <= 70; gx += 6)
+        GameObject terrainObj = GameObject.Find("Terrain.001");
+        MeshFilter terrainMf = terrainObj != null ? terrainObj.GetComponent<MeshFilter>() : null;
+        MeshRenderer terrainMr = terrainObj != null ? terrainObj.GetComponent<MeshRenderer>() : null;
+        Material patchMat = terrainMr != null && terrainMr.sharedMaterial != null ? terrainMr.sharedMaterial : null;
+        if (patchMat == null)
         {
-            for (int gz = -68; gz <= 10; gz += 6)
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            patchMat = new Material(sh) { color = new Color(0.42f, 0.52f, 0.22f) };
+        }
+
+        if (GameObject.Find("Terrain_LegacyCaveSealPatch") == null)
+        {
+            // Build fast world XZ -> UV lookup from intact vertices of Terrain.001 around the old river cave (-94..-38, -74..-36)
+            var uvSamples = new System.Collections.Generic.List<(Vector2 xz, Vector2 uv)>();
+            if (terrainMf != null && terrainMf.sharedMesh != null && terrainMf.sharedMesh.isReadable)
             {
-                Vector3 sample = new Vector3(gx, 95f, gz);
-                if (Physics.Raycast(sample, Vector3.down, out RaycastHit h, 140f, ~0, QueryTriggerInteraction.Ignore))
+                Mesh tm = terrainMf.sharedMesh;
+                Vector3[] tVerts = tm.vertices;
+                Vector2[] tUvs = tm.uv;
+                Transform tTr = terrainObj.transform;
+                if (tUvs != null && tUvs.Length == tVerts.Length)
                 {
-                    if (!WorldDropHelper.IsWaterCollider(h.collider) && h.point.y >= 2.2f) continue;
-                }
-                int solidNeighbors = 0;
-                Vector2[] dirs = { new(10f, 0f), new(-10f, 0f), new(0f, 10f), new(0f, -10f) };
-                float avgY = 0f;
-                foreach (var d in dirs)
-                {
-                    if (Physics.Raycast(new Vector3(gx + d.x, 95f, gz + d.y), Vector3.down, out RaycastHit nh, 140f, ~0, QueryTriggerInteraction.Ignore))
+                    for (int i = 0; i < tVerts.Length; i++)
                     {
-                        if (!WorldDropHelper.IsWaterCollider(nh.collider) && nh.point.y > 5.0f)
+                        Vector3 wp = tTr.TransformPoint(tVerts[i]);
+                        if (wp.x >= -96f && wp.x <= -36f && wp.z >= -76f && wp.z <= -36f)
+                            uvSamples.Add((new Vector2(wp.x, wp.z), tUvs[i]));
+                    }
+                }
+            }
+
+            Vector2 SampleNearestTerrainUV(float wx, float wz)
+            {
+                float bestD2 = float.MaxValue;
+                Vector2 bestUv = Vector2.zero;
+                for (int i = 0; i < uvSamples.Count; i++)
+                {
+                    float dx = uvSamples[i].xz.x - wx;
+                    float dz = uvSamples[i].xz.y - wz;
+                    float d2 = dx * dx + dz * dz;
+                    if (d2 < bestD2) { bestD2 = d2; bestUv = uvSamples[i].uv; }
+                }
+                return bestUv;
+            }
+
+            // Sample 1.0m grid covering old river cave cutout (-88..-44, -70..-42) with corner + sub-cell center check
+            const float step = 1.0f;
+            const float minX = -88f, maxX = -44f;
+            const float minZ = -70f, maxZ = -42f;
+            int cols = Mathf.RoundToInt((maxX - minX) / step) + 1;
+            int rows = Mathf.RoundToInt((maxZ - minZ) / step) + 1;
+
+            float[,] heights = new float[cols, rows];
+            bool[,] hasSolid = new bool[cols, rows];
+            bool[,] needsPatchCell = new bool[cols - 1, rows - 1];
+
+            for (int ix = 0; ix < cols; ix++)
+            {
+                float wx = minX + ix * step;
+                for (int iz = 0; iz < rows; iz++)
+                {
+                    float wz = minZ + iz * step;
+                    if (TryRaycastSolidTerrainOnly(wx, wz, terrainObj, out float hitY))
+                    {
+                        heights[ix, iz] = hitY;
+                        hasSolid[ix, iz] = true;
+                    }
+                }
+            }
+
+            // Iteratively fill missing vertex heights via harmonic smoothing from surrounding valid terrain rim
+            for (int pass = 0; pass < 45; pass++)
+            {
+                for (int ix = 0; ix < cols; ix++)
+                {
+                    for (int iz = 0; iz < rows; iz++)
+                    {
+                        if (hasSolid[ix, iz]) continue;
+
+                        float sum = 0f;
+                        int cnt = 0;
+                        int[] dxArr = { -1, 1, 0, 0, -1, 1, -1, 1 };
+                        int[] dzArr = { 0, 0, -1, 1, -1, -1, 1, 1 };
+                        for (int d = 0; d < 8; d++)
                         {
-                            solidNeighbors++;
-                            avgY += nh.point.y;
+                            int nx = ix + dxArr[d], nz = iz + dzArr[d];
+                            if (nx >= 0 && nx < cols && nz >= 0 && nz < rows && (hasSolid[nx, nz] || heights[nx, nz] > 0.5f))
+                            {
+                                sum += heights[nx, nz];
+                                cnt++;
+                            }
+                        }
+                        if (cnt > 0)
+                        {
+                            heights[ix, iz] = (sum / cnt);
                         }
                     }
                 }
-                if (solidNeighbors >= 2)
+            }
+
+            int anyPatchedCells = 0;
+            for (int ix = 0; ix < cols - 1; ix++)
+            {
+                float cx = minX + (ix + 0.5f) * step;
+                for (int iz = 0; iz < rows - 1; iz++)
                 {
-                    float targetY = avgY / solidNeighbors;
-                    GameObject slab = CreateSlab(plugRoot.transform, $"MountainPassPlug_{patched++}",
-                        new Vector3(gx, targetY - 1.5f, gz), new Vector3(11.5f, 3.2f, 11.5f), Quaternion.identity, slateMat);
-                    slab.isStatic = true;
+                    float cz = minZ + (iz + 0.5f) * step;
+                    bool holeDetected = !hasSolid[ix, iz] || !hasSolid[ix + 1, iz] || !hasSolid[ix, iz + 1] || !hasSolid[ix + 1, iz + 1]
+                        || !TryRaycastSolidTerrainOnly(cx, cz, terrainObj, out _);
+                    if (holeDetected)
+                    {
+                        // Expand 2-ring margin into valid rim so edges stitch tightly beneath surrounding triangles with zero hairline gaps
+                        for (int ox = Mathf.Max(0, ix - 2); ox <= Mathf.Min(cols - 2, ix + 2); ox++)
+                            for (int oz = Mathf.Max(0, iz - 2); oz <= Mathf.Min(rows - 2, iz + 2); oz++)
+                                needsPatchCell[ox, oz] = true;
+                        anyPatchedCells++;
+                    }
                 }
             }
+
+            if (anyPatchedCells > 0)
+            {
+                var pVerts = new System.Collections.Generic.List<Vector3>();
+                var pUvs = new System.Collections.Generic.List<Vector2>();
+                var pTris = new System.Collections.Generic.List<int>();
+                int[,] vertIndex = new int[cols, rows];
+                for (int ix = 0; ix < cols; ix++)
+                    for (int iz = 0; iz < rows; iz++)
+                        vertIndex[ix, iz] = -1;
+
+                int GetOrAddVert(int ix, int iz)
+                {
+                    if (vertIndex[ix, iz] >= 0) return vertIndex[ix, iz];
+                    float wx = minX + ix * step;
+                    float wz = minZ + iz * step;
+                    float wy = heights[ix, iz] + (hasSolid[ix, iz] ? -0.04f : 0.02f);
+                    vertIndex[ix, iz] = pVerts.Count;
+                    pVerts.Add(new Vector3(wx, wy, wz));
+                    pUvs.Add(SampleNearestTerrainUV(wx, wz));
+                    return vertIndex[ix, iz];
+                }
+
+                for (int ix = 0; ix < cols - 1; ix++)
+                {
+                    for (int iz = 0; iz < rows - 1; iz++)
+                    {
+                        if (!needsPatchCell[ix, iz]) continue;
+                        int v00 = GetOrAddVert(ix, iz);
+                        int v10 = GetOrAddVert(ix + 1, iz);
+                        int v01 = GetOrAddVert(ix, iz + 1);
+                        int v11 = GetOrAddVert(ix + 1, iz + 1);
+                        pTris.Add(v00); pTris.Add(v01); pTris.Add(v10);
+                        pTris.Add(v10); pTris.Add(v01); pTris.Add(v11);
+                    }
+                }
+
+                Mesh patchMesh = new Mesh { name = "Terrain_LegacyCaveSealPatch_Mesh" };
+                patchMesh.SetVertices(pVerts);
+                patchMesh.SetUVs(0, pUvs);
+                patchMesh.SetTriangles(pTris, 0);
+                patchMesh.RecalculateNormals();
+                patchMesh.RecalculateBounds();
+
+                GameObject patchGo = new GameObject("Terrain_LegacyCaveSealPatch");
+                patchGo.transform.position = Vector3.zero;
+                var pmf = patchGo.AddComponent<MeshFilter>();
+                pmf.sharedMesh = patchMesh;
+                var pmr = patchGo.AddComponent<MeshRenderer>();
+                pmr.sharedMaterial = patchMat;
+                var pmc = patchGo.AddComponent<MeshCollider>();
+                pmc.sharedMesh = patchMesh;
+                patchGo.isStatic = true;
+                Physics.SyncTransforms();
+                Debug.Log($"[SeamlessCaveSystem] Sealed old river cave terrain hole seamlessly ({pVerts.Count} verts, {pTris.Count / 3} tris using {patchMat.name}).");
+            }
         }
+
+        // Solid vertical cliff rockface seal across the legacy river canyon opening (-77..-55, z=-59..-54)
+        // Ensures neither player, horse, swimmer, nor camera can glitch behind or walk through the old river cave gap.
+        if (GameObject.Find("MountainPass_VerticalCliffBarrier") == null)
+        {
+            GameObject cliffRoot = new GameObject("MountainPass_VerticalCliffBarrier");
+            cliffRoot.isStatic = true;
+
+            Material cliffMat = new Material(patchMat)
+            {
+                color = new Color(0.56f, 0.58f, 0.48f)
+            };
+            if (cliffMat.HasProperty("_Smoothness")) cliffMat.SetFloat("_Smoothness", 0.05f);
+
+            // Sample solid canyon floor height at center of pass (-66, -57)
+            float floorBaseY = 9.0f;
+            if (TryRaycastSolidTerrainOnly(-66f, -57f, null, out float sampledY))
+                floorBaseY = sampledY;
+
+            // Main recessed solid rock wall collider & cliff core backing (impassable barrier)
+            CreateSlab(cliffRoot.transform, "RiverCanyon_CliffSealWall",
+                new Vector3(-66.0f, floorBaseY + 7.5f, -56.8f),
+                new Vector3(22.0f, 19.0f, 4.4f),
+                Quaternion.Euler(0f, 8f, 0f),
+                cliffMat,
+                withCollider: true);
+
+            // Organic sculpted mountain boulders & mossy stone buttresses flush along the cliff wall face
+            GameObject boulderPref = AshboundAssetRegistry.GetPrefab("Rock_Boulder_Prefab") ?? AshboundAssetRegistry.GetPrefab("Ground_Rock1_Prefab");
+            if (boulderPref != null)
+            {
+                Vector3[] cliffPos =
+                {
+                    new Vector3(-74.0f, floorBaseY + 2.5f, -55.8f),
+                    new Vector3(-70.0f, floorBaseY + 3.2f, -55.2f),
+                    new Vector3(-66.0f, floorBaseY + 3.6f, -55.0f),
+                    new Vector3(-62.0f, floorBaseY + 3.1f, -55.4f),
+                    new Vector3(-58.0f, floorBaseY + 2.4f, -56.0f),
+                    new Vector3(-71.5f, floorBaseY + 8.0f, -56.4f),
+                    new Vector3(-66.5f, floorBaseY + 9.2f, -56.1f),
+                    new Vector3(-61.0f, floorBaseY + 7.8f, -56.5f),
+                };
+                Vector3[] cliffScale =
+                {
+                    new Vector3(3.4f, 4.6f, 3.0f),
+                    new Vector3(3.8f, 5.2f, 3.2f),
+                    new Vector3(4.2f, 5.6f, 3.4f),
+                    new Vector3(3.8f, 5.1f, 3.2f),
+                    new Vector3(3.3f, 4.5f, 3.0f),
+                    new Vector3(4.0f, 4.8f, 3.2f),
+                    new Vector3(4.4f, 5.2f, 3.4f),
+                    new Vector3(4.0f, 4.6f, 3.2f),
+                };
+                for (int i = 0; i < cliffPos.Length; i++)
+                {
+                    GameObject b = Instantiate(boulderPref, cliffRoot.transform);
+                    b.name = $"RiverCanyon_CliffRock_{i}";
+                    b.transform.position = cliffPos[i];
+                    b.transform.rotation = Quaternion.Euler(0f, i * 47f, 0f);
+                    b.transform.localScale = cliffScale[i];
+                    foreach (var sg in b.GetComponentsInChildren<StoneGathering>(true))
+                    {
+                        if (Application.isPlaying) Destroy(sg);
+                        else DestroyImmediate(sg);
+                    }
+                    foreach (var mr in b.GetComponentsInChildren<Renderer>(true))
+                        if (mr != null) mr.sharedMaterial = cliffMat;
+                }
+            }
+            Physics.SyncTransforms();
+            Debug.Log($"[SeamlessCaveSystem] Built solid MountainPass_VerticalCliffBarrier at y={floorBaseY:F2} sealing old river cave wall.");
+        }
+    }
+
+    private static bool TryRaycastSolidTerrainOnly(float x, float z, GameObject terrainObj, out float hitY)
+    {
+        hitY = 0f;
+        RaycastHit[] hits = Physics.RaycastAll(new Vector3(x, 110f, z), Vector3.down, 190f, ~0, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider c = hits[i].collider;
+            if (c == null) continue;
+            if (WorldDropHelper.IsWaterCollider(c)) continue;
+            if (terrainObj != null && c.gameObject == terrainObj)
+            {
+                hitY = hits[i].point.y;
+                return true;
+            }
+            string n = c.gameObject.name.ToLowerInvariant();
+            if (c is TerrainCollider || n.Contains("terrain") || n.Contains("map"))
+            {
+                hitY = hits[i].point.y;
+                return true;
+            }
+        }
+        return false;
     }
 
     private static bool NeedsRebuild(string caveName)
     {
         GameObject existing = GameObject.Find(caveName);
         if (existing == null) return true;
-        if (existing.transform.Find("CaveLayout_V5") != null) return false;
+        if (existing.transform.Find("CaveLayout_V6") != null) return false;
         existing.name = caveName + "_LegacyRemoved";
         existing.SetActive(false);
         if (Application.isPlaying) Destroy(existing);
@@ -211,7 +445,7 @@ public class SeamlessCaveSystem : MonoBehaviour
         root.transform.position = groundPos - Vector3.up * 0.55f;
         // Forward points INSIDE the cave (-outDir)
         root.transform.rotation = Quaternion.LookRotation(-outDir, Vector3.up);
-        new GameObject("CaveLayout_V5").transform.SetParent(root.transform, false);
+        new GameObject("CaveLayout_V6").transform.SetParent(root.transform, false);
 
         Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
         Material stoneMat = new Material(shader) { color = stoneColor };
@@ -222,29 +456,32 @@ public class SeamlessCaveSystem : MonoBehaviour
         crystalMat.EnableKeyword("_EMISSION");
         crystalMat.SetColor("_EmissionColor", crystalColor * 1.4f);
 
-        float dropY = descendingBurrow ? -6.2f : -1.2f;
-        float mainZ = descendingBurrow ? 27.5f : 26.5f;
-        float roofH = descendingBurrow ? 6.4f : 7.8f;
+        float dropY = descendingBurrow ? -12.5f : -1.2f;
+        float mainZ = descendingBurrow ? 36.0f : 26.5f;
+        float roofH = descendingBurrow ? 6.2f : 7.8f;
 
         if (descendingBurrow)
         {
-            CreateSlab(root.transform, "Cave_Floor_DescentRamp", new Vector3(0f, -3.55f, 7.6f), new Vector3(6.8f, 2.6f, 19.0f), Quaternion.Euler(20.5f, 0f, 0f), floorMat);
+            // Steep 27.2-degree enclosed underground descent shaft burying MainHall roof -5.4m deep under the Island hills
+            CreateSlab(root.transform, "Cave_Floor_DescentRamp", new Vector3(0f, -7.39f, 10.70f), new Vector3(7.2f, 2.4f, 26.2f), Quaternion.Euler(27.17f, 0f, 0f), floorMat);
+            CreateSlab(root.transform, "Cave_MouthApron_L", new Vector3(-3.8f, -2.15f, 1.4f), new Vector3(2.8f, 2.2f, 3.6f), Quaternion.Euler(14f, 12f, 0f), stoneMat);
+            CreateSlab(root.transform, "Cave_MouthApron_R", new Vector3(3.8f, -2.15f, 1.4f), new Vector3(2.8f, 2.2f, 3.6f), Quaternion.Euler(14f, -12f, 0f), stoneMat);
+            CreateSlab(root.transform, "Cave_MouthApron_Sill", new Vector3(0f, -1.60f, 0.2f), new Vector3(6.8f, 2.0f, 4.4f), Quaternion.identity, floorMat);
         }
         else
         {
             CreateSlab(root.transform, "Cave_Floor_Ramp", new Vector3(0f, -1.25f, -2.0f), new Vector3(8.5f, 2.6f, 5.5f), Quaternion.Euler(-7f, 0f, 0f), floorMat);
             CreateSlab(root.transform, "Cave_Floor_Tunnel", new Vector3(0f, -1.6f, 8.8f), new Vector3(14.5f, 3.0f, 21.0f), Quaternion.Euler(3.5f, 0f, 0f), floorMat);
+            CreateSlab(root.transform, "Cave_MouthApron_L", new Vector3(-7.4f, -0.8f, 1.8f), new Vector3(8.2f, 4.8f, 10.5f), Quaternion.Euler(4f, 14f, 0f), stoneMat);
+            CreateSlab(root.transform, "Cave_MouthApron_R", new Vector3(7.4f, -0.8f, 1.8f), new Vector3(8.2f, 4.8f, 10.5f), Quaternion.Euler(4f, -14f, 0f), stoneMat);
+            CreateSlab(root.transform, "Cave_MouthApron_Sill", new Vector3(0f, -1.6f, 0.2f), new Vector3(17.5f, 2.4f, 9.5f), Quaternion.identity, floorMat);
         }
-        CreateSlab(root.transform, "Cave_MouthApron_L", new Vector3(-7.4f, -0.8f, 1.8f), new Vector3(8.2f, 4.8f, 10.5f), Quaternion.Euler(4f, 14f, 0f), stoneMat);
-        CreateSlab(root.transform, "Cave_MouthApron_R", new Vector3(7.4f, -0.8f, 1.8f), new Vector3(8.2f, 4.8f, 10.5f), Quaternion.Euler(4f, -14f, 0f), stoneMat);
-        CreateSlab(root.transform, "Cave_MouthApron_Sill", new Vector3(0f, -1.6f, 0.2f), new Vector3(17.5f, 2.4f, 9.5f), Quaternion.identity, floorMat);
 
-        // Grand cavernous Main Hall + Wide Alcove Wings + Deep Chamber + continuous sub-floor safety bedrock!
+        // Grand cavernous Main Hall + Wide Alcove Wings + continuous sub-floor safety bedrock
         CreateSlab(root.transform, "Cave_Floor_MainHall", new Vector3(0f, dropY - 1.1f, mainZ), new Vector3(26.0f, 3.0f, 29.0f), Quaternion.identity, floorMat);
         CreateSlab(root.transform, "Cave_Floor_LeftWing", new Vector3(-16.5f, dropY - 1.1f, mainZ), new Vector3(15.0f, 3.0f, 16.0f), Quaternion.identity, floorMat);
         CreateSlab(root.transform, "Cave_Floor_RightWing", new Vector3(16.5f, dropY - 1.1f, mainZ + 2.0f), new Vector3(15.0f, 3.0f, 16.0f), Quaternion.identity, floorMat);
-        CreateSlab(root.transform, "Cave_Floor_DeepChamber", new Vector3(0f, dropY - 1.1f, mainZ + 20.5f), new Vector3(20.0f, 3.0f, 18.0f), Quaternion.identity, floorMat);
-        CreateSlab(root.transform, "Cave_Foundation_Bedrock", new Vector3(0f, dropY - 2.6f, mainZ + 8.5f), new Vector3(50.0f, 2.2f, 52.0f), Quaternion.identity, floorMat);
+        CreateSlab(root.transform, "Cave_Foundation_Bedrock", new Vector3(0f, dropY - 2.6f, mainZ + 22.0f), new Vector3(50.0f, 2.2f, 82.0f), Quaternion.identity, floorMat);
 
         // Clear any trees or grass tufts blocking the cave mouth or sticking into the granite brow
         foreach (TreeGathering tree in FindObjectsByType<TreeGathering>(FindObjectsInactive.Exclude))
@@ -271,14 +508,16 @@ public class SeamlessCaveSystem : MonoBehaviour
             }
         }
 
-        // 2. Sculpted Organic Cave Boulder Archway + Flanking Crag Boulders (low sunken entrance for burrow!)
+        // 2. Sculpted Organic Cave Boulder Archway + Flanking Crag Boulders (wraps exterior cleanly with zero box corners!)
         GameObject boulderArchPref = AshboundAssetRegistry.GetPrefab("Cave_BoulderArch_3D");
         if (boulderArchPref != null)
         {
             GameObject bArch = Instantiate(boulderArchPref, root.transform);
             bArch.name = "Cave_SculptedBoulderArch";
             bArch.transform.localPosition = descendingBurrow ? new Vector3(0f, -0.75f, -0.2f) : new Vector3(0f, -0.60f, -0.2f);
-            bArch.transform.localScale = descendingBurrow ? new Vector3(1.18f, 1.05f, 1.35f) : new Vector3(1.28f, 1.32f, 1.48f);
+            bArch.transform.localScale = descendingBurrow ? new Vector3(1.36f, 1.24f, 1.48f) : new Vector3(1.28f, 1.32f, 1.48f);
+            var archMod = bArch.AddComponent<NavMeshModifier>();
+            archMod.ignoreFromBuild = true;
             foreach (var mr in bArch.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (mr != null)
@@ -295,12 +534,16 @@ public class SeamlessCaveSystem : MonoBehaviour
             CreateSlab(root.transform, "Cave_PortalLintel", new Vector3(0f, 4.3f, 0f), new Vector3(7.2f, 1.4f, 2.4f), Quaternion.identity, stoneMat);
         }
 
-        // Flanking natural mountain rock mounds (NO exterior portal torches — caves are pitch dark inside!)
+        // Flanking natural mountain rock mounds hiding exterior tunnel corners naturally (stripped of StoneGathering!)
         GameObject boulderPref = AshboundAssetRegistry.GetPrefab("Rock_Boulder_Prefab") ?? AshboundAssetRegistry.GetPrefab("Ground_Rock1_Prefab");
         if (boulderPref != null)
         {
-            Vector3[] flankPos = { new(-4.5f, -0.35f, 0.6f), new(4.5f, -0.35f, 0.6f), new(-5.4f, 0.6f, 5.5f), new(5.4f, 0.6f, 5.5f), new(0f, 4.6f, 5.6f), new(-3.2f, 3.8f, 3.6f), new(3.2f, 3.8f, 3.6f) };
-            Vector3[] flankScale = { new(2.1f, 2.9f, 2.5f), new(2.1f, 2.9f, 2.5f), new(2.9f, 3.3f, 4.1f), new(2.9f, 3.3f, 4.1f), new(4.8f, 2.2f, 4.8f), new(2.5f, 2.2f, 2.6f), new(2.5f, 2.2f, 2.6f) };
+            Vector3[] flankPos = descendingBurrow
+                ? new Vector3[] { new(-3.9f, -0.55f, 0.4f), new(3.9f, -0.55f, 0.4f), new(-4.1f, -0.50f, 3.1f), new(4.1f, -0.50f, 3.1f), new(0f, 2.25f, 2.2f), new(-2.7f, 1.55f, 1.8f), new(2.7f, 1.55f, 1.8f), new(-4.7f, -0.95f, 2.0f), new(4.7f, -0.95f, 2.0f) }
+                : new Vector3[] { new(-4.5f, -0.35f, 0.6f), new(4.5f, -0.35f, 0.6f), new(-5.4f, 0.6f, 5.5f), new(5.4f, 0.6f, 5.5f), new(0f, 4.6f, 5.6f), new(-3.2f, 3.8f, 3.6f), new(3.2f, 3.8f, 3.6f) };
+            Vector3[] flankScale = descendingBurrow
+                ? new Vector3[] { new(1.9f, 2.3f, 2.2f), new(1.9f, 2.3f, 2.2f), new(2.2f, 2.1f, 2.5f), new(2.2f, 2.1f, 2.5f), new(3.8f, 1.45f, 3.0f), new(2.1f, 1.5f, 2.2f), new(2.1f, 1.5f, 2.2f), new(2.4f, 1.4f, 3.2f), new(2.4f, 1.4f, 3.2f) }
+                : new Vector3[] { new(2.1f, 2.9f, 2.5f), new(2.1f, 2.9f, 2.5f), new(2.9f, 3.3f, 4.1f), new(2.9f, 3.3f, 4.1f), new(4.8f, 2.2f, 4.8f), new(2.5f, 2.2f, 2.6f), new(2.5f, 2.2f, 2.6f) };
             for (int f = 0; f < flankPos.Length; f++)
             {
                 GameObject rock = Instantiate(boulderPref, root.transform);
@@ -308,19 +551,27 @@ public class SeamlessCaveSystem : MonoBehaviour
                 rock.transform.localPosition = flankPos[f];
                 rock.transform.localRotation = Quaternion.Euler(0f, f * 52f, 0f);
                 rock.transform.localScale = flankScale[f];
+                foreach (var sg in rock.GetComponentsInChildren<StoneGathering>(true))
+                {
+                    if (Application.isPlaying) Destroy(sg);
+                    else DestroyImmediate(sg);
+                }
+                var cragMod = rock.AddComponent<NavMeshModifier>();
+                cragMod.ignoreFromBuild = true;
                 foreach (var r in rock.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = stoneMat;
             }
         }
 
-        // 3. Enclosed Deep Subterranean Cavern Corridors & Wings (100% void-proof sealed perimeter walls & high roof!)
+        // 3. Enclosed Deep Subterranean Cavern Corridors & Wings (100% void-proof & buried under hill terrain!)
         if (descendingBurrow)
         {
-            CreateSlab(root.transform, "Cave_Descent_WallL", new Vector3(-3.6f, -0.2f, 7.2f), new Vector3(1.8f, 6.2f, 18.0f), Quaternion.Euler(19f, 0f, 0f), stoneMat);
-            CreateSlab(root.transform, "Cave_Descent_WallR", new Vector3(3.6f, -0.2f, 7.2f), new Vector3(1.8f, 6.2f, 18.0f), Quaternion.Euler(19f, 0f, 0f), stoneMat);
-            CreateSlab(root.transform, "Cave_Descent_Roof", new Vector3(0f, 2.35f, 7.5f), new Vector3(8.6f, 1.5f, 18.0f), Quaternion.Euler(19f, 0f, 0f), stoneMat);
-            // Seal shoulder walls bridging Descent Tunnel (x=+-3.6) cleanly out to MainHall side walls (x=+-12.5)
-            CreateSlab(root.transform, "Cave_MainFrontShoulderL", new Vector3(-8.4f, dropY + 3.6f, mainZ - 14.0f), new Vector3(10.8f, 8.2f, 2.2f), Quaternion.identity, stoneMat);
-            CreateSlab(root.transform, "Cave_MainFrontShoulderR", new Vector3(8.4f, dropY + 3.6f, mainZ - 14.0f), new Vector3(10.8f, 8.2f, 2.2f), Quaternion.identity, stoneMat);
+            // Keep upper descent walls/roof slightly recessed below hillside (starts near z=3.2f) so ZERO grey boxes pierce outside!
+            CreateSlab(root.transform, "Cave_Descent_WallL", new Vector3(-4.0f, -5.2f, 12.6f), new Vector3(2.0f, 5.4f, 22.0f), Quaternion.Euler(27.17f, 0f, 0f), stoneMat);
+            CreateSlab(root.transform, "Cave_Descent_WallR", new Vector3(4.0f, -5.2f, 12.6f), new Vector3(2.0f, 5.4f, 22.0f), Quaternion.Euler(27.17f, 0f, 0f), stoneMat);
+            CreateSlab(root.transform, "Cave_Descent_Roof", new Vector3(0f, -2.5f, 13.8f), new Vector3(8.6f, 1.5f, 20.5f), Quaternion.Euler(27.17f, 0f, 0f), stoneMat);
+            // Seal shoulder walls bridging Descent Tunnel (x=+-4.0) cleanly out to MainHall side walls (x=+-12.5)
+            CreateSlab(root.transform, "Cave_MainFrontShoulderL", new Vector3(-8.6f, dropY + 3.2f, mainZ - 14.0f), new Vector3(10.4f, 7.0f, 2.2f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_MainFrontShoulderR", new Vector3(8.6f, dropY + 3.2f, mainZ - 14.0f), new Vector3(10.4f, 7.0f, 2.2f), Quaternion.identity, stoneMat);
         }
         else
         {
@@ -353,7 +604,7 @@ public class SeamlessCaveSystem : MonoBehaviour
         CreateSlab(root.transform, "Cave_DeepPortalR", new Vector3(9.5f, dropY + 3.6f, mainZ + 14.0f), new Vector3(7.5f, 8.6f, 2.2f), Quaternion.identity, stoneMat);
         CreateSlab(root.transform, "Cave_DeepPortalLintel", new Vector3(0f, dropY + 6.8f, mainZ + 14.0f), new Vector3(12.0f, 2.2f, 2.2f), Quaternion.identity, stoneMat);
 
-        if (boulderPref != null)
+        if (!descendingBurrow && boulderPref != null)
         {
             for (int r = 0; r < 3; r++)
             {
@@ -420,32 +671,88 @@ public class SeamlessCaveSystem : MonoBehaviour
             CaveMonsterAI ai = mon.AddComponent<CaveMonsterAI>();
             ai.isBat = spawnBat;
             ai.monsterTitle = hasPuzzleVault ? "Void Vault Crawler" : (spawnBat ? "Cave Shadow Bat" : "Cavern Stalker");
-            ai.maxHealth = spawnBat ? 55f : (hasPuzzleVault ? 125f : 95f);
-            ai.attackDamage = spawnBat ? 14f : 22f;
-            ai.moveSpeed = spawnBat ? 6.2f : 5.1f;
+            ai.maxHealth = spawnBat ? 55f : (hasPuzzleVault ? 110f : 85f);
+            ai.attackDamage = spawnBat ? 9f : 12f;
+            ai.moveSpeed = spawnBat ? 5.6f : 4.5f;
             ai.currentHealth = ai.maxHealth;
         }
 
-        // 6. Back Wall OR Puzzle-Locked Vault Chamber (Cave #3) — seamlessly sealed into DeepChamber!
+        // 6. Back Wall OR Puzzle-Locked Vault Chamber OR Multi-Stage Crawl + Squeeze Deep Sanctuary!
         if (hasPuzzleVault)
         {
             BuildPuzzleVaultWing(root.transform, stoneMat, floorMat, crystalMat, dropY, mainZ);
         }
         else
         {
-            // Deep back chamber walls & ceiling enclosure (100% sealed perimeter & roof)
-            CreateSlab(root.transform, "Cave_DeepWallL", new Vector3(-9.6f, dropY + 3.5f, mainZ + 20.5f), new Vector3(2.0f, 8.2f, 18.0f), Quaternion.identity, stoneMat);
-            CreateSlab(root.transform, "Cave_DeepWallR", new Vector3(9.6f, dropY + 3.5f, mainZ + 20.5f), new Vector3(2.0f, 8.2f, 18.0f), Quaternion.identity, stoneMat);
-            CreateSlab(root.transform, "Cave_DeepRoof", new Vector3(0f, dropY + roofH, mainZ + 20.5f), new Vector3(22.0f, 1.8f, 20.0f), Quaternion.identity, stoneMat);
-            CreateSlab(root.transform, "Cave_Wall_Back", new Vector3(0f, dropY + 3.5f, mainZ + 28.8f), new Vector3(22.0f, 8.4f, 2.0f), Quaternion.identity, stoneMat);
-            SpawnOreVein(root.transform, primaryOre, new Vector3(-5.5f, dropY + 0.4f, mainZ + 21.5f), crystalColor);
-            SpawnOreVein(root.transform, secondaryOre, new Vector3(5.5f, dropY + 0.4f, mainZ + 21.5f), crystalColor);
+            // Stage A: Low Crouch Crawl Passage (z = mainZ + 14..23, floor top dropY+0.4, low ceiling bottom dropY+1.55 -> 1.15m clearance!)
+            float crawlZ = mainZ + 18.5f;
+            CreateSlab(root.transform, "Cave_Floor_CrawlTunnel", new Vector3(0f, dropY - 1.1f, crawlZ), new Vector3(11.0f, 3.0f, 10.5f), Quaternion.identity, floorMat);
+            CreateSlab(root.transform, "Cave_Crawl_WallL", new Vector3(-4.7f, dropY + 3.5f, crawlZ), new Vector3(5.0f, 8.2f, 10.4f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_Crawl_WallR", new Vector3(4.7f, dropY + 3.5f, crawlZ), new Vector3(5.0f, 8.2f, 10.4f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_Crawl_LowCeiling", new Vector3(0f, dropY + 2.30f, crawlZ), new Vector3(5.2f, 1.50f, 9.4f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_Crawl_UpperSeal", new Vector3(0f, dropY + 4.90f, crawlZ), new Vector3(5.6f, 4.0f, 9.6f), Quaternion.identity, stoneMat);
+            AddPointLight(root.transform, "CrawlHintGlow", new Vector3(0f, dropY + 1.15f, mainZ + 13.6f), crystalColor, 8.5f, 1.3f);
+
+            // Stage B: Mid Chamber (z = mainZ + 23..37) with rich ore & separated cave guardians
+            float midZ = mainZ + 30.0f;
+            CreateSlab(root.transform, "Cave_Floor_MidChamber", new Vector3(0f, dropY - 1.1f, midZ), new Vector3(20.0f, 3.0f, 15.0f), Quaternion.identity, floorMat);
+            CreateSlab(root.transform, "Cave_MidFrontShoulderL", new Vector3(-6.4f, dropY + 3.5f, mainZ + 23.0f), new Vector3(8.4f, 8.2f, 2.0f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_MidFrontShoulderR", new Vector3(6.4f, dropY + 3.5f, mainZ + 23.0f), new Vector3(8.4f, 8.2f, 2.0f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_MidWallL", new Vector3(-9.6f, dropY + 3.5f, midZ), new Vector3(2.0f, 8.2f, 15.0f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_MidWallR", new Vector3(9.6f, dropY + 3.5f, midZ), new Vector3(2.0f, 8.2f, 15.0f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_MidRoof", new Vector3(0f, dropY + roofH, midZ), new Vector3(22.0f, 1.8f, 17.0f), Quaternion.identity, stoneMat);
+            SpawnOreVein(root.transform, primaryOre, new Vector3(-5.8f, dropY + 0.4f, midZ - 1.5f), crystalColor);
+            SpawnOreVein(root.transform, secondaryOre, new Vector3(5.8f, dropY + 0.4f, midZ + 1.5f), crystalColor);
+            AddPointLight(root.transform, "MidChamberGlow", new Vector3(0f, dropY + 3.2f, midZ), crystalColor, 14f, 1.4f);
+
+            // Stage C: Narrow Crevice Squeeze Passage (z = mainZ + 37..40.5, 0.52m fissure requiring [E] Squeeze!)
+            float squeezeZ = mainZ + 38.75f;
+            CreateSlab(root.transform, "Cave_Floor_Squeeze", new Vector3(0f, dropY - 1.1f, squeezeZ), new Vector3(10.0f, 3.0f, 5.0f), Quaternion.identity, floorMat);
+            CreateSlab(root.transform, "Cave_Crevice_PinchL", new Vector3(-5.15f, dropY + 3.5f, squeezeZ), new Vector3(9.78f, 8.2f, 3.6f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_Crevice_PinchR", new Vector3(5.15f, dropY + 3.5f, squeezeZ), new Vector3(9.78f, 8.2f, 3.6f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_Crevice_Roof", new Vector3(0f, dropY + roofH, squeezeZ), new Vector3(22.0f, 1.8f, 5.5f), Quaternion.identity, stoneMat);
+
+            GameObject squeezeObj = new GameObject("Cave_CreviceSqueezePassage");
+            squeezeObj.transform.SetParent(root.transform, false);
+            squeezeObj.transform.localPosition = new Vector3(0f, dropY + 1.6f, squeezeZ);
+            BoxCollider sqCol = squeezeObj.AddComponent<BoxCollider>();
+            sqCol.isTrigger = false;
+            sqCol.size = new Vector3(1.6f, 3.2f, 2.8f);
+            CaveSqueezePassage sqPassage = squeezeObj.AddComponent<CaveSqueezePassage>();
+            sqPassage.sideAWorld = root.transform.TransformPoint(new Vector3(0f, dropY + 1.45f, mainZ + 35.0f));
+            sqPassage.sideBWorld = root.transform.TransformPoint(new Vector3(0f, dropY + 1.45f, mainZ + 42.6f));
+            AddPointLight(root.transform, "CreviceBeckonLight", new Vector3(0f, dropY + 1.9f, squeezeZ + 2.2f), crystalColor, 11f, 2.0f);
+
+            // Stage D: Deep Sanctuary (z = mainZ + 40.5..57.5, sealed chamber beyond crevice!)
+            float sanctZ = mainZ + 49.0f;
+            CreateSlab(root.transform, "Cave_Floor_DeepChamber", new Vector3(0f, dropY - 1.1f, sanctZ), new Vector3(20.0f, 3.0f, 18.0f), Quaternion.identity, floorMat);
+            CreateSlab(root.transform, "Cave_DeepWallL", new Vector3(-9.6f, dropY + 3.5f, sanctZ), new Vector3(2.0f, 8.2f, 18.0f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_DeepWallR", new Vector3(9.6f, dropY + 3.5f, sanctZ), new Vector3(2.0f, 8.2f, 18.0f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_DeepRoof", new Vector3(0f, dropY + roofH, sanctZ), new Vector3(22.0f, 1.8f, 20.0f), Quaternion.identity, stoneMat);
+            CreateSlab(root.transform, "Cave_Wall_Back", new Vector3(0f, dropY + 3.5f, sanctZ + 8.6f), new Vector3(22.0f, 8.4f, 2.0f), Quaternion.identity, stoneMat);
+            SpawnOreVein(root.transform, primaryOre, new Vector3(-5.5f, dropY + 0.4f, sanctZ + 1.0f), crystalColor);
+            SpawnOreVein(root.transform, secondaryOre, new Vector3(5.5f, dropY + 0.4f, sanctZ + 1.0f), crystalColor);
+            AddPointLight(root.transform, "SanctuaryGlow", new Vector3(0f, dropY + 3.6f, sanctZ + 1.5f), crystalColor, 16f, 2.1f);
+
+            // Sanctuary Cave Stalker Guardian
+            GameObject deepMon = new GameObject($"{caveName}_SanctuaryGuardian");
+            deepMon.transform.SetParent(root.transform, false);
+            deepMon.transform.localPosition = new Vector3(0f, dropY + 0.45f, sanctZ - 1.5f);
+            deepMon.AddComponent<CapsuleCollider>();
+            CaveMonsterAI deepAi = deepMon.AddComponent<CaveMonsterAI>();
+            deepAi.isBat = false;
+            deepAi.monsterTitle = "Sanctuary Stalker";
+            deepAi.maxHealth = 105f;
+            deepAi.attackDamage = 14f;
+            deepAi.moveSpeed = 4.6f;
+            deepAi.currentHealth = deepAi.maxHealth;
+
             if (caveName == "Cave_1_IronCavern")
             {
                 GameObject core1 = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 core1.name = "ShipCore_ship_core_1";
                 core1.transform.SetParent(root.transform, false);
-                core1.transform.localPosition = new Vector3(0f, dropY + 1.05f, mainZ + 24.5f);
+                core1.transform.localPosition = new Vector3(0f, dropY + 1.05f, sanctZ + 4.5f);
                 core1.transform.localScale = Vector3.one * 0.62f;
                 core1.GetComponent<Renderer>().material.color = new Color(0.32f, 0.90f, 0.42f);
                 SphereCollider cb = core1.GetComponent<SphereCollider>();
@@ -459,7 +766,7 @@ public class SeamlessCaveSystem : MonoBehaviour
             {
                 GameObject ledger = new GameObject("SmugglerVault_StoryBoard");
                 ledger.transform.SetParent(root.transform, false);
-                ledger.transform.localPosition = new Vector3(0f, dropY + 0.35f, mainZ + 8.5f);
+                ledger.transform.localPosition = new Vector3(0f, dropY + 0.35f, sanctZ + 4.0f);
                 ledger.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 var lb = ledger.AddComponent<IslandLoreBoard>();
                 lb.boardTitle = "SMUGGLER'S HIDDEN LEDGER";
@@ -470,7 +777,7 @@ public class SeamlessCaveSystem : MonoBehaviour
             {
                 GameObject ledger = new GameObject("DesertBrimstone_StoryBoard");
                 ledger.transform.SetParent(root.transform, false);
-                ledger.transform.localPosition = new Vector3(0f, dropY + 0.35f, mainZ + 8.5f);
+                ledger.transform.localPosition = new Vector3(0f, dropY + 0.35f, sanctZ + 4.0f);
                 ledger.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 var lb = ledger.AddComponent<IslandLoreBoard>();
                 lb.boardTitle = "BRIMSTONE MINERS' CHRONICLE";
@@ -481,7 +788,7 @@ public class SeamlessCaveSystem : MonoBehaviour
             {
                 GameObject ledger = new GameObject("VolcanicCaldera_StoryBoard");
                 ledger.transform.SetParent(root.transform, false);
-                ledger.transform.localPosition = new Vector3(0f, dropY + 0.35f, mainZ + 8.5f);
+                ledger.transform.localPosition = new Vector3(0f, dropY + 0.35f, sanctZ + 4.0f);
                 ledger.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 var lb = ledger.AddComponent<IslandLoreBoard>();
                 lb.boardTitle = "CAPTAIN'S STORM SECRET";
@@ -494,7 +801,7 @@ public class SeamlessCaveSystem : MonoBehaviour
         {
             GameObject pSeal = new GameObject("PickaxeBreakable_BoulderSeal");
             pSeal.transform.SetParent(root.transform, false);
-            pSeal.transform.localPosition = new Vector3(0f, 0.1f, -0.35f);
+            pSeal.transform.localPosition = new Vector3(0f, -0.25f, 0.10f);
             var seal = pSeal.AddComponent<PickaxeCaveSeal>();
             seal.EnsureSetup();
 
@@ -695,6 +1002,14 @@ public class SeamlessCaveSystem : MonoBehaviour
         }
         Renderer r = go.GetComponent<Renderer>();
         if (r != null && mat != null) r.sharedMaterial = mat;
+
+        // Only walkable cave Floor & Ramp slabs should enter NavMeshSurface (prevents spiders from pathing onto roofs/walls!)
+        bool isWalkableSurface = name.Contains("Floor") || name.Contains("Ramp");
+        if (!isWalkableSurface)
+        {
+            var navMod = go.AddComponent<NavMeshModifier>();
+            navMod.ignoreFromBuild = true;
+        }
         return go;
     }
 
@@ -779,11 +1094,11 @@ public class SeamlessCaveSystem : MonoBehaviour
 
     private static void CarveIslandMeshOpenings(Transform islandRoot, Transform caveRoot, bool descendingBurrow)
     {
-        float halfW = descendingBurrow ? 2.20f : 3.40f;
-        float minLZ = descendingBurrow ? 0.05f : 0.05f;
-        float maxLZ = descendingBurrow ? 16.5f : 44.0f;
-        float maxRelY = descendingBurrow ? 3.8f : 12.0f;
-        float minRelY = -4.5f;
+        float halfW = descendingBurrow ? 2.15f : 3.40f;
+        float minLZ = 0.05f;
+        float maxLZ = descendingBurrow ? 15.0f : 44.0f;
+        float maxRelY = descendingBurrow ? 3.2f : 12.0f;
+        float minRelY = descendingBurrow ? -8.5f : -4.5f;
 
         bool PointInCut(Vector3 lp) =>
             lp.x >= -halfW && lp.x <= halfW &&

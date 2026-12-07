@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4230064666659289856}
   - component: {fileID: 592976752198172864}
-  - component: {fileID: 2272488368280147152}
+  - component: {fileID: 1725506159285991477}
   m_Layer: 0
   m_Name: Worktable_Station_Prefab
   m_TagString: Untagged
@@ -55,7 +55,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.95, y: 0.9, z: 1.05}
   m_Center: {x: 0, y: 0.45, z: 0}
---- !u!114 &2272488368280147152
+--- !u!114 &1725506159285991477
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

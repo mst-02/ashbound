@@ -10,10 +10,6 @@ newmtl HorseMane
 Kd 0.1200 0.0800 0.0600
 illum 2
 
-newmtl HorseBridle
-Kd 0.3000 0.1600 0.0800
-illum 2
-
 newmtl EyeSclera
 Kd 0.9700 0.9700 0.9600
 illum 2

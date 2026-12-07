@@ -169,5 +169,5 @@ MonoBehaviour:
   hitsToDie: 2
   currentHits: 0
   isDead: 0
-  fishItemData: {fileID: 11400000, guid: b5dac83013576f54bbc0f589a6f725ad, type: 2}
+  fishItemData: {fileID: 11400000, guid: 72f299679cd60664bbe5c26d51f4b122, type: 2}
   meatYield: 1

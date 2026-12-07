@@ -24,8 +24,8 @@ public class ShovelDiggableCaveEntrance : MonoBehaviour, IInteractable
         barrierCollider = GetComponent<BoxCollider>();
         if (barrierCollider == null) barrierCollider = gameObject.AddComponent<BoxCollider>();
         barrierCollider.isTrigger = false;
-        barrierCollider.center = new Vector3(0f, 1.5f, 0f);
-        barrierCollider.size = new Vector3(4.6f, 3.2f, 2.8f);
+        barrierCollider.center = new Vector3(0f, 1.8f, 0f);
+        barrierCollider.size = new Vector3(5.8f, 4.2f, 2.8f);
 
         if (moundVisual == null)
         {

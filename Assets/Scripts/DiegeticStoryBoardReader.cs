@@ -84,7 +84,7 @@ public class IslandLoreBoard : MonoBehaviour, IInteractable
 
         string fullText = string.IsNullOrEmpty(boardBody)
             ? (boardTitle ?? "NOTICE").ToUpperInvariant()
-            : $"{(boardTitle ?? "NOTICE").ToUpperInvariant()}\n\n{WrapSignText(boardBody, 34)}";
+            : $"{(boardTitle ?? "NOTICE").ToUpperInvariant()}\n\n{WrapSignText(boardBody, 30)}";
 
         GameObject txtGo = new GameObject("Sign_3DText");
         txtGo.transform.SetParent(plaque.transform, false);
@@ -93,13 +93,31 @@ public class IslandLoreBoard : MonoBehaviour, IInteractable
         txtGo.transform.localScale = new Vector3(0.042f / 1.28f, 0.042f / 0.64f, 1f);
         TextMesh tm = txtGo.AddComponent<TextMesh>();
         tm.text = fullText;
-        tm.fontSize = 30;
-        tm.characterSize = 0.22f;
+        tm.fontSize = 48;
+        tm.characterSize = ComputeFittedCharacterSize(fullText, 1.28f, 0.64f);
+        tm.lineSpacing = 1.05f;
         tm.anchor = TextAnchor.MiddleCenter;
         tm.alignment = TextAlignment.Center;
         tm.fontStyle = FontStyle.Bold;
         tm.color = new Color(0.11f, 0.07f, 0.04f);
         DiegeticStoryBoardReader.ApplyFrontOnlyTextMaterial(tm, tm.color);
+    }
+
+    public static float ComputeFittedCharacterSize(string text, float plaqueWidthMeters, float plaqueHeightMeters)
+    {
+        if (string.IsNullOrEmpty(text)) return 0.34f;
+        string[] lines = text.Split('\n');
+        int lineCount = Mathf.Max(2, lines.Length);
+        int maxCols = 14;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Length > maxCols) maxCols = lines[i].Length;
+        }
+        // With fontSize=48 & worldScale=0.042, 1 line height ~= 0.2016 * characterSize meters
+        const float metersPerCharUnit = 0.2016f;
+        float byHeight = (plaqueHeightMeters * 0.80f / lineCount) / metersPerCharUnit;
+        float byWidth = (plaqueWidthMeters * 0.84f / (maxCols * 0.56f)) / metersPerCharUnit;
+        return Mathf.Clamp(Mathf.Min(byHeight, byWidth), 0.045f, 0.58f);
     }
 
     private static string WrapSignText(string raw, int maxCols)

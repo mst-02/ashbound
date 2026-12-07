@@ -76,11 +76,6 @@ public class StoneGathering : MonoBehaviour
             new Color(0.68f, 0.62f, 0.45f),
             12, 3.8f, 0.085f);
 
-        if (UIManager.Instance != null)
-        {
-            UIManager.Instance.ShowTemporaryPrompt($"⛏️ Mining Boulder... ({currentHits}/{hitsToDestroy})", 0.9f);
-        }
-
         if (currentHits >= hitsToDestroy)
         {
             MineDown();

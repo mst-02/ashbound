@@ -93,8 +93,12 @@ public static class WorldDropHelper
     public static bool TrySampleSolidGround(Vector3 xzOrigin, Transform selfRoot, out Vector3 groundPoint)
     {
         groundPoint = xzOrigin;
-        Vector3 rayStart = new Vector3(xzOrigin.x, xzOrigin.y + 8f, xzOrigin.z);
-        RaycastHit[] hits = Physics.RaycastAll(rayStart, Vector3.down, 195f, ~0, QueryTriggerInteraction.Ignore);
+
+        // Detect interior cave/building ceiling overhead so drops & snaps never teleport up onto the roof!
+        bool underRoof = HasOverheadRoof(xzOrigin, selfRoot);
+        float upOffset = underRoof ? 1.15f : 8f;
+        Vector3 rayStart = new Vector3(xzOrigin.x, xzOrigin.y + upOffset, xzOrigin.z);
+        RaycastHit[] hits = Physics.RaycastAll(rayStart, Vector3.down, underRoof ? 24f : 195f, ~0, QueryTriggerInteraction.Ignore);
 
         float bestY = float.MinValue;
         bool found = false;
@@ -103,6 +107,9 @@ public static class WorldDropHelper
         {
             var hit = hits[i];
             if (IsIgnoredDropCollider(hit.collider, selfRoot)) continue;
+            if (underRoof && hit.point.y > xzOrigin.y + 1.25f) continue;
+            string low = hit.collider.gameObject.name.ToLowerInvariant();
+            if (underRoof && (low.Contains("roof") || low.Contains("ceiling") || low.Contains("stalactite") || low.Contains("lintel"))) continue;
             if (hit.point.y > bestY)
             {
                 bestY = hit.point.y;
@@ -112,6 +119,23 @@ public static class WorldDropHelper
         }
 
         return found;
+    }
+
+    private static bool HasOverheadRoof(Vector3 pos, Transform selfRoot)
+    {
+        RaycastHit[] upHits = Physics.RaycastAll(pos + Vector3.up * 0.35f, Vector3.up, 22f, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < upHits.Length; i++)
+        {
+            Collider c = upHits[i].collider;
+            if (c == null || c.isTrigger) continue;
+            if (selfRoot != null && c.transform.root == selfRoot) continue;
+            if (IsWaterCollider(c)) continue;
+            string ln = c.gameObject.name.ToLowerInvariant();
+            if (ln.Contains("tree") || ln.Contains("leaves") || ln.Contains("branch")) continue;
+            if (c.GetComponentInParent<TreeGathering>() != null || c.GetComponentInParent<PickaxeCaveSeal>() != null) continue;
+            return true;
+        }
+        return false;
     }
 
     public static void SnapTransformToGround(Transform target, float yOffset = 0.04f)

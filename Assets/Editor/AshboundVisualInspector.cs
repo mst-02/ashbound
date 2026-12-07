@@ -193,11 +193,19 @@ public static class AshboundVisualInspector
             cam.transform.LookAt(cPos + cave1.transform.forward * 12f + Vector3.up * 1.0f);
             RenderCameraToPng(cam, Path.Combine(OutputDir, "15d_Island1_TwinPeakCave_Opened.png"));
 
-            // Step inside Cave_1 Main Hall looking toward DeepChamber & Iron/Crystal veins!
-            cam.transform.position = cPos + cave1.transform.forward * 15.5f + Vector3.up * 2.6f;
-            cam.transform.LookAt(cPos + cave1.transform.forward * 40f + Vector3.up * 0.4f);
+            // Step inside Cave_1 Main Hall looking toward Low Crawl Tunnel & Iron/Crystal veins!
+            cam.transform.position = cPos + cave1.transform.forward * 28.0f - Vector3.up * 9.8f;
+            cam.transform.LookAt(cPos + cave1.transform.forward * 50.0f - Vector3.up * 10.6f);
             RenderCameraToPng(cam, Path.Combine(OutputDir, "15e_Cave1_ExpandedInterior.png"));
         }
+
+        // 5b. Capture Sealed Old River Cave Hole & Vertical Cliff Barrier ((-66, -56) beside River.001)
+        Vector3 riverPatchLook = new Vector3(-66f, 12f, -56f);
+        if (WorldDropHelper.TrySampleSolidGround(riverPatchLook + Vector3.up * 50f, null, out Vector3 rGround))
+            riverPatchLook = new Vector3(-66f, Mathf.Max(rGround.y + 2.5f, 12f), -56f);
+        cam.transform.position = new Vector3(-86f, 25f, -34f);
+        cam.transform.LookAt(riverPatchLook);
+        RenderCameraToPng(cam, Path.Combine(OutputDir, "15g_RiverCaveHole_Sealed.png"));
 
         // 6. Capture Secret Shovel-Diggable Cave #2 Sealed -> Excavated
         GameObject cave1B = GameObject.Find("Cave_1B_SmugglerHollow");
@@ -332,14 +340,14 @@ public static class AshboundVisualInspector
         RenderCameraToPng(cam, Path.Combine(OutputDir, "17b_Island1_AllAnimals_And_Feather_Lineup.png"));
         foreach (GameObject s in showcased) if (s != null) UnityEngine.Object.DestroyImmediate(s);
 
-        // 8c. Realistic Scale & Anatomy Showcase: Hero (1.70m) standing beside Cow (1.16x), Horse (1.06x), Deer (1.05x), Wolf (1.04x), Rabbit (0.80x)
+        // 8c. Realistic Scale & Anatomy Showcase: Hero (1.72m) standing beside Horse (0.86x), Cow (1.04x), Pig (0.80x), Boar (0.78x), Bear (0.96x)
         var heroCompare = new System.Collections.Generic.List<GameObject>();
         (string key, float xOff, float scale)[] compareSpecs = {
-            ("Creature_Horse_3D", -3.9f, 1.06f),
-            ("Creature_Cow_3D",   -2.0f, 1.16f),
-            ("Creature_Pig_3D",    1.3f, 0.90f),
-            ("Creature_Boar_3D",   2.6f, 1.02f),
-            ("Creature_Bear_3D",   4.2f, 1.12f),
+            ("Creature_Horse_3D", -3.9f, 0.86f),
+            ("Creature_Cow_3D",   -2.0f, 1.04f),
+            ("Creature_Pig_3D",    1.3f, 0.80f),
+            ("Creature_Boar_3D",   2.6f, 0.78f),
+            ("Creature_Bear_3D",   4.2f, 0.96f),
         };
         if (playerGo != null)
         {
@@ -1145,25 +1153,25 @@ public static class AshboundVisualInspector
         AshboundRuntimeSceneBootstrap.RunGameplaySceneSetup();
         GameObject hull = GameObject.Find("Wreck_TimberHull");
         int solidHullCols = 0;
-        bool hasEntryRamp = false, hasSternWall = false, hasMastWall = false;
+        bool hasEntryRamp = false, hasPortWall = false, hasStarboardWall = false;
         if (hull != null)
         {
             foreach (Collider c in hull.GetComponentsInChildren<Collider>(true))
                 if (c != null && c.enabled && !c.isTrigger) solidHullCols++;
             hasEntryRamp = hull.transform.Find("HullCol_EntryRamp") != null;
-            hasSternWall = hull.transform.Find("HullCol_Stern") != null;
-            hasMastWall = hull.transform.Find("HullCol_Mast") != null;
+            hasPortWall = hull.transform.Find("HullCol_PortWall") != null;
+            hasStarboardWall = hull.transform.Find("HullCol_StarboardWall") != null;
         }
         GameObject relocatedPlayer = GameObject.FindWithTag("Player") ?? GameObject.Find("player");
         float campDist = relocatedPlayer != null
-            ? Vector2.Distance(new Vector2(relocatedPlayer.transform.position.x, relocatedPlayer.transform.position.z), new Vector2(-94f, 114f))
+            ? Vector2.Distance(new Vector2(relocatedPlayer.transform.position.x, relocatedPlayer.transform.position.z), new Vector2(-214f, -92f))
             : 999f;
-        if (solidHullCols < 4 || !hasEntryRamp || hasSternWall || hasMastWall || campDist > 22f)
+        if (solidHullCols < 5 || !hasEntryRamp || !hasPortWall || !hasStarboardWall || campDist > 26f)
         {
-            Debug.LogError($"[SelfCheck FAIL] Shipwreck/Spawn check: solidCols={solidHullCols}, ramp={hasEntryRamp}, sternWall={hasSternWall}, mastWall={hasMastWall}, campDist={campDist:F1}m");
+            Debug.LogError($"[SelfCheck FAIL] Shipwreck/Spawn check: solidCols={solidHullCols}, ramp={hasEntryRamp}, port={hasPortWall}, stbd={hasStarboardWall}, campDist={campDist:F1}m");
             failures++;
         }
-        else Debug.Log($"[SelfCheck PASS] Wreck_TimberHull walkable (solidCols={solidHullCols}, open entry ramp, no blocking stern/mast walls) & Player relocated West ({campDist:F1}m from target).");
+        else Debug.Log($"[SelfCheck PASS] Wreck_TimberHull walkable with tight plank colliders (solidCols={solidHullCols}) & Player relocated West ({campDist:F1}m from target).");
 
         SailorIntroNote sailor = UnityEngine.Object.FindAnyObjectByType<SailorIntroNote>();
         if (sailor == null || sailor is IInteractable)
@@ -1301,7 +1309,7 @@ public static class AshboundVisualInspector
             we.MaintainEcosystem();
         }
         int i1Rabbits = 0, desertRabbits = 0, floatingAnimals = 0, nearStartPredators = 0;
-        Vector3 startSpawn = new Vector3(-96f, 6f, 116f);
+        Vector3 startSpawn = new Vector3(-214f, 6f, -92f);
         foreach (var fa in UnityEngine.Object.FindObjectsByType<FarmAnimalAI>(FindObjectsInactive.Exclude))
         {
             InvokeLifecycle(fa, "Awake");
@@ -1332,15 +1340,87 @@ public static class AshboundVisualInspector
         SeamlessCaveSystem.EnsureCreatedRuntime();
         GameObject c1 = GameObject.Find("Cave_1_IronCavern");
         GameObject c1B = GameObject.Find("Cave_1B_SmugglerHollow");
-        if (c1 == null || c1B == null || GameObject.Find("CaveLayout_V5") == null)
+        GameObject riverCliffBarrier = GameObject.Find("MountainPass_VerticalCliffBarrier");
+        if (c1 == null || c1B == null || GameObject.Find("CaveLayout_V6") == null || riverCliffBarrier == null)
         {
-            Debug.LogError("[SelfCheck FAIL] CaveLayout_V5 caves missing!");
+            Debug.LogError($"[SelfCheck FAIL] CaveLayout_V6 or MountainPass_VerticalCliffBarrier missing! c1={c1 != null}, c1B={c1B != null}, v6={GameObject.Find("CaveLayout_V6") != null}, cliff={riverCliffBarrier != null}");
             failures++;
         }
         else
         {
             var seal1 = c1.GetComponentInChildren<PickaxeCaveSeal>(true);
-            if (seal1 != null) for (int s = 0; s < 5; s++) seal1.OnPickaxeStrike(c1.transform.position);
+            int sealRendsBefore = 0;
+            if (seal1 != null)
+            {
+                foreach (var r in seal1.GetComponentsInChildren<Renderer>(true))
+                    if (r != null && r.enabled && r.gameObject.activeInHierarchy) sealRendsBefore++;
+                for (int s = 0; s < 5; s++) seal1.OnPickaxeStrike(c1.transform.position);
+            }
+            if (seal1 == null || sealRendsBefore < 6 || !seal1.isCleared)
+            {
+                Debug.LogError($"[SelfCheck FAIL] PickaxeCaveSeal visibility/break: seal={seal1 != null}, rendsBefore={sealRendsBefore}, cleared={seal1?.isCleared}");
+                failures++;
+            }
+            else Debug.Log($"[SelfCheck PASS] PickaxeCaveSeal visible ({sealRendsBefore} boulders) and shattered in 5 Pickaxe hits.");
+
+            // Verify inside-cave Ore drop stays ON the cave floor (never snapped up to the mountain roof overhead!)
+            var oreNode = c1.GetComponentInChildren<CaveOreNode>(true);
+            if (oreNode != null)
+            {
+                Vector3 orePos = oreNode.transform.position;
+                int dropsBefore = UnityEngine.Object.FindObjectsByType<WorldPickup>(FindObjectsInactive.Exclude).Length;
+                for (int h = 0; h < 4; h++) oreNode.MineHit(true);
+                bool foundInsideCave = false;
+                var allPickups = UnityEngine.Object.FindObjectsByType<WorldPickup>(FindObjectsInactive.Exclude);
+                for (int pi = 0; pi < allPickups.Length; pi++)
+                {
+                    if (allPickups[pi] == null) continue;
+                    Vector3 dp = allPickups[pi].transform.position;
+                    if (Vector2.Distance(new Vector2(dp.x, dp.z), new Vector2(orePos.x, orePos.z)) < 2.2f && Mathf.Abs(dp.y - orePos.y) < 1.8f)
+                        foundInsideCave = true;
+                }
+                if (!foundInsideCave || allPickups.Length <= dropsBefore)
+                {
+                    Debug.LogError($"[SelfCheck FAIL] CaveOreNode drop did not land inside cave floor! oreY={orePos.y:F2}, dropsBefore={dropsBefore}, after={allPickups.Length}");
+                    failures++;
+                }
+                else Debug.Log($"[SelfCheck PASS] CaveOreNode ore drop landed on cave floor cleanly (oreY={orePos.y:F2}).");
+            }
+
+            // Verify Legacy River Cave Terrain Hole (-80..-54, -62..-50) is 100% solid (using RaycastAll skipping water surface above riverbed!)
+            int riverVoidMisses = 0;
+            for (int rx = -80; rx <= -54; rx += 4)
+            {
+                for (int rz = -62; rz <= -50; rz += 4)
+                {
+                    bool hitSolid = false;
+                    RaycastHit[] rhs = Physics.RaycastAll(new Vector3(rx, 80f, rz), Vector3.down, 140f, ~0, QueryTriggerInteraction.Ignore);
+                    for (int ri = 0; ri < rhs.Length; ri++)
+                    {
+                        if (rhs[ri].collider != null && !WorldDropHelper.IsWaterCollider(rhs[ri].collider))
+                        {
+                            hitSolid = true;
+                            break;
+                        }
+                    }
+                    if (!hitSolid)
+                    {
+                        riverVoidMisses++;
+                        Debug.LogWarning($"[SelfCheck] River hole miss at ({rx},{rz})");
+                    }
+                }
+            }
+            var patchObj = GameObject.Find("Terrain_LegacyCaveSealPatch");
+            Mesh pMesh = patchObj != null ? patchObj.GetComponent<MeshFilter>()?.sharedMesh : null;
+            bool upNormals = pMesh != null && pMesh.normals != null && pMesh.normals.Length > 0 && pMesh.normals[0].y > 0.1f;
+            float pMinY = pMesh != null ? pMesh.bounds.min.y : -999f;
+            float pMaxY = pMesh != null ? pMesh.bounds.max.y : -999f;
+            if (patchObj == null || riverVoidMisses > 0 || !upNormals || pMinY < 0.5f)
+            {
+                Debug.LogError($"[SelfCheck FAIL] Legacy River Cave terrain hole still open! patch={patchObj != null}, misses={riverVoidMisses}, upNormals={upNormals}, boundsY={pMinY:F2}..{pMaxY:F2}");
+                failures++;
+            }
+            else Debug.Log($"[SelfCheck PASS] Legacy River Cave terrain hole sealed solidly with Terrain_Mat (0 void misses, boundsY={pMinY:F2}..{pMaxY:F2}).");
             Vector3 probeStart = c1.transform.position - c1.transform.forward * 2.5f + Vector3.up * 1.4f;
             bool blockedByTerrain = false;
             if (Physics.Raycast(probeStart, c1.transform.forward, out RaycastHit caveHit, 9f, ~0, QueryTriggerInteraction.Ignore))
@@ -1348,17 +1428,24 @@ public static class AshboundVisualInspector
                 if (caveHit.collider.gameObject.name.IndexOf("final_map3", StringComparison.OrdinalIgnoreCase) >= 0)
                     blockedByTerrain = true;
             }
-            // Verify DeepChamber & MainHall floors inside Cave 1 are reachable with zero void gaps!
+            // Verify DeepChamber, MidChamber, Crawl & MainHall floors inside Cave 1 are reachable with zero void gaps!
             bool voidHoleFound = false;
-            float[] testZ = { 12f, 26.5f, 40.5f, 47.0f };
+            float[] testZ = { 12f, 36f, 54.5f, 66f, 85f };
             for (int zi = 0; zi < testZ.Length; zi++)
             {
-                Vector3 floorOrigin = c1.transform.position + c1.transform.forward * testZ[zi] + Vector3.up * 1.5f;
-                if (!Physics.Raycast(floorOrigin, Vector3.down, out RaycastHit fHit, 8.5f, ~0, QueryTriggerInteraction.Ignore))
+                Vector3 floorOrigin = c1.transform.position + c1.transform.forward * testZ[zi] - Vector3.up * 1.0f;
+                if (!Physics.Raycast(floorOrigin, Vector3.down, out RaycastHit fHit, 18.5f, ~0, QueryTriggerInteraction.Ignore))
                 {
                     Debug.LogError($"[SelfCheck FAIL] Cave_1 missing floor at z={testZ[zi]}!");
                     voidHoleFound = true;
                 }
+            }
+            bool hasSqueeze = c1.GetComponentInChildren<CaveSqueezePassage>(true) != null;
+            bool hasLowCrawl = c1.transform.Find("Cave_Crawl_LowCeiling") != null;
+            if (!hasSqueeze || !hasLowCrawl)
+            {
+                Debug.LogError($"[SelfCheck FAIL] Cave_1 missing expanded chambers: squeeze={hasSqueeze}, crawl={hasLowCrawl}");
+                voidHoleFound = true;
             }
             var dig1B = c1B.GetComponentInChildren<ShovelDiggableCaveEntrance>(true);
             if (dig1B != null) for (int d = 0; d < 4; d++) dig1B.AdvanceDig(c1B.transform.position);
@@ -1375,7 +1462,7 @@ public static class AshboundVisualInspector
                 Debug.LogError($"[SelfCheck FAIL] Cave cutout/floor: cave1Blocked={blockedByTerrain}, cave1BShaftBlocked={shaftBlocked}, voidHole={voidHoleFound}");
                 failures++;
             }
-            else Debug.Log("[SelfCheck PASS] Both Island 1 expanded cave cutouts & deep chamber floors solid (no void holes)!");
+            else Debug.Log("[SelfCheck PASS] Both Island 1 expanded V6 cave cutouts, Crouch Crawl, [E] Crevice Squeeze & Deep Sanctuary solid (no void holes)!");
         }
 
         // 4b. Mount Saddle Pose & Horse Riding Check
@@ -1386,7 +1473,7 @@ public static class AshboundVisualInspector
             InvokeLifecycle(testMount, "Awake");
             testMount.MountPlayer(playerObj);
             float riderRelY = playerObj.transform.position.y - testMount.transform.position.y;
-            if (PlayerMovement.ActiveMount != testMount || riderRelY < 1.50f)
+            if (PlayerMovement.ActiveMount != testMount || riderRelY < 1.30f)
             {
                 Debug.LogError($"[SelfCheck FAIL] Mount seat wrong height: active={PlayerMovement.ActiveMount == testMount}, riderRelY={riderRelY:F2}");
                 failures++;
@@ -1573,7 +1660,7 @@ public static class AshboundVisualInspector
         int nearChickens = 0;
         foreach (var ch in UnityEngine.Object.FindObjectsByType<ChickenAI>(FindObjectsInactive.Exclude))
         {
-            if (ch != null && Vector2.Distance(new Vector2(ch.transform.position.x, ch.transform.position.z), new Vector2(-96f, 116f)) < 40f)
+            if (ch != null && Vector2.Distance(new Vector2(ch.transform.position.x, ch.transform.position.z), new Vector2(-214f, -92f)) < 32f)
                 nearChickens++;
         }
         int i1Trees = 0, badRiverTrees = 0, badPeakTrees = 0;
@@ -1710,5 +1797,47 @@ public static class AshboundVisualInspector
                 }
             }
         }
+    }
+
+    public static void ProbeIsland1DeepAudit()
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity", OpenSceneMode.Single);
+        Physics.SyncTransforms();
+
+        GameObject tObj = GameObject.Find("Terrain.001");
+        if (tObj != null)
+        {
+            var tRend = tObj.GetComponent<Renderer>();
+            var tMf = tObj.GetComponent<MeshFilter>();
+            Debug.Log($"[DeepAudit TerrainMat] mat={(tRend?.sharedMaterial != null ? tRend.sharedMaterial.name + " shader=" + tRend.sharedMaterial.shader.name : "null")} hasTex={(tRend?.sharedMaterial?.mainTexture != null)} mesh={(tMf?.sharedMesh != null ? tMf.sharedMesh.name + " rw=" + tMf.sharedMesh.isReadable + " v=" + tMf.sharedMesh.vertexCount + " colors=" + tMf.sharedMesh.colors.Length : "null")}");
+        }
+        for (int x = -80; x <= -28; x += 2)
+        {
+            for (int z = -80; z <= -28; z += 2)
+            {
+                bool hasT = false;
+                if (Physics.Raycast(new Vector3(x, 80f, z), Vector3.down, out RaycastHit ht, 140f, ~0, QueryTriggerInteraction.Ignore))
+                    if (!WorldDropHelper.IsWaterCollider(ht.collider)) hasT = true;
+                if (!hasT) Debug.Log($"[DeepAudit HOLE_2M] ({x},{z}) NO SOLID HIT");
+            }
+        }
+
+        string[] cKeys = { "Creature_Cow_3D", "Creature_Sheep_3D", "Creature_Pig_3D", "Creature_Boar_3D", "Creature_Deer_3D", "Creature_Rabbit_3D", "Creature_Horse_3D", "Creature_Wolf_3D", "Creature_Bear_3D" };
+        foreach (string ck in cKeys)
+        {
+            GameObject cp = AshboundAssetRegistry.GetPrefab(ck);
+            if (cp == null) continue;
+            GameObject tmp = (GameObject)PrefabUtility.InstantiatePrefab(cp);
+            var rs = tmp.GetComponentsInChildren<Renderer>(true);
+            if (rs.Length > 0)
+            {
+                Bounds b = rs[0].bounds;
+                for (int ri = 1; ri < rs.Length; ri++) b.Encapsulate(rs[ri].bounds);
+                Debug.Log($"[DeepAudit Scale] {ck}: rawSize={b.size:F2}");
+            }
+            UnityEngine.Object.DestroyImmediate(tmp);
+        }
+
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
     }
 }

@@ -52,6 +52,7 @@ public class AshboundHUDPolish : MonoBehaviour
     private void Start()
     {
         ApplyModernThemeToLegacyUIManager();
+        RefreshCampfireAndLighters();
     }
 
     private Text hintsText;
@@ -121,98 +122,130 @@ public class AshboundHUDPolish : MonoBehaviour
     {
         if (clockText != null && DayNightCycle.Instance != null)
         {
-            clockText.text = $"DAY {day}  •  {(DayNightCycle.Instance.isDaytime ? "☀️ DAY" : "🌙 NIGHT")}";
+            clockText.text = $"DAY {day} - {(DayNightCycle.Instance.isDaytime ? "DAYLIGHT" : "NIGHT")}";
         }
     }
 
     private void HandleTimeUpdated(float normalized, string formatted)
     {
         if (clockText == null || DayNightCycle.Instance == null) return;
-        string phaseIcon = DayNightCycle.Instance.isDaytime ? "☀️" : "🌙";
+        string phaseIcon = DayNightCycle.Instance.isDaytime ? "☼" : "☾";
         clockText.text = $"DAY {DayNightCycle.Instance.currentDay}  •  {formatted} {phaseIcon}";
     }
 
     private void RefreshCampfireAndLighters()
     {
-        // Campfire Ember Gauge (handles unbuilt start gracefully)
         Campfire fire = Campfire.Instance ?? (Campfire.AllCampfires.Count > 0 ? Campfire.AllCampfires[0] : null);
+
+        if (clockText != null && DayNightCycle.Instance != null)
+        {
+            float virtualHours = (6f + DayNightCycle.Instance.NormalizedTime * 24f) % 24f;
+            int hours = Mathf.FloorToInt(virtualHours);
+            int minutes = Mathf.FloorToInt((virtualHours - hours) * 60f);
+            string icon = DayNightCycle.Instance.isDaytime ? "☼" : "☾";
+            clockText.text = $"DAY {DayNightCycle.Instance.currentDay}  •  {hours:00}:{minutes:00}  {icon}";
+        }
+
+        // Campfire Ember Gauge (hidden cleanly when unbuilt so zero fake stuck 08:20 orange bars appear!)
         if (fireText != null && fireFillBar != null)
         {
+            Transform barBgTr = fireFillBar.transform.parent;
             if (fire == null)
             {
-                fireFillBar.fillAmount = 0f;
-                fireText.text = "🔥 Fire: NOT BUILT";
+                if (barBgTr != null) barBgTr.gameObject.SetActive(false);
+                fireText.text = "Fire: Not Built";
                 fireText.color = new Color(0.75f, 0.78f, 0.85f);
-                fireFillBar.color = new Color(0.32f, 0.34f, 0.40f);
             }
             else
             {
+                if (barBgTr != null) barBgTr.gameObject.SetActive(true);
                 float pct = fire.isBurning ? Mathf.Clamp01(fire.FuelPercentage) : 0f;
                 fireFillBar.fillAmount = pct;
                 if (!fire.isBurning)
                 {
-                    fireText.text = "🔥 Fire: UNLIT";
+                    fireText.text = "Fire: Unlit";
                     fireText.color = new Color(1f, 0.42f, 0.38f);
                     fireFillBar.color = new Color(0.65f, 0.20f, 0.18f);
                 }
-                else if (pct <= 0.15f)
-                {
-                    fireText.text = $"🔥 Embers: {pct * 100f:F0}%!";
-                    fireText.color = new Color(1f, 0.55f, 0.25f);
-                    fireFillBar.color = new Color(1f, 0.35f, 0.12f);
-                }
                 else
                 {
-                    fireText.text = $"🔥 Fire: {pct * 100f:F0}%";
-                    fireText.color = new Color(0.98f, 0.88f, 0.65f);
-                    fireFillBar.color = new Color(0.96f, 0.62f, 0.18f);
+                    fireText.text = pct <= 0.15f ? $"Fire Low: {pct * 100f:F0}%!" : $"Fire: {pct * 100f:F0}%";
+                    fireText.color = pct <= 0.15f ? new Color(1f, 0.55f, 0.25f) : new Color(0.98f, 0.88f, 0.65f);
+                    fireFillBar.color = pct <= 0.15f ? new Color(1f, 0.35f, 0.12f) : new Color(0.96f, 0.62f, 0.18f);
                 }
             }
         }
 
-        // Hydration Gauge
-        if (waterText != null && waterFillBar != null && PlayerStats.LocalPlayer != null)
-        {
-            float wpct = Mathf.Clamp01(PlayerStats.LocalPlayer.currentThirst / Mathf.Max(1f, PlayerStats.LocalPlayer.maxThirst));
-            waterFillBar.fillAmount = wpct;
-            waterText.text = wpct <= 0.25f ? $"💧 Thirst: {wpct * 100f:F0}%!" : $"💧 Water: {wpct * 100f:F0}%";
-            waterText.color = wpct <= 0.25f ? new Color(1f, 0.42f, 0.35f) : AshboundUITheme.FrostCyan;
-            waterFillBar.color = wpct <= 0.25f ? new Color(0.92f, 0.34f, 0.24f) : AshboundUITheme.FrostCyan;
-        }
-
-        // Lighter Counter & Co-Op Badge
+        // Lighter Counter
         if (lighterText != null && Inventory.Instance != null)
         {
             ItemData lighterItem = AshboundAssetRegistry.GetItem("lighter");
             int count = lighterItem != null ? Inventory.Instance.GetTotalItemCount(lighterItem) : 0;
             bool hasPack = PlayerStats.LocalPlayer != null && PlayerStats.LocalPlayer.hasPackedCampfireState;
-            lighterText.text = hasPack ? $"🔥 Lighters: {count}/3  •  🎒 Fire Packed" : $"🔥 Lighters Held: {count}/3";
-        }
-        if (sessionBadgeText != null)
-        {
-            bool online = NetworkGameBridge.IsOnlineSession;
-            string modeTag = AshboundGameModeManager.ModeDisplayName;
-            sessionBadgeText.text = online ? $"ONLINE CO-OP  •  {modeTag}" : $"{modeTag}  •  [ESC] MENU";
-            sessionBadgeText.color = AshboundGameModeManager.IsHardcore
-                ? AshboundUITheme.CrimsonDanger
-                : (online ? AshboundUITheme.FrostCyan : AshboundUITheme.EmberGold);
+            lighterText.text = hasPack ? $"Lighters: {count}/3  (Fire Packed)" : $"Lighters: {count}/3";
         }
 
-        // Position Quest Banner neatly below TopRightTelemetryCard so it NEVER overlaps!
-        if (UIManager.Instance != null && UIManager.Instance.questTitleText != null && UIManager.Instance.questTitleText.transform.parent != null)
+        // Sync live Thirst bar in Top-Left Vitals alongside Health, Hunger & Stamina
+        if (waterFillBar != null && PlayerStats.LocalPlayer != null)
         {
-            RectTransform qrt = UIManager.Instance.questTitleText.transform.parent.GetComponent<RectTransform>();
-            if (qrt != null)
+            float wpct = Mathf.Clamp01(PlayerStats.LocalPlayer.currentThirst / Mathf.Max(1f, PlayerStats.LocalPlayer.maxThirst));
+            waterFillBar.fillAmount = wpct;
+            if (waterText != null)
             {
-                qrt.anchorMin = new Vector2(1f, 1f);
-                qrt.anchorMax = new Vector2(1f, 1f);
-                qrt.pivot = new Vector2(1f, 1f);
-                qrt.anchoredPosition = new Vector2(-18f, -234f);
+                waterText.text = $"{Mathf.RoundToInt(wpct * 100f)}%";
             }
         }
 
-        // Enforce No-Hints mode cleanly by hiding Quest Banner / Hint Box in Survival & Hardcore
-        if (!AshboundGameModeManager.AreHintsEnabled && UIManager.Instance != null)
+        // Sync numeric % badges on all legacy vital bars if created
+        SyncVitalPercentText();
+
+        // Quest Card initialization + readable sizing & wrapping when hints are enabled
+        if (AshboundGameModeManager.AreHintsEnabled && UIManager.Instance != null)
+        {
+            if (UIManager.Instance.questTitleText != null && string.IsNullOrWhiteSpace(UIManager.Instance.questTitleText.text))
+            {
+                UIManager.Instance.SetQuest(
+                    "Washed Ashore",
+                    "Search the Wreck Chest for Lighter #1, chop Wood, and ignite a Campfire.");
+            }
+            if (UIManager.Instance.questTitleText != null && UIManager.Instance.questTitleText.transform.parent != null)
+            {
+                RectTransform qrt = UIManager.Instance.questTitleText.transform.parent.GetComponent<RectTransform>();
+                if (qrt != null)
+                {
+                    qrt.anchorMin = new Vector2(1f, 1f);
+                    qrt.anchorMax = new Vector2(1f, 1f);
+                    qrt.pivot = new Vector2(1f, 1f);
+                    qrt.sizeDelta = new Vector2(360f, 114f);
+                    qrt.anchoredPosition = new Vector2(-18f, -112f);
+                }
+                RectTransform tRt = UIManager.Instance.questTitleText.rectTransform;
+                tRt.anchorMin = new Vector2(0f, 1f);
+                tRt.anchorMax = new Vector2(1f, 1f);
+                tRt.pivot = new Vector2(0.5f, 1f);
+                tRt.anchoredPosition = new Vector2(0f, -10f);
+                tRt.sizeDelta = new Vector2(-24f, 24f);
+                UIManager.Instance.questTitleText.alignment = TextAnchor.UpperLeft;
+                UIManager.Instance.questTitleText.fontSize = 14;
+                UIManager.Instance.questTitleText.fontStyle = FontStyle.Bold;
+
+                if (UIManager.Instance.questDescText != null)
+                {
+                    RectTransform dRt = UIManager.Instance.questDescText.rectTransform;
+                    dRt.anchorMin = new Vector2(0f, 1f);
+                    dRt.anchorMax = new Vector2(1f, 1f);
+                    dRt.pivot = new Vector2(0.5f, 1f);
+                    dRt.anchoredPosition = new Vector2(0f, -38f);
+                    dRt.sizeDelta = new Vector2(-24f, 68f);
+                    UIManager.Instance.questDescText.alignment = TextAnchor.UpperLeft;
+                    UIManager.Instance.questDescText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    UIManager.Instance.questDescText.verticalOverflow = VerticalWrapMode.Overflow;
+                    UIManager.Instance.questDescText.resizeTextForBestFit = false;
+                    UIManager.Instance.questDescText.fontSize = 12;
+                }
+            }
+        }
+        else if (!AshboundGameModeManager.AreHintsEnabled && UIManager.Instance != null)
         {
             if (UIManager.Instance.questTitleText != null)
             {
@@ -223,6 +256,17 @@ public class AshboundHUDPolish : MonoBehaviour
             if (UIManager.Instance.questDescText != null) UIManager.Instance.questDescText.text = "";
         }
     }
+
+    private void SyncVitalPercentText()
+    {
+        if (PlayerStats.LocalPlayer == null) return;
+        var ps = PlayerStats.LocalPlayer;
+        if (hpValTxt != null) hpValTxt.text = $"{Mathf.RoundToInt((ps.currentHealth / Mathf.Max(1f, ps.maxHealth)) * 100f)}%";
+        if (hungerValTxt != null) hungerValTxt.text = $"{Mathf.RoundToInt((ps.currentHunger / Mathf.Max(1f, ps.maxHunger)) * 100f)}%";
+        if (stamValTxt != null) stamValTxt.text = $"{Mathf.RoundToInt((ps.currentStamina / Mathf.Max(1f, ps.maxStamina)) * 100f)}%";
+    }
+
+    private Text hpValTxt, hungerValTxt, stamValTxt;
 
     private void BuildHUD()
     {
@@ -240,82 +284,64 @@ public class AshboundHUDPolish : MonoBehaviour
         cs.referenceResolution = new Vector2(1920f, 1080f);
         cs.matchWidthOrHeight = 0.5f;
 
-        hudRoot = new GameObject("TopRightTelemetryCard", typeof(RectTransform));
+        hudRoot = new GameObject("CleanHUDRoot", typeof(RectTransform));
         hudRoot.transform.SetParent(canvasGo.transform, false);
-        RectTransform rt = hudRoot.GetComponent<RectTransform>();
+        RectTransform rootRt = hudRoot.GetComponent<RectTransform>();
+        rootRt.anchorMin = Vector2.zero;
+        rootRt.anchorMax = Vector2.one;
+        rootRt.offsetMin = Vector2.zero;
+        rootRt.offsetMax = Vector2.zero;
+
+        // 1. Clean SINGLE Top-Center Day & Clock Pill (replaces messy orange 08:20 bar + yellow box + duplicate Day widget!)
+        GameObject topPill = new GameObject("TopCenterClockPill", typeof(RectTransform));
+        topPill.transform.SetParent(hudRoot.transform, false);
+        RectTransform tpRt = topPill.GetComponent<RectTransform>();
+        tpRt.anchorMin = new Vector2(0.5f, 1f);
+        tpRt.anchorMax = new Vector2(0.5f, 1f);
+        tpRt.pivot = new Vector2(0.5f, 1f);
+        tpRt.anchoredPosition = new Vector2(0f, -16f);
+        tpRt.sizeDelta = new Vector2(236f, 40f);
+        AshboundUITheme.StyleGlassPanel(topPill, AshboundUITheme.PanelGlass, AshboundUITheme.BorderSubtle, 1.0f);
+
+        clockText = AddLabel(topPill.transform, uiFont, "ClockTxt", Vector2.zero, new Vector2(216f, 28f),
+            "DAY 1  •  06:00  ☼", 14, FontStyle.Bold, AshboundUITheme.TextPrimary);
+        clockText.alignment = TextAnchor.MiddleCenter;
+
+        // 2. Compact Clean Top-Right Card (ONLY Lighters + Fire Status — zero clutter, zero overlap with QuestCard below!)
+        GameObject rightCard = new GameObject("TopRightTelemetryCard", typeof(RectTransform));
+        rightCard.transform.SetParent(hudRoot.transform, false);
+        RectTransform rt = rightCard.GetComponent<RectTransform>();
         rt.anchorMin = new Vector2(1f, 1f);
         rt.anchorMax = new Vector2(1f, 1f);
         rt.pivot = new Vector2(1f, 1f);
-        rt.anchoredPosition = new Vector2(-18f, -48f);
-        rt.sizeDelta = new Vector2(272f, 174f);
+        rt.anchoredPosition = new Vector2(-18f, -18f);
+        rt.sizeDelta = new Vector2(252f, 78f);
+        AshboundUITheme.StyleGlassPanel(rightCard, AshboundUITheme.PanelGlass, AshboundUITheme.BorderSubtle, 1.0f);
 
-        AshboundUITheme.StyleGlassPanel(hudRoot, AshboundUITheme.PanelGlass, AshboundUITheme.BorderSubtle, 1.0f);
+        lighterText = AddLabel(rightCard.transform, uiFont, "LighterTxt", new Vector2(0f, 18f), new Vector2(226f, 22f),
+            "Lighters: 0/3", 14, FontStyle.Bold, AshboundUITheme.EmberGold);
+        fireText = AddLabel(rightCard.transform, uiFont, "FireTxt", new Vector2(0f, -6f), new Vector2(226f, 20f),
+            "Fire: Not Built", 12, FontStyle.Bold, new Color(0.75f, 0.78f, 0.85f));
 
-        clockText = AddLabel(hudRoot.transform, uiFont, "ClockTxt", new Vector2(0f, 64f), new Vector2(246f, 24f),
-            "DAY 1  •  06:00", 14, FontStyle.Bold, AshboundUITheme.TextPrimary);
-
-        fireText = AddLabel(hudRoot.transform, uiFont, "FireTxt", new Vector2(0f, 40f), new Vector2(246f, 20f),
-            "CAMPFIRE: 70%", 12, FontStyle.Bold, AshboundUITheme.EmberGold);
-
-        // Campfire Gauge BG + Fill
         GameObject barBg = new GameObject("FireBarBG", typeof(RectTransform), typeof(Image));
-        barBg.transform.SetParent(hudRoot.transform, false);
+        barBg.transform.SetParent(rightCard.transform, false);
         RectTransform brt = barBg.GetComponent<RectTransform>();
-        brt.anchoredPosition = new Vector2(0f, 23f);
-        brt.sizeDelta = new Vector2(244f, 9f);
-        barBg.GetComponent<Image>().sprite = AshboundUITheme.GetPillSprite();
-        barBg.GetComponent<Image>().type = Image.Type.Sliced;
+        brt.anchoredPosition = new Vector2(0f, -24f);
+        brt.sizeDelta = new Vector2(224f, 8f);
         barBg.GetComponent<Image>().color = new Color(0.14f, 0.17f, 0.23f, 0.95f);
 
         GameObject barFill = new GameObject("FireBarFill", typeof(RectTransform), typeof(Image));
         barFill.transform.SetParent(barBg.transform, false);
         RectTransform frt = barFill.GetComponent<RectTransform>();
-        frt.anchorMin = Vector2.zero;
-        frt.anchorMax = Vector2.one;
-        frt.offsetMin = Vector2.zero;
-        frt.offsetMax = Vector2.zero;
+        frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one;
+        frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero;
         fireFillBar = barFill.GetComponent<Image>();
         fireFillBar.sprite = AshboundUITheme.GetPillSprite();
         fireFillBar.type = Image.Type.Filled;
         fireFillBar.fillMethod = Image.FillMethod.Horizontal;
-        fireFillBar.fillAmount = 0.7f;
         fireFillBar.color = AshboundUITheme.EmberGold;
+        barBg.SetActive(false);
 
-        // Hydration Gauge
-        waterText = AddLabel(hudRoot.transform, uiFont, "WaterTxt", new Vector2(0f, 4f), new Vector2(246f, 20f),
-            "💧 Water: 100%", 12, FontStyle.Bold, AshboundUITheme.FrostCyan);
-
-        GameObject wBg = new GameObject("WaterBarBG", typeof(RectTransform), typeof(Image));
-        wBg.transform.SetParent(hudRoot.transform, false);
-        RectTransform wrt = wBg.GetComponent<RectTransform>();
-        wrt.anchoredPosition = new Vector2(0f, -12f);
-        wrt.sizeDelta = new Vector2(244f, 9f);
-        wBg.GetComponent<Image>().sprite = AshboundUITheme.GetPillSprite();
-        wBg.GetComponent<Image>().type = Image.Type.Sliced;
-        wBg.GetComponent<Image>().color = new Color(0.14f, 0.17f, 0.23f, 0.95f);
-
-        GameObject wFill = new GameObject("WaterBarFill", typeof(RectTransform), typeof(Image));
-        wFill.transform.SetParent(wBg.transform, false);
-        RectTransform wfrt = wFill.GetComponent<RectTransform>();
-        wfrt.anchorMin = Vector2.zero;
-        wfrt.anchorMax = Vector2.one;
-        wfrt.offsetMin = Vector2.zero;
-        wfrt.offsetMax = Vector2.zero;
-        waterFillBar = wFill.GetComponent<Image>();
-        waterFillBar.sprite = AshboundUITheme.GetPillSprite();
-        waterFillBar.type = Image.Type.Filled;
-        waterFillBar.fillMethod = Image.FillMethod.Horizontal;
-        waterFillBar.fillAmount = 1f;
-        waterFillBar.color = AshboundUITheme.FrostCyan;
-
-        lighterText = AddLabel(hudRoot.transform, uiFont, "LighterTxt", new Vector2(0f, -33f), new Vector2(246f, 20f),
-            "🔥 Lighters Held: 0/3", 13, FontStyle.Normal, AshboundUITheme.FrostCyan);
-
-        sessionBadgeText = AddLabel(hudRoot.transform, uiFont, "SessionTxt", new Vector2(0f, -53f), new Vector2(246f, 18f),
-            "SOLO  •  [ESC] Pause", 11, FontStyle.Bold, AshboundUITheme.EmberGold);
-
-        hintsText = AddLabel(hudRoot.transform, uiFont, "HintsTxt", new Vector2(0f, -72f), new Vector2(252f, 18f),
-            "", 10, FontStyle.Normal, AshboundUITheme.TextMuted);
         RefreshDynamicControlHints();
     }
 
@@ -324,6 +350,40 @@ public class AshboundHUDPolish : MonoBehaviour
         if (legacyThemeApplied || UIManager.Instance == null) return;
         legacyThemeApplied = true;
         UIManager um = UIManager.Instance;
+
+        // 1. Hide messy legacy TopCenter_Widgets (fake orange 08:20 campfire oval, yellow icon, duplicate Day_Widget)
+        GameObject oldTopCenter = GameObject.Find("TopCenter_Widgets");
+        if (oldTopCenter != null) oldTopCenter.SetActive(false);
+
+        // 2. Clean up Top-Left Vitals_Group: crisp non-sliced bars, valid labels (HP / FOOD / WATER / STAM), and working 4th Water/Thirst bar!
+        GameObject vitalsGroup = GameObject.Find("Vitals_Group");
+        Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Font.CreateDynamicFontFromOSFont("Arial", 14);
+        if (vitalsGroup != null)
+        {
+            RectTransform vgRt = vitalsGroup.GetComponent<RectTransform>();
+            if (vgRt != null)
+            {
+                vgRt.anchoredPosition = new Vector2(22f, -18f);
+                vgRt.sizeDelta = new Vector2(290f, 136f);
+            }
+            VerticalLayoutGroup vlg = vitalsGroup.GetComponent<VerticalLayoutGroup>();
+            if (vlg != null) vlg.spacing = 6f;
+
+            ConfigureCleanVitalRow(vitalsGroup.transform.Find("HealthRow"), um.healthSlider, uiFont, "HP", new Color(0.86f, 0.24f, 0.24f), out hpValTxt);
+            ConfigureCleanVitalRow(vitalsGroup.transform.Find("HungerRow"), um.hungerSlider, uiFont, "FOOD", new Color(0.92f, 0.56f, 0.16f), out hungerValTxt);
+
+            // Insert 4th Thirst / Water bar cleanly right beside Hunger & Stamina (before StaminaRow)
+            Transform existingWater = vitalsGroup.transform.Find("ThirstRow");
+            if (existingWater == null)
+            {
+                GameObject wRow = CreateCleanVitalRow(vitalsGroup.transform, "ThirstRow", uiFont, "WATER", AshboundUITheme.FrostCyan, out Slider tSlider, out waterFillBar, out waterText);
+                Transform stamRow = vitalsGroup.transform.Find("StaminaRow");
+                if (stamRow != null) wRow.transform.SetSiblingIndex(stamRow.GetSiblingIndex());
+                um.thirstSlider = tSlider;
+            }
+
+            ConfigureCleanVitalRow(vitalsGroup.transform.Find("StaminaRow"), um.staminaSlider, uiFont, "STAM", new Color(0.24f, 0.80f, 0.48f), out stamValTxt);
+        }
 
         StyleModalHierarchy(um.inventoryModal, AshboundUITheme.BorderGold);
         StyleModalHierarchy(um.pauseModal, AshboundUITheme.BorderGold);
@@ -336,22 +396,136 @@ public class AshboundHUDPolish : MonoBehaviour
         if (um.hotbarContainer != null) StyleSlotGrid(um.hotbarContainer);
         if (um.inventorySlotsContainer != null) StyleSlotGrid(um.inventorySlotsContainer);
 
-        AshboundUITheme.StyleSlider(um.healthSlider, new Color(0.84f, 0.24f, 0.24f));
-        AshboundUITheme.StyleSlider(um.hungerSlider, new Color(0.90f, 0.56f, 0.16f));
-        AshboundUITheme.StyleSlider(um.staminaSlider, new Color(0.24f, 0.78f, 0.48f));
-        AshboundUITheme.StyleSlider(um.campfireSlider, AshboundUITheme.EmberGold);
-
         // Add clean Solo vs Co-Op pause status badge cleanly ABOVE Pause_Panel (zero overlap!)
         if (um.pauseModal != null && um.pauseModal.transform.Find("ModeStatusBanner") == null)
         {
-            Font f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Font.CreateDynamicFontFromOSFont("Arial", 14);
             bool online = NetworkGameBridge.IsOnlineSession;
-            Text badge = AddLabel(um.pauseModal.transform, f, "ModeStatusBanner", new Vector2(0f, 250f), new Vector2(360f, 28f),
+            Text badge = AddLabel(um.pauseModal.transform, uiFont, "ModeStatusBanner", new Vector2(0f, 250f), new Vector2(360f, 28f),
                 online ? "CO-OP LIVE SESSION" : "PAUSED  •  TIME FROZEN",
                 13, FontStyle.Bold, online ? AshboundUITheme.FrostCyan : AshboundUITheme.EmberGold);
             badge.alignment = TextAnchor.MiddleCenter;
             AshboundUITheme.StyleModernText(badge);
         }
+    }
+
+    private static void ConfigureCleanVitalRow(Transform row, Slider slider, Font font, string labelText, Color barColor, out Text pctTxt)
+    {
+        pctTxt = null;
+        if (row == null) return;
+        EnsureRowContrastPill(row);
+        Transform iconTr = row.Find("Icon");
+        if (iconTr != null)
+        {
+            Text it = iconTr.GetComponent<Text>();
+            if (it != null)
+            {
+                it.text = labelText;
+                it.fontSize = 11;
+                it.fontStyle = FontStyle.Bold;
+                it.color = barColor;
+                it.alignment = TextAnchor.MiddleLeft;
+                AshboundUITheme.StyleModernText(it);
+                RectTransform irt = it.GetComponent<RectTransform>();
+                irt.sizeDelta = new Vector2(48f, 22f);
+            }
+        }
+        if (slider != null)
+        {
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            Image bg = slider.GetComponent<Image>() ?? slider.transform.Find("Background")?.GetComponent<Image>();
+            if (bg != null)
+            {
+                bg.sprite = AshboundUITheme.GetRoundedCardSprite();
+                bg.type = Image.Type.Sliced;
+                bg.color = new Color(0.10f, 0.13f, 0.18f, 0.90f);
+            }
+            if (slider.fillRect != null)
+            {
+                Image fi = slider.fillRect.GetComponent<Image>();
+                if (fi != null)
+                {
+                    // Simple non-sliced rect fill prevents pill stretching/collapse when low!
+                    fi.sprite = null;
+                    fi.type = Image.Type.Simple;
+                    fi.color = barColor;
+                }
+            }
+            Transform pctTr = slider.transform.Find("PctLabel");
+            if (pctTr == null)
+            {
+                pctTxt = AddLabel(slider.transform, font, "PctLabel", Vector2.zero, new Vector2(190f, 20f), "100%", 11, FontStyle.Bold, Color.white);
+                pctTxt.alignment = TextAnchor.MiddleRight;
+                AshboundUITheme.StyleModernText(pctTxt);
+            }
+            else
+            {
+                pctTxt = pctTr.GetComponent<Text>();
+            }
+        }
+    }
+
+    private static GameObject CreateCleanVitalRow(Transform parent, string name, Font font, string badge, Color barColor, out Slider slider, out Image fillImg, out Text pctTxt)
+    {
+        GameObject row = new GameObject(name, typeof(RectTransform));
+        row.transform.SetParent(parent, false);
+        row.GetComponent<RectTransform>().sizeDelta = new Vector2(300f, 28f);
+        EnsureRowContrastPill(row.transform);
+        HorizontalLayoutGroup layout = row.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = 10f;
+        layout.padding = new RectOffset(8, 6, 3, 3);
+        layout.childAlignment = TextAnchor.MiddleLeft;
+        layout.childControlWidth = false;
+        layout.childControlHeight = false;
+
+        Text ic = AddLabel(row.transform, font, "Icon", Vector2.zero, new Vector2(48f, 22f), badge, 11, FontStyle.Bold, barColor);
+        ic.alignment = TextAnchor.MiddleLeft;
+        AshboundUITheme.StyleModernText(ic);
+
+        GameObject sliderObj = new GameObject("Bar", typeof(RectTransform));
+        sliderObj.transform.SetParent(row.transform, false);
+        sliderObj.GetComponent<RectTransform>().sizeDelta = new Vector2(220f, 20f);
+        slider = sliderObj.AddComponent<Slider>();
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        slider.value = 1f;
+
+        GameObject bgObj = new GameObject("Background", typeof(RectTransform), typeof(Image));
+        bgObj.transform.SetParent(sliderObj.transform, false);
+        RectTransform bgr = bgObj.GetComponent<RectTransform>();
+        bgr.anchorMin = Vector2.zero; bgr.anchorMax = Vector2.one; bgr.sizeDelta = Vector2.zero;
+        Image bgi = bgObj.GetComponent<Image>();
+        bgi.sprite = AshboundUITheme.GetRoundedCardSprite();
+        bgi.type = Image.Type.Sliced;
+        bgi.color = new Color(0.10f, 0.13f, 0.18f, 0.90f);
+
+        GameObject fillObj = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fillObj.transform.SetParent(sliderObj.transform, false);
+        RectTransform frt = fillObj.GetComponent<RectTransform>();
+        frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.sizeDelta = Vector2.zero;
+        fillImg = fillObj.GetComponent<Image>();
+        fillImg.type = Image.Type.Filled;
+        fillImg.fillMethod = Image.FillMethod.Horizontal;
+        fillImg.color = barColor;
+        slider.targetGraphic = bgi;
+        slider.fillRect = frt;
+
+        pctTxt = AddLabel(sliderObj.transform, font, "PctLabel", Vector2.zero, new Vector2(190f, 20f), "100%", 11, FontStyle.Bold, Color.white);
+        pctTxt.alignment = TextAnchor.MiddleRight;
+        AshboundUITheme.StyleModernText(pctTxt);
+        return row;
+    }
+
+    private static void EnsureRowContrastPill(Transform row)
+    {
+        if (row == null) return;
+        Image pill = row.GetComponent<Image>() ?? row.gameObject.AddComponent<Image>();
+        pill.sprite = AshboundUITheme.GetRoundedCardSprite();
+        pill.type = Image.Type.Sliced;
+        pill.color = new Color(0.06f, 0.08f, 0.12f, 0.62f);
+        pill.raycastTarget = false;
+        HorizontalLayoutGroup hlg = row.GetComponent<HorizontalLayoutGroup>();
+        if (hlg != null) hlg.padding = new RectOffset(8, 6, 3, 3);
     }
 
     private static void StyleModalHierarchy(GameObject modal, Color borderCol)

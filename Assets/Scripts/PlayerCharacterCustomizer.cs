@@ -144,6 +144,7 @@ public class PlayerCharacterCustomizer : MonoBehaviour
     private bool isLocalFirstPerson;
     private bool lastShowThirdPersonBody = false;
     private bool lastPackOnGround = false;
+    private int lastReadingPropMode = 0;
 
     private void Awake()
     {
@@ -182,10 +183,12 @@ public class PlayerCharacterCustomizer : MonoBehaviour
 
             bool showBodyNow = PlayerMovement.IsThirdPersonActive;
             bool packOnGround = DiegeticBackpackController.IsOpen;
-            if (newMask != equippedMask || hasPack != hasCampfirePack || newHeld != heldItemId || showBodyNow != lastShowThirdPersonBody || packOnGround != lastPackOnGround)
+            int readingModeNow = DiegeticBookController.IsOpen ? 1 : ((WorldMapUI.Instance != null && WorldMapUI.Instance.IsOpen) ? 2 : 0);
+            if (newMask != equippedMask || hasPack != hasCampfirePack || newHeld != heldItemId || showBodyNow != lastShowThirdPersonBody || packOnGround != lastPackOnGround || readingModeNow != lastReadingPropMode)
             {
                 lastShowThirdPersonBody = showBodyNow;
                 lastPackOnGround = packOnGround;
+                lastReadingPropMode = readingModeNow;
                 equippedMask = newMask;
                 hasCampfirePack = hasPack;
                 heldItemId = newHeld;
@@ -348,17 +351,70 @@ public class PlayerCharacterCustomizer : MonoBehaviour
                 ? Mathf.Clamp(cachedMouseLook.CurrentPitch * 0.40f, -22f, 22f) : 0f;
             headPivot.localRotation = Quaternion.Euler(-rideLean * 0.5f + ridePitch, 0f, 0f);
 
-            // Straddle horse flanks cleanly: thighs pitched forward & splayed outward around horse barrel, knees dropped down to stirrups
-            thighLPivot.localRotation = Quaternion.Euler(-48f, -10f, -28f);
-            calfLPivot.localRotation = Quaternion.Euler(54f, 0f, 0f);
-            thighRPivot.localRotation = Quaternion.Euler(-48f, 10f, 28f);
-            calfRPivot.localRotation = Quaternion.Euler(54f, 0f, 0f);
+            // Straddle horse flanks cleanly & widen slightly outside horse barrel so legs never clip coat
+            thighLPivot.localRotation = Quaternion.Euler(-48f, -14f, -36f);
+            calfLPivot.localRotation = Quaternion.Euler(56f, 0f, -4f);
+            thighRPivot.localRotation = Quaternion.Euler(-48f, 14f, 36f);
+            calfRPivot.localRotation = Quaternion.Euler(56f, 0f, 4f);
 
             // Hands forward holding leather reins
             armLPivot.localRotation = Quaternion.Euler(-46f - rideLean * 0.3f, 8f, 10f);
             forearmLPivot.localRotation = Quaternion.Euler(-44f, 0f, 0f);
             armRPivot.localRotation = Quaternion.Euler(-46f - rideLean * 0.3f, -8f, -10f);
             forearmRPivot.localRotation = Quaternion.Euler(-44f, 0f, 0f);
+            return;
+        }
+
+        // Swimming Stroke Pose (when floating/swimming in ocean or elevated river water)
+        bool isSwimming = WaterHazard.Instance != null && WaterHazard.Instance.IsSwimming &&
+                          (cachedMovement != null || NetworkGameBridge.IsLocalOwner(gameObject));
+        if (isSwimming)
+        {
+            float sp = cachedMovement != null ? cachedMovement.HorizontalSpeed : 0f;
+            bool moving = sp > 0.35f;
+            float strokeT = Time.time * (moving ? 5.2f : 2.3f);
+            float breastL = Mathf.Sin(strokeT);
+            float breastR = Mathf.Sin(strokeT + (moving ? 0.25f : Mathf.PI));
+            float torsoPitch = moving ? 44f : 16f;
+
+            pelvisPivot.localPosition = new Vector3(0f, 0.86f + Mathf.Sin(strokeT * 2f) * 0.03f, 0f);
+            pelvisPivot.localRotation = Quaternion.Euler(torsoPitch * 0.45f, 0f, 0f);
+            torsoPivot.localRotation = Quaternion.Euler(torsoPitch, 0f, 0f);
+            headPivot.localRotation = Quaternion.Euler(-torsoPitch * 0.85f, 0f, 0f);
+
+            // Breaststroke arm sweeps (open wide & pull back smoothly)
+            armLPivot.localRotation = Quaternion.Euler(-58f + breastL * 26f, -34f - Mathf.Cos(strokeT) * 28f, 18f);
+            forearmLPivot.localRotation = Quaternion.Euler(-42f + breastL * 18f, 0f, 0f);
+            armRPivot.localRotation = Quaternion.Euler(-58f + breastR * 26f, 34f + Mathf.Cos(strokeT) * 28f, -18f);
+            forearmRPivot.localRotation = Quaternion.Euler(-42f + breastR * 18f, 0f, 0f);
+
+            // Alternating flutter kick
+            float kick = Mathf.Sin(strokeT * 1.8f) * (moving ? 30f : 12f);
+            thighLPivot.localRotation = Quaternion.Euler(14f + kick, 0f, 3f);
+            calfLPivot.localRotation = Quaternion.Euler(26f + Mathf.Max(0f, -kick), 0f, 0f);
+            thighRPivot.localRotation = Quaternion.Euler(14f - kick, 0f, -3f);
+            calfRPivot.localRotation = Quaternion.Euler(26f + Mathf.Max(0f, kick), 0f, 0f);
+            return;
+        }
+
+        // Reading Book [B] or Map [M] Two-Handed Hold Pose
+        bool isReadingHold = (DiegeticBookController.IsOpen || (WorldMapUI.Instance != null && WorldMapUI.Instance.IsOpen)) &&
+                             (cachedMovement != null || NetworkGameBridge.IsLocalOwner(gameObject));
+        if (isReadingHold)
+        {
+            pelvisPivot.localPosition = new Vector3(0f, 0.88f, 0f);
+            pelvisPivot.localRotation = Quaternion.identity;
+            torsoPivot.localRotation = Quaternion.Euler(4f, 0f, 0f);
+            headPivot.localRotation = Quaternion.Euler(16f, 0f, 0f);
+            thighLPivot.localRotation = Quaternion.Euler(0f, 0f, 2f);
+            calfLPivot.localRotation = Quaternion.Euler(4f, 0f, 0f);
+            thighRPivot.localRotation = Quaternion.Euler(0f, 0f, -2f);
+            calfRPivot.localRotation = Quaternion.Euler(4f, 0f, 0f);
+
+            armLPivot.localRotation = Quaternion.Euler(-56f, 24f, 8f);
+            forearmLPivot.localRotation = Quaternion.Euler(-54f, 0f, 0f);
+            armRPivot.localRotation = Quaternion.Euler(-56f, -24f, -8f);
+            forearmRPivot.localRotation = Quaternion.Euler(-54f, 0f, 0f);
             return;
         }
 
@@ -656,7 +712,7 @@ public class PlayerCharacterCustomizer : MonoBehaviour
             // Sockets attached cleanly to animated joints!
             faceHairSocket = CreateJoint("Socket_Head", headPivot, new Vector3(0f, 0.155f, 0.0f));
             armorTorsoSocket = CreateJoint("Socket_Torso", torsoPivot, new Vector3(0f, 0.26f, 0f));
-            backSocket = CreateJoint("Socket_Back", torsoPivot, new Vector3(0f, 0.26f, -0.15f));
+            backSocket = CreateJoint("Socket_Back", torsoPivot, new Vector3(0f, 0.26f, -0.17f));
             rightHandSocket = CreateJoint("Socket_RightHand", forearmRPivot, new Vector3(0f, -0.29f, 0.03f));
         }
     }
@@ -864,11 +920,11 @@ public class PlayerCharacterCustomizer : MonoBehaviour
             AttachAccessoryPrefab("Drop_bone_helmet_Prefab", faceHairSocket, new Vector3(0f, 0.04f, 0f), Vector3.one * 0.70f);
 
         if ((equippedMask & (1 << 3)) != 0)
-            AttachAccessoryPrefab("Drop_iron_chest_Prefab", armorTorsoSocket, new Vector3(0f, -0.16f, 0f), Vector3.one * 0.92f);
+            AttachAccessoryPrefab("Drop_iron_chest_Prefab", armorTorsoSocket, new Vector3(0f, -0.16f, 0.01f), new Vector3(1.02f, 0.94f, 1.04f));
         else if ((equippedMask & (1 << 2)) != 0)
-            AttachAccessoryPrefab("Drop_leather_chest_Prefab", armorTorsoSocket, new Vector3(0f, -0.16f, 0f), Vector3.one * 0.92f);
+            AttachAccessoryPrefab("Drop_leather_chest_Prefab", armorTorsoSocket, new Vector3(0f, -0.16f, 0.01f), new Vector3(1.02f, 0.94f, 1.04f));
         else if ((equippedMask & (1 << 4)) != 0)
-            AttachAccessoryPrefab("Drop_fur_cloak_Prefab", armorTorsoSocket, new Vector3(0f, -0.15f, -0.04f), Vector3.one * 0.96f);
+            AttachAccessoryPrefab("Drop_fur_cloak_Prefab", armorTorsoSocket, new Vector3(0f, -0.15f, -0.04f), new Vector3(1.02f, 0.96f, 1.02f));
 
         // 1. Always wear sculpted expedition backpack on Survivor's back (hidden briefly only when opened flat on ground)
         bool hideBackPackWhileOpen = (isLocalFirstPerson || NetworkGameBridge.IsLocalOwner(gameObject)) && DiegeticBackpackController.IsOpen;
@@ -886,8 +942,52 @@ public class PlayerCharacterCustomizer : MonoBehaviour
     {
         if (rightHandSocket == null) return;
         ClearChildren(rightHandSocket);
-        bool showHandWeapon = !isLocalFirstPerson || PlayerMovement.IsThirdPersonActive;
-        if (!showHandWeapon || string.IsNullOrEmpty(heldItemId)) return;
+        if (torsoPivot != null)
+        {
+            Transform oldReadProp = torsoPivot.Find("HeldReadingProp_3D");
+            if (oldReadProp != null)
+            {
+                if (Application.isPlaying) Destroy(oldReadProp.gameObject);
+                else DestroyImmediate(oldReadProp.gameObject);
+            }
+        }
+
+        bool showBody = !isLocalFirstPerson || PlayerMovement.IsThirdPersonActive;
+        if (!showBody) return;
+
+        int readingMode = DiegeticBookController.IsOpen ? 1 : ((WorldMapUI.Instance != null && WorldMapUI.Instance.IsOpen) ? 2 : 0);
+        if (readingMode > 0 && torsoPivot != null)
+        {
+            if (readingMode == 1)
+            {
+                GameObject pref = AshboundAssetRegistry.GetPrefab("Survival_GuideBook_3D");
+                if (pref != null)
+                {
+                    GameObject bk = Instantiate(pref, torsoPivot);
+                    bk.name = "HeldReadingProp_3D";
+                    bk.transform.localPosition = new Vector3(0f, 0.24f, 0.40f);
+                    bk.transform.localRotation = Quaternion.Euler(48f, 0f, 0f);
+                    bk.transform.localScale = Vector3.one * 0.85f;
+                    StripNonVisuals(bk);
+                }
+            }
+            else
+            {
+                GameObject mp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                mp.name = "HeldReadingProp_3D";
+                mp.transform.SetParent(torsoPivot, false);
+                mp.transform.localPosition = new Vector3(0f, 0.24f, 0.42f);
+                mp.transform.localRotation = Quaternion.Euler(48f, 0f, 0f);
+                mp.transform.localScale = new Vector3(0.46f, 0.015f, 0.34f);
+                Shader urp = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                Material mapMat = new Material(urp) { color = new Color(0.84f, 0.78f, 0.64f) };
+                mp.GetComponent<Renderer>().sharedMaterial = mapMat;
+                StripNonVisuals(mp);
+            }
+            return;
+        }
+
+        if (string.IsNullOrEmpty(heldItemId)) return;
 
         ItemData item = AshboundAssetRegistry.GetItem(heldItemId);
         if (item != null && item.worldDropPrefab != null)

@@ -81,12 +81,13 @@ public class WorldPickup : MonoBehaviour, IInteractable
                 isCollected = false;
                 if (UIManager.Instance != null)
                 {
-                    UIManager.Instance.ShowTemporaryPrompt("⚠️ Inventory Full!", 1.5f);
+                    UIManager.Instance.ShowTemporaryPrompt("Inventory Full!", 1.5f);
                 }
                 return;
             }
 
             Debug.Log($"[WorldPickup] Collected {added}x {itemData.itemName}");
+            AshboundAudioManager.PlayPickupSound();
             amount -= added;
 
             if (UIManager.Instance != null)

@@ -1,13 +1,13 @@
 newmtl FishBody
-Kd 0.4800 0.2200 0.0800
+Kd 0.8600 0.4800 0.1400
 illum 2
 
 newmtl FishBelly
-Kd 0.6800 0.4400 0.2200
+Kd 0.9600 0.8800 0.7000
 illum 2
 
 newmtl FishFins
-Kd 0.3200 0.1500 0.0600
+Kd 0.6800 0.3400 0.0800
 illum 2
 
 newmtl FishEye

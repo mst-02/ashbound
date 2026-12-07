@@ -13,7 +13,7 @@ public class TreeGathering : MonoBehaviour
     public TreeKind treeKind = TreeKind.Oak;
 
     [Header("Durability")]
-    public int hitsToDestroy = 4;
+    public int hitsToDestroy = 3;
     private int currentHits = 0;
     private bool isFalling = false;
 
@@ -43,6 +43,7 @@ public class TreeGathering : MonoBehaviour
 
     void Awake()
     {
+        if (hitsToDestroy >= 4) hitsToDestroy = 3;
         if (woodItemData == null) woodItemData = AshboundAssetRegistry.GetItem("wood");
         if (stickItemData == null) stickItemData = AshboundAssetRegistry.GetItem("stick");
         if (leavesItemData == null) leavesItemData = AshboundAssetRegistry.GetItem("leaves");
@@ -120,11 +121,7 @@ public class TreeGathering : MonoBehaviour
             }
         }
 
-        if (UIManager.Instance != null)
-        {
-            UIManager.Instance.ShowTemporaryPrompt($"🌲 Chopping {treeKind} Tree... ({currentHits}/{hitsToDestroy})", 0.9f);
-        }
-
+        // 3-Hit progression (no noisy hit-count prompts on screen!)
         if (currentHits >= hitsToDestroy)
         {
             ChopDown(chopDir);
@@ -179,6 +176,17 @@ public class TreeGathering : MonoBehaviour
                     trunkFilter = mfs[i];
                 }
             }
+            if (trunkFilter == null)
+            {
+                for (int i = 0; i < mfs.Length; i++)
+                {
+                    if (mfs[i] != null && mfs[i].sharedMesh != null && !mfs[i].gameObject.name.ToLowerInvariant().Contains("apple"))
+                    {
+                        trunkFilter = mfs[i];
+                        break;
+                    }
+                }
+            }
         }
 
         if (trunkFilter != null && trunkFilter.sharedMesh != null && trunkFilter.sharedMesh.isReadable)
@@ -227,20 +235,21 @@ public class TreeGathering : MonoBehaviour
                 int radSamples = 0;
                 for (int i = 0; i < rootVerts.Length; i++)
                 {
-                    if (Mathf.Abs(rootVerts[i].y - lockedLocalCutY) <= 0.14f)
+                    if (Mathf.Abs(rootVerts[i].y - lockedLocalCutY) <= 0.18f)
                     {
                         float d = Vector2.Distance(new Vector2(rootVerts[i].x, rootVerts[i].z), trunkCenterXZ);
-                        if (d > 0.05f && d < 0.95f)
+                        if (d > 0.05f && d < 2.25f)
                         {
                             radSum += d;
                             radSamples++;
                         }
                     }
                 }
-                if (radSamples > 0) cachedEstTrunkRadius = Mathf.Clamp(radSum / radSamples, 0.14f, 0.72f);
+                if (radSamples > 0) cachedEstTrunkRadius = Mathf.Clamp(radSum / radSamples, 0.14f, 1.35f);
 
-                float halfWedgeY = Mathf.Lerp(0.32f, 0.56f, p);
-                float carveDepth = Mathf.Lerp(0.78f, 0.96f, p);
+                // Clean 3-stage chopping progression: Hit 1 shows inner pale core cleanly, Hit 2 cuts deeper, Hit 3 fells tree
+                float halfWedgeY = Mathf.Lerp(0.36f, 0.58f, p);
+                float carveDepth = Mathf.Lerp(0.72f, 0.96f, p);
                 Vector2 dirXZ = new Vector2(lockedLocalFaceDir.x, lockedLocalFaceDir.z).normalized;
 
                 Vector3[] deformed = new Vector3[baseTreeVerts.Length];
@@ -427,6 +436,7 @@ public class TreeGathering : MonoBehaviour
             }
         }
 
+        AshboundAudioManager.PlayTreeFallSound();
         AshboundVfxAndAnim.PlayTreeFellAndDestroy(this, gameObject, fallDir, SpawnFelledLoot);
     }
 
@@ -472,7 +482,7 @@ public class TreeGathering : MonoBehaviour
 
         if (UIManager.Instance != null)
         {
-            UIManager.Instance.ShowTemporaryPrompt($"🪵 Tree felled! +{woodAmount} Logs (hit with Axe to split), +{stickAmount} Sticks, +{leavesAmount} Leaves!", 3.2f);
+            UIManager.Instance.ShowTemporaryPrompt($"Tree felled! +{woodAmount} Logs (hit with Axe to split), +{stickAmount} Sticks, +{leavesAmount} Leaves!", 3.2f);
         }
 
         if (TreeBiomeManager.Instance != null)

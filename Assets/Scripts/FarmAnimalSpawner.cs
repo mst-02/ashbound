@@ -123,7 +123,7 @@ public class FarmAnimalSpawner : MonoBehaviour
         }
     }
 
-    private static readonly Vector2 StartCampXZ = new Vector2(-96f, 116f);
+    private static readonly Vector2 StartCampXZ = new Vector2(-214f, -92f);
 
     private bool TryFindDryPasturePoint(out Vector3 point)
     {

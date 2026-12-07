@@ -18,11 +18,12 @@ public class WorldMapUI : MonoBehaviour
     private const float WorldMinZ = -245f;
     private const float WorldMaxZ = 395f;
 
-    private const float MapWidth = 780f;
-    private const float MapHeight = 520f;
-    private const int TexW = 192;
-    private const int TexH = 128;
+    private const float MapWidth = 1760f;
+    private const float MapHeight = 880f;
+    private const int TexW = 384;
+    private const int TexH = 192;
     private const float ExploreRevealWorldRadius = 38f;
+    private GameObject heldMapRigRoot;
 
     private Canvas mapCanvas;
     private GameObject panelRoot;
@@ -118,6 +119,9 @@ public class WorldMapUI : MonoBehaviour
 
     public void OpenMap()
     {
+        if (DiegeticBookController.IsOpen) DiegeticBookController.Instance?.CloseBook();
+        if (DiegeticBackpackController.IsOpen) DiegeticBackpackController.CloseBackpack();
+
         EnsureInitialized();
         if (panelRoot == null) return;
 
@@ -127,13 +131,18 @@ public class WorldMapUI : MonoBehaviour
         Transform frame = panelRoot.transform.Find("MapFrame");
         if (frame != null) AshboundUITheme.PlayPanelOpenPop(this, frame);
 
+        EnsureHeldMapRig(active: true);
+        if (Application.isPlaying) AshboundAudioManager.PlayBookSound(BookAudioKind.Open);
+
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
 
     public void CloseMap()
     {
+        if (isOpen && Application.isPlaying) AshboundAudioManager.PlayBookSound(BookAudioKind.Close);
         isOpen = false;
+        EnsureHeldMapRig(active: false);
         if (panelRoot != null)
         {
             panelRoot.SetActive(false);
@@ -144,6 +153,42 @@ public class WorldMapUI : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
+    }
+
+    private void EnsureHeldMapRig(bool active)
+    {
+        Camera cam = Camera.main ?? FindAnyObjectByType<Camera>();
+        if (!active)
+        {
+            if (heldMapRigRoot != null) heldMapRigRoot.SetActive(false);
+            return;
+        }
+        if (cam == null) return;
+
+        if (heldMapRigRoot == null)
+        {
+            heldMapRigRoot = new GameObject("Diegetic_MapScroll_InHand");
+            heldMapRigRoot.transform.SetParent(cam.transform, false);
+            heldMapRigRoot.transform.localPosition = new Vector3(0f, -0.20f, 0.36f);
+
+            GameObject armPref = AshboundAssetRegistry.GetPrefab("Hero_ForearmHand_3D");
+            if (armPref != null)
+            {
+                SpawnMapHand(armPref, "LeftMapHand", new Vector3(-0.27f, -0.08f, 0.02f), Quaternion.Euler(-52f, 18f, -15f));
+                SpawnMapHand(armPref, "RightMapHand", new Vector3(0.27f, -0.08f, 0.02f), Quaternion.Euler(-52f, -18f, 15f));
+            }
+        }
+        heldMapRigRoot.transform.SetParent(cam.transform, false);
+        heldMapRigRoot.SetActive(!PlayerMovement.IsThirdPersonActive);
+    }
+
+    private void SpawnMapHand(GameObject armPref, string name, Vector3 pos, Quaternion rot)
+    {
+        GameObject h = Instantiate(armPref, heldMapRigRoot.transform);
+        h.name = name;
+        h.transform.localPosition = pos;
+        h.transform.localRotation = rot;
+        h.transform.localScale = Vector3.one * 0.78f;
     }
 
     private void EnsureInitialized()
@@ -175,28 +220,28 @@ public class WorldMapUI : MonoBehaviour
         Image backdrop = panelRoot.AddComponent<Image>();
         backdrop.color = new Color(0.03f, 0.05f, 0.08f, 0.86f);
 
-        // Outer Frame (Aged Brass & Cartographer Slate)
+        // Full-Screen Aged Brass & Cartographer Parchment Frame (covers screen cleanly!)
         GameObject frameObj = CreateUIObject("MapFrame", panelRoot.transform);
         RectTransform frameRect = frameObj.GetComponent<RectTransform>();
-        frameRect.sizeDelta = new Vector2(MapWidth + 56f, MapHeight + 142f);
+        frameRect.sizeDelta = new Vector2(MapWidth + 92f, MapHeight + 136f);
         frameRect.anchoredPosition = Vector2.zero;
-        AshboundUITheme.StyleGlassPanel(frameObj, new Color(0.08f, 0.09f, 0.12f, 0.96f), new Color(0.78f, 0.62f, 0.34f, 0.85f), 2.0f);
+        AshboundUITheme.StyleGlassPanel(frameObj, new Color(0.08f, 0.09f, 0.12f, 0.96f), new Color(0.78f, 0.62f, 0.34f, 0.88f), 2.2f);
 
         // Title Bar
         CreateText("TitleText", frameObj.transform,
-            new Vector2(-95f, (MapHeight + 142f) * 0.5f - 30f), new Vector2(MapWidth - 200f, 36f),
-            "ASHBOUND CARTOGRAPHY [M]", 22, FontStyle.Bold,
+            new Vector2(-420f, (MapHeight + 136f) * 0.5f - 28f), new Vector2(800f, 38f),
+            "ASHBOUND ARCHIPELAGO CARTOGRAPHY [M]", 24, FontStyle.Bold,
             AshboundUITheme.EmberGold, TextAnchor.MiddleLeft);
 
         coordsText = CreateText("CoordsText", frameObj.transform,
-            new Vector2(95f, (MapHeight + 142f) * 0.5f - 24f), new Vector2(MapWidth - 210f, 26f),
-            "Pos: (0, 0)", 15, FontStyle.Bold,
-            new Color(0.82f, 0.92f, 0.98f), TextAnchor.MiddleRight);
+            new Vector2(390f, (MapHeight + 136f) * 0.5f - 22f), new Vector2(780f, 26f),
+            "Pos: (0, 0)", 16, FontStyle.Bold,
+            new Color(0.84f, 0.94f, 1.0f), TextAnchor.MiddleRight);
 
         exploredPctText = CreateText("ExploredText", frameObj.transform,
-            new Vector2(95f, (MapHeight + 142f) * 0.5f - 44f), new Vector2(MapWidth - 210f, 20f),
-            "Explored: 0%", 12, FontStyle.Normal,
-            new Color(0.72f, 0.78f, 0.84f), TextAnchor.MiddleRight);
+            new Vector2(390f, (MapHeight + 136f) * 0.5f - 44f), new Vector2(780f, 22f),
+            "Explored: 0%", 14, FontStyle.Normal,
+            new Color(0.76f, 0.82f, 0.88f), TextAnchor.MiddleRight);
 
         // Cartography Ocean & Terrain Viewport
         GameObject viewObj = CreateUIObject("MapViewport", frameObj.transform);
@@ -232,11 +277,11 @@ public class WorldMapUI : MonoBehaviour
         Transform lp = ResolveLocalPlayerTransform();
         if (lp != null) RevealFogAround(new Vector2(lp.position.x, lp.position.z), ExploreRevealWorldRadius);
 
-        // Legend Footer
+        // Single-line crisp Legend Footer (zero wrapping!)
         CreateText("LegendText", frameObj.transform,
-            new Vector2(0f, -(MapHeight + 142f) * 0.5f + 26f), new Vector2(MapWidth, 38f),
-            "[Cyan] You   [Orange/Gray] Campfire   [Blue] Discovered Cave   [Purple] Death Bag   |   Walk to reveal Unexplored Map   |   [M / ESC] Close",
-            13, FontStyle.Normal, new Color(0.84f, 0.87f, 0.92f), TextAnchor.MiddleCenter);
+            new Vector2(0f, -(MapHeight + 136f) * 0.5f + 26f), new Vector2(MapWidth + 40f, 34f),
+            "[Cyan] You   •   [Orange/Gray] Campfire   •   [Blue] Discovered Cave   •   [Purple] Death Bag   •   Walk to chart Fog   •   [M / ESC] Close",
+            15, FontStyle.Bold, new Color(0.88f, 0.90f, 0.94f), TextAnchor.MiddleCenter);
 
         panelRoot.SetActive(false);
     }
@@ -608,14 +653,19 @@ public class WorldMapUI : MonoBehaviour
             return "Open Sea";
         }
         IslandBiome b = BiomeAtmosphereAndSurvival.DetermineBiome(pos);
-        return b switch
+        switch (b)
         {
-            IslandBiome.Forest => "Home Island (Forest)",
-            IslandBiome.Desert => "Desert Island",
-            IslandBiome.Arctic => "Arctic Island",
-            IslandBiome.Volcanic => "Obsidian Atoll",
-            _ => WorldDropHelper.TrySampleSolidGround(pos, null, out Vector3 g) && g.y > 0.45f ? "Island Shore" : "Open Sea / Bridge"
-        };
+            case IslandBiome.Forest: return "Home Island (Forest)";
+            case IslandBiome.Desert: return "Desert Island";
+            case IslandBiome.Arctic: return "Arctic Island";
+            case IslandBiome.Volcanic: return "Obsidian Atoll";
+        }
+        if (WorldDropHelper.TrySampleSolidGround(pos, null, out Vector3 g) && g.y > 0.35f)
+        {
+            if (pos.x < 120f && pos.z < 175f) return "Home Island Shore";
+            return "Island Shore";
+        }
+        return "Open Sea / Bridge";
     }
 
     private Vector2 WorldToMap(Vector2 worldXZ)

@@ -45,13 +45,13 @@ public class CaveOreNode : MonoBehaviour, IInteractable
     public string GetInteractionPrompt()
     {
         if (depleted) return "";
-        return $"⛏️ Hit {oreKind} Vein with a Pickaxe";
+        return $"Hit {oreKind} Vein with a Pickaxe [LMB]";
     }
 
     public void OnInteract(GameObject interactor)
     {
         if (depleted) return;
-        UIManager.Instance?.ShowTemporaryPrompt($"⛏️ Equip a Pickaxe and swing [LMB] to mine {oreKind}!", 1.8f);
+        UIManager.Instance?.ShowTemporaryPrompt($"Equip a Pickaxe and swing [LMB] to mine {oreKind}!", 1.8f);
     }
 
     public void MineHit(bool hasPickaxe)
@@ -59,7 +59,7 @@ public class CaveOreNode : MonoBehaviour, IInteractable
         if (depleted) return;
         if (!hasPickaxe)
         {
-            UIManager.Instance?.ShowTemporaryPrompt($"⛏️ Need a Pickaxe equipped to mine {oreKind}!", 1.8f);
+            UIManager.Instance?.ShowTemporaryPrompt($"Need a Pickaxe equipped to mine {oreKind}!", 1.8f);
             return;
         }
 
@@ -92,14 +92,9 @@ public class CaveOreNode : MonoBehaviour, IInteractable
                 WorldDropHelper.SpawnDrop(item, qty, transform.position + Vector3.up * 0.45f, 0.5f);
             }
 
-            UIManager.Instance?.ShowTemporaryPrompt($"💎 Mined +{qty} {oreKind}!", 1.8f);
             depleted = true;
             respawnTimer = respawnSeconds;
             SetVisible(false);
-        }
-        else
-        {
-            UIManager.Instance?.ShowTemporaryPrompt($"⛏️ Chipping {oreKind}... ({hitsRemaining} hits left)", 0.8f);
         }
     }
 
@@ -121,11 +116,11 @@ public class CaveMonsterAI : MonoBehaviour
 
     public string monsterTitle = "Cave Stalker";
     public bool isBat = false;
-    public float maxHealth = 95f;
-    public float currentHealth = 95f;
-    public float moveSpeed = 5.1f;
-    public float attackDamage = 18f;
-    public float aggroRadius = 15f;
+    public float maxHealth = 85f;
+    public float currentHealth = 85f;
+    public float moveSpeed = 4.5f;
+    public float attackDamage = 11f;
+    public float aggroRadius = 11.5f;
     public bool isDead = false;
 
     private Vector3 homeOrigin;
@@ -163,6 +158,27 @@ public class CaveMonsterAI : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         BuildVisual();
         rig = AshboundRigUtils.AttachRig(gameObject, animateTransformBody: false);
+
+        if (!isBat && TrySampleCaveFloorY(transform.position, out float snapY))
+        {
+            Vector3 p = transform.position;
+            p.y = snapY;
+            transform.position = p;
+            homeOrigin = p;
+        }
+
+        // Disable NavMeshAgent cleanly when there is no baked NavMesh at cave floor so we never emit "Failed to create agent" warnings
+        if (agent != null)
+        {
+            if (isBat || !NavMesh.SamplePosition(transform.position, out NavMeshHit navHit, 3.5f, NavMesh.AllAreas))
+            {
+                agent.enabled = false;
+            }
+            else
+            {
+                agent.Warp(navHit.position);
+            }
+        }
     }
 
     private void Update()
@@ -170,10 +186,12 @@ public class CaveMonsterAI : MonoBehaviour
         if (isDead) return;
 
         // Hard anti-sky safety guard: never allow subterranean monsters to launch above ceiling or outside cave vertical bounds
-        if (!isBat && (transform.position.y > homeOrigin.y + 4.2f || transform.position.y < homeOrigin.y - 6.0f))
+        if (!isBat && (transform.position.y > homeOrigin.y + 1.85f || transform.position.y < homeOrigin.y - 3.5f))
         {
-            if (agent != null && agent.enabled) agent.Warp(homeOrigin);
-            else transform.position = homeOrigin;
+            Vector3 clampedPos = transform.position;
+            clampedPos.y = TrySampleCaveFloorY(clampedPos, out float fy) ? fy : homeOrigin.y;
+            if (agent != null && agent.enabled) agent.Warp(clampedPos);
+            else transform.position = clampedPos;
         }
 
         if (cachedPlayer == null && PlayerStats.LocalPlayer != null)
@@ -193,7 +211,7 @@ public class CaveMonsterAI : MonoBehaviour
                 MoveToward(cachedPlayer.position, moveSpeed);
                 if (dist <= 2.1f && attackTimer <= 0f)
                 {
-                    attackTimer = 1.4f;
+                    attackTimer = 1.85f;
                     rig?.TriggerAttack();
                     ps?.TakeDamage(attackDamage, (cachedPlayer.position - transform.position).normalized, monsterTitle);
                 }
@@ -273,18 +291,19 @@ public class CaveMonsterAI : MonoBehaviour
     private bool TrySampleCaveFloorY(Vector3 pos, out float floorY)
     {
         floorY = pos.y;
-        Vector3 origin = new Vector3(pos.x, Mathf.Min(pos.y + 1.6f, homeOrigin.y + 3.2f), pos.z);
-        RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 7.5f, ~0, QueryTriggerInteraction.Ignore);
+        Vector3 origin = new Vector3(pos.x, Mathf.Min(pos.y + 1.25f, homeOrigin.y + 2.2f), pos.z);
+        RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 6.0f, ~0, QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
         foreach (var h in hits)
         {
             if (h.collider == null || h.collider.transform.root == transform.root) continue;
-            if (h.normal.y < 0.65f) continue;
+            if (h.normal.y < 0.70f) continue;
             if (h.collider.GetComponentInParent<PlayerMovement>() != null || h.collider.GetComponentInParent<CharacterController>() != null) continue;
             if (h.collider.GetComponentInParent<CaveMonsterAI>() != null || h.collider.GetComponentInParent<CaveOreNode>() != null) continue;
             string n = h.collider.gameObject.name.ToLowerInvariant();
-            if (n.Contains("roof") || n.Contains("stalactite") || n.Contains("ceiling")) continue;
-            if (h.point.y > homeOrigin.y + 3.5f || h.point.y < homeOrigin.y - 5.5f) continue;
+            if (n.Contains("roof") || n.Contains("stalactite") || n.Contains("ceiling") || n.Contains("wall") ||
+                n.Contains("crag") || n.Contains("arch") || n.Contains("crystal") || n.Contains("pillar") || n.Contains("shoulder")) continue;
+            if (h.point.y > homeOrigin.y + 2.0f || h.point.y < homeOrigin.y - 3.5f) continue;
             floorY = h.point.y;
             return true;
         }
@@ -480,6 +499,16 @@ public class PickaxeCaveSeal : MonoBehaviour, IInteractable
             rock.transform.localPosition = offsets[i];
             rock.transform.localRotation = Quaternion.Euler(0f, i * 64f, 0f);
             rock.transform.localScale = scales[i];
+            foreach (var sg in rock.GetComponentsInChildren<StoneGathering>(true))
+            {
+                if (Application.isPlaying) Destroy(sg);
+                else DestroyImmediate(sg);
+            }
+            foreach (var wp in rock.GetComponentsInChildren<WorldPickup>(true))
+            {
+                if (Application.isPlaying) Destroy(wp);
+                else DestroyImmediate(wp);
+            }
             foreach (var c in rock.GetComponentsInChildren<Collider>(true))
             {
                 if (Application.isPlaying) Destroy(c);
@@ -521,12 +550,43 @@ public class PickaxeCaveSeal : MonoBehaviour, IInteractable
             if (barrierCol != null) barrierCol.enabled = false;
             ItemData stoneItem = AshboundAssetRegistry.GetItem("stone");
             if (stoneItem != null && Application.isPlaying)
-                WorldDropHelper.SpawnDrop(stoneItem, 3, transform.position + Vector3.up * 0.5f, 0.8f);
-            UIManager.Instance?.ShowTemporaryPrompt("⛏️ Cavern Entrance Shattered! Equip a Lit Torch — it is pitch dark inside.", 3.5f);
+                WorldDropHelper.SpawnDrop(stoneItem, 3, transform.position + Vector3.up * 0.35f, 0.8f);
+            UIManager.Instance?.ShowTemporaryPrompt("Cavern Entrance Shattered! Equip a Lit Torch inside.", 3.0f);
+        }
+    }
+}
+
+/// <summary>
+/// Narrow rock fissure inside expanded caves requiring [E] Squeeze Through to pass between chambers.
+/// </summary>
+public class CaveSqueezePassage : MonoBehaviour, IInteractable
+{
+    public Vector3 sideAWorld;
+    public Vector3 sideBWorld;
+
+    public string GetInteractionPrompt()
+    {
+        string key = AshboundInput.GetKeyLabel(GameAction.Interact);
+        return $"[{key}] Squeeze Through Narrow Crevice";
+    }
+
+    public void OnInteract(GameObject interactor)
+    {
+        if (interactor == null) return;
+        float distA = Vector3.Distance(interactor.transform.position, sideAWorld);
+        float distB = Vector3.Distance(interactor.transform.position, sideBWorld);
+        Vector3 dest = distA < distB ? sideBWorld : sideAWorld;
+
+        PlayerMovement pm = interactor.GetComponent<PlayerMovement>() ?? PlayerStats.LocalPlayer?.GetComponent<PlayerMovement>();
+        if (pm != null && Application.isPlaying)
+        {
+            pm.Teleport(dest);
         }
         else
         {
-            UIManager.Instance?.ShowTemporaryPrompt($"⛏️ Breaking Cave Boulders... ({currentHits}/{hitsRequired})", 1.3f);
+            interactor.transform.position = dest;
         }
+        AshboundAudioManager.PlayRockScrapeSound();
+        UIManager.Instance?.ShowTemporaryPrompt("Squeezed through the rock fissure!", 1.8f);
     }
 }

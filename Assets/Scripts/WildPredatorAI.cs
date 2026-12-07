@@ -62,10 +62,10 @@ public class WildPredatorAI : MonoBehaviour
         BuildVisual();
         float predScale = species switch
         {
-            PredatorSpecies.Wolf => 1.04f,
-            PredatorSpecies.Bear => 1.12f,
-            PredatorSpecies.DesertLion => 1.12f,
-            _ => 1.0f
+            PredatorSpecies.Wolf => 0.76f,
+            PredatorSpecies.Bear => 0.96f,
+            PredatorSpecies.DesertLion => 1.02f,
+            _ => 0.90f
         };
         transform.localScale = Vector3.one * predScale;
         rig = AshboundRigUtils.AttachRig(gameObject, animateTransformBody: false);
@@ -86,8 +86,8 @@ public class WildPredatorAI : MonoBehaviour
             case PredatorSpecies.Wolf:
                 maxHealth = 65f;
                 attackDamage = 14f;
-                patrolSpeed = 2.9f;
-                chaseSpeed = 6.2f;
+                patrolSpeed = 2.4f;
+                chaseSpeed = 6.8f;
                 dayAggroRange = 8f;
                 col.radius = 0.5f;
                 col.height = 1.15f;
@@ -96,8 +96,8 @@ public class WildPredatorAI : MonoBehaviour
             case PredatorSpecies.Bear:
                 maxHealth = 135f;
                 attackDamage = 24f;
-                patrolSpeed = 2.2f;
-                chaseSpeed = 5.1f;
+                patrolSpeed = 1.8f;
+                chaseSpeed = 5.6f;
                 dayAggroRange = 9.5f;
                 col.radius = 0.78f;
                 col.height = 1.7f;

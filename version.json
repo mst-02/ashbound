@@ -1,8 +1,8 @@
 ﻿{
-    "version":  "1.1.0",
-    "tag":  "v1.1.0",
+    "version":  "1.2.0",
+    "tag":  "v1.2.0",
     "assetName":  "Ashbound_Standalone_Win64.zip",
-    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.1.0/Ashbound_Standalone_Win64.zip",
-    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.1.0/build_manifest.json",
-    "notes":  "Ashbound v1.1.0 - Smart Delta Updater, Walkable Shipwreck, Chest Lighter+3D Note, Front-Only Signs, Western Camp, Half-Log Craft \u0026 Farm Pens"
+    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.2.0/Ashbound_Standalone_Win64.zip",
+    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.2.0/build_manifest.json",
+    "notes":  "Ashbound v1.2.0 - Remastered Audio Bank \u0026 SFX, True Studio 3D Icons \u0026 Red Apple Model, Held Visual \u0026 Direct Campfire Cooking Fixes, Auto-Oriented Desert Bridge \u0026 Mount Camera/Mesh Fixes"
 }

@@ -94,8 +94,9 @@ public class BridgeRepairNote : MonoBehaviour, IInteractable
         txtGo.transform.localScale = new Vector3(0.044f / 1.36f, 0.044f / 0.54f, 1f);
         TextMesh tm = txtGo.AddComponent<TextMesh>();
         tm.text = dirLabel;
-        tm.fontSize = 30;
-        tm.characterSize = 0.22f;
+        tm.fontSize = 48;
+        tm.characterSize = IslandLoreBoard.ComputeFittedCharacterSize(dirLabel, 1.36f, 0.54f);
+        tm.lineSpacing = 1.05f;
         tm.anchor = TextAnchor.MiddleCenter;
         tm.alignment = TextAlignment.Center;
         tm.fontStyle = FontStyle.Bold;

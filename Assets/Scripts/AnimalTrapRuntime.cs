@@ -278,7 +278,7 @@ public class AnimalTrapRuntime : MonoBehaviour, IInteractable
             if (pitCamoCanopy != null) pitCamoCanopy.SetActive(false);
         }
 
-        AshboundAudioManager.PlayBackpackSound(false);
+        AshboundAudioManager.PlayTrapSnapSound();
         AshboundVfxAndAnim.SpawnImpactBurst(transform.position + Vector3.up * 0.2f, Vector3.up,
             new Color(0.55f, 0.45f, 0.30f), new Color(0.75f, 0.72f, 0.68f), 8, 2.8f, 0.06f);
     }

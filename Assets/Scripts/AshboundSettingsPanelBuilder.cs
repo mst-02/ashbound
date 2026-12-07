@@ -57,6 +57,12 @@ public class AshboundSettingsPanelUI : MonoBehaviour
     private bool listeningAllowMouse = false;
     private int listenStartFrame = -1;
 
+    // Embedded Auto-Updater bar inside Settings
+    private Text updateStatusText;
+    private Button updateActionBtn;
+    private Text updateActionBtnLabel;
+    private RectTransform updateProgressFill;
+
     public static AshboundSettingsPanelUI AttachOrCreate(Transform parent, bool centeredModal, Action onClose)
     {
         GameObject root = new GameObject("Ashbound_SettingsPanel", typeof(RectTransform));
@@ -70,11 +76,11 @@ public class AshboundSettingsPanelUI : MonoBehaviour
         }
         else
         {
-            rt.anchorMin = new Vector2(1f, 0.5f);
-            rt.anchorMax = new Vector2(1f, 0.5f);
-            rt.anchoredPosition = new Vector2(-360f, 0f);
+            rt.anchorMin = new Vector2(0f, 0.5f);
+            rt.anchorMax = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = new Vector2(360f, 0f);
         }
-        rt.sizeDelta = new Vector2(650f, 600f);
+        rt.sizeDelta = new Vector2(650f, 656f);
 
         AshboundSettingsPanelUI ui = root.AddComponent<AshboundSettingsPanelUI>();
         ui.onCloseClicked = onClose;
@@ -87,12 +93,17 @@ public class AshboundSettingsPanelUI : MonoBehaviour
     private void OnEnable()
     {
         AshboundInput.EnsureInitialized();
+        if (AshboundAutoUpdater.Instance != null)
+            AshboundAutoUpdater.Instance.OnStatusChanged += RefreshUpdaterSection;
         RefreshAllValues();
+        RefreshUpdaterSection();
         CancelRebindListening();
     }
 
     private void OnDisable()
     {
+        if (AshboundAutoUpdater.Instance != null)
+            AshboundAutoUpdater.Instance.OnStatusChanged -= RefreshUpdaterSection;
         CancelRebindListening();
     }
 
@@ -162,6 +173,7 @@ public class AshboundSettingsPanelUI : MonoBehaviour
             bindPromptBanner.color = AshboundUITheme.TextMuted;
         }
         RefreshControlBindVisuals();
+        RefreshUpdaterSection();
     }
 
     private void BeginRebind(GameAction action, bool allowMouse)
@@ -176,6 +188,7 @@ public class AshboundSettingsPanelUI : MonoBehaviour
             bindPromptBanner.color = AshboundUITheme.EmberGold;
         }
         RefreshControlBindVisuals();
+        RefreshUpdaterSection();
     }
 
     private void BuildLayout(Transform root)
@@ -186,7 +199,7 @@ public class AshboundSettingsPanelUI : MonoBehaviour
         AshboundUITheme.StyleGlassPanel(root.gameObject, new Color(0.05f, 0.06f, 0.08f, 0.95f), AshboundUITheme.BorderGold, 1.8f);
 
         // 1. Header Bar
-        CreateLabel("Title", root, new Vector2(-20f, 266f), new Vector2(540f, 34f),
+        CreateLabel("Title", root, new Vector2(-20f, 294f), new Vector2(540f, 34f),
             "SETTINGS", 22, FontStyle.Bold, AshboundUITheme.TextPrimary, TextAnchor.MiddleLeft);
 
         // 2. Tabs Row (Gameplay | Audio | Controls | Video)
@@ -195,16 +208,16 @@ public class AshboundSettingsPanelUI : MonoBehaviour
         {
             int idx = i;
             float tx = -216f + i * 144f;
-            Button tb = CreatePillButton($"Tab_{tabNames[i]}", root, new Vector2(tx, 218f), new Vector2(134f, 36f),
+            Button tb = CreatePillButton($"Tab_{tabNames[i]}", root, new Vector2(tx, 246f), new Vector2(134f, 36f),
                 tabNames[i], new Color(0.14f, 0.16f, 0.21f, 0.94f), () => ShowTab(idx), pill: true);
             tabButtons[i] = tb;
         }
 
-        // 3. Content Viewport Container (fixed region so no overlap with header/tabs or footer)
+        // 3. Content Viewport Container (fixed region so no overlap with header/tabs or updater/footer)
         GameObject bodyHost = new GameObject("BodyHost", typeof(RectTransform));
         bodyHost.transform.SetParent(root, false);
         RectTransform bhRt = bodyHost.GetComponent<RectTransform>();
-        bhRt.anchoredPosition = new Vector2(0f, -12f);
+        bhRt.anchoredPosition = new Vector2(0f, 16f);
         bhRt.sizeDelta = new Vector2(600f, 404f);
 
         tabPanels[0] = BuildGameplayTab(bodyHost.transform);
@@ -212,8 +225,11 @@ public class AshboundSettingsPanelUI : MonoBehaviour
         tabPanels[2] = BuildControlsTab(bodyHost.transform);
         tabPanels[3] = BuildVideoTab(bodyHost.transform);
 
+        // 3b. Integrated Version & GitHub Auto-Updater Strip (inside Settings)
+        BuildUpdaterStrip(root);
+
         // 4. Footer Bar (Defaults + Done)
-        CreatePillButton("DefaultsBtn", root, new Vector2(-190f, -256f), new Vector2(180f, 42f),
+        CreatePillButton("DefaultsBtn", root, new Vector2(-190f, -284f), new Vector2(180f, 42f),
             "Reset Defaults", new Color(0.24f, 0.17f, 0.14f, 0.96f), () =>
             {
                 if (activeTab == 2) AshboundInput.ResetKeybindsOnly();
@@ -226,12 +242,105 @@ public class AshboundSettingsPanelUI : MonoBehaviour
                 }
             }, pill: true);
 
-        CreatePillButton("DoneBtn", root, new Vector2(190f, -256f), new Vector2(180f, 42f),
+        CreatePillButton("DoneBtn", root, new Vector2(190f, -284f), new Vector2(180f, 42f),
             "Done", AshboundUITheme.EmeraldOk, () =>
             {
                 CancelRebindListening();
                 onCloseClicked?.Invoke();
             }, pill: true);
+    }
+
+    private void BuildUpdaterStrip(Transform root)
+    {
+        GameObject card = new GameObject("SettingsUpdaterStrip", typeof(RectTransform), typeof(Image));
+        card.transform.SetParent(root, false);
+        RectTransform crt = card.GetComponent<RectTransform>();
+        crt.anchoredPosition = new Vector2(0f, -220f);
+        crt.sizeDelta = new Vector2(584f, 54f);
+        AshboundUITheme.StyleGlassPanel(card, new Color(0.07f, 0.09f, 0.13f, 0.90f), AshboundUITheme.BorderSubtle, 1.0f);
+
+        string verLabel = string.IsNullOrEmpty(Application.version) ? "1.1.0" : Application.version;
+        updateStatusText = CreateLabel("UpdateStatusText", card.transform, new Vector2(-72f, 4f), new Vector2(400f, 28f),
+            $"Version v{verLabel}  •  Up to date", 13, FontStyle.Bold, AshboundUITheme.TextPrimary, TextAnchor.MiddleLeft);
+
+        GameObject track = new GameObject("UpdateProgTrack", typeof(RectTransform), typeof(Image));
+        track.transform.SetParent(card.transform, false);
+        RectTransform trt = track.GetComponent<RectTransform>();
+        trt.anchoredPosition = new Vector2(-72f, -15f);
+        trt.sizeDelta = new Vector2(400f, 4f);
+        track.GetComponent<Image>().color = new Color(0.16f, 0.19f, 0.25f, 0.95f);
+
+        GameObject fill = new GameObject("UpdateProgFill", typeof(RectTransform), typeof(Image));
+        fill.transform.SetParent(track.transform, false);
+        updateProgressFill = fill.GetComponent<RectTransform>();
+        updateProgressFill.anchorMin = Vector2.zero;
+        updateProgressFill.anchorMax = new Vector2(0f, 1f);
+        updateProgressFill.offsetMin = Vector2.zero;
+        updateProgressFill.offsetMax = Vector2.zero;
+        fill.GetComponent<Image>().color = AshboundUITheme.EmeraldOk;
+
+        updateActionBtn = CreatePillButton("SettingsUpdateBtn", card.transform, new Vector2(210f, 0f), new Vector2(138f, 34f),
+            "Check Updates", AshboundUITheme.FrostCyan, () =>
+            {
+                AshboundAutoUpdater up = AshboundAutoUpdater.EnsureCreated();
+                if (up.State == AshboundAutoUpdater.UpdateState.UpdateAvailable)
+                    up.DownloadAndApplyUpdate();
+                else
+                    up.CheckForUpdates();
+                RefreshUpdaterSection();
+            }, pill: true);
+        updateActionBtnLabel = updateActionBtn.GetComponentInChildren<Text>(true);
+    }
+
+    public void RefreshUpdaterSection()
+    {
+        if (updateStatusText == null) return;
+        AshboundAutoUpdater up = AshboundAutoUpdater.Instance;
+        if (up == null)
+        {
+            string v = string.IsNullOrEmpty(Application.version) ? "1.1.0" : Application.version;
+            updateStatusText.text = $"Ashbound v{v}";
+            return;
+        }
+
+        updateStatusText.text = string.IsNullOrEmpty(up.StatusMessage) ? $"Ashbound v{up.LocalVersion}" : up.StatusMessage;
+        if (updateProgressFill != null)
+        {
+            float p = up.State == AshboundAutoUpdater.UpdateState.Downloading ? up.DownloadProgress :
+                      up.State == AshboundAutoUpdater.UpdateState.Applying ? 1f : 0f;
+            updateProgressFill.anchorMax = new Vector2(Mathf.Clamp01(p), 1f);
+        }
+
+        if (updateActionBtn != null && updateActionBtnLabel != null)
+        {
+            if (up.State == AshboundAutoUpdater.UpdateState.UpdateAvailable)
+            {
+                updateStatusText.color = AshboundUITheme.EmberGold;
+                updateActionBtnLabel.text = "Update Now";
+                updateActionBtn.interactable = true;
+                AshboundUITheme.StyleModernButton(updateActionBtn, AshboundUITheme.EmeraldOk, pill: true);
+            }
+            else if (up.State == AshboundAutoUpdater.UpdateState.Downloading || up.State == AshboundAutoUpdater.UpdateState.Applying || up.State == AshboundAutoUpdater.UpdateState.Checking)
+            {
+                updateStatusText.color = AshboundUITheme.FrostCyan;
+                updateActionBtnLabel.text = up.State == AshboundAutoUpdater.UpdateState.Checking ? "Checking..." : "Updating...";
+                updateActionBtn.interactable = false;
+            }
+            else if (up.State == AshboundAutoUpdater.UpdateState.Error)
+            {
+                updateStatusText.color = AshboundUITheme.CrimsonDanger;
+                updateActionBtnLabel.text = "Retry Check";
+                updateActionBtn.interactable = true;
+                AshboundUITheme.StyleModernButton(updateActionBtn, AshboundUITheme.EmberFlame, pill: true);
+            }
+            else
+            {
+                updateStatusText.color = AshboundUITheme.TextPrimary;
+                updateActionBtnLabel.text = "Check Updates";
+                updateActionBtn.interactable = true;
+                AshboundUITheme.StyleModernButton(updateActionBtn, AshboundUITheme.FrostCyan, pill: true);
+            }
+        }
     }
 
     private GameObject BuildGameplayTab(Transform parent)
@@ -496,6 +605,7 @@ public class AshboundSettingsPanelUI : MonoBehaviour
             AshboundInput.VSyncEnabled ? AshboundUITheme.EmeraldOk : new Color(0.20f, 0.22f, 0.27f));
 
         RefreshControlBindVisuals();
+        RefreshUpdaterSection();
     }
 
     private void RefreshControlBindVisuals()

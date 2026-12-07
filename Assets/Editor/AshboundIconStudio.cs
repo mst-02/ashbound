@@ -31,9 +31,9 @@ public static class AshboundIconStudio
         { "storage_chest", "Assets/Prefabs/Buildables/Storage_Chest_Prefab.prefab" },
         { "wooden_barricade", "Assets/Prefabs/Generated/Structures/WoodenBarricade_Prefab.prefab" },
         { "clean_meat", "Assets/Prefabs/Generated/Food/Drop_raw_poultry_Prefab.prefab" },
-        { "cooked_meat", "Assets/Prefabs/Generated/Food/Drop_cooked_poultry_Prefab.prefab" },
-        { "dried_meat", "Assets/Prefabs/Generated/Food/Drop_dried_poultry_Prefab.prefab" },
-        { "corrupted_meat", "Assets/Prefabs/Generated/Food/Drop_corrupted_poultry_Prefab.prefab" },
+        { "cooked_meat", "Assets/Prefabs/Generated/Food/Drop_cooked_game_Prefab.prefab" },
+        { "dried_meat", "Assets/Prefabs/Generated/Food/Drop_dried_game_Prefab.prefab" },
+        { "corrupted_meat", "Assets/Prefabs/Generated/Food/Drop_corrupted_game_Prefab.prefab" },
     };
 
     [MenuItem("Tools/Ashbound/Step G: Render 3D Studio Icons for All Items & Buildables")]
@@ -71,6 +71,8 @@ public static class AshboundIconStudio
         rt.antiAliasing = 4;
         rt.Create();
         cam.targetTexture = rt;
+        // Warm up URP SRP Batcher & CBuffer tables inside previewScene before capturing first icon (#0 apple)
+        cam.Render();
 
         int renderedItems = 0;
         int renderedBuildables = 0;
@@ -285,6 +287,7 @@ public static class AshboundIconStudio
             RenderTexture prevActive = RenderTexture.active;
             RenderTexture.active = rt;
             cam.Render();
+            cam.Render();
 
             Texture2D tex = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
             tex.ReadPixels(new Rect(0, 0, IconSize, IconSize), 0, 0);
@@ -294,7 +297,17 @@ public static class AshboundIconStudio
             // Trim excess blank padding so tiny items fill ~80% of icon square nicely? Keep crisp centering + slight alpha boost!
             byte[] png = tex.EncodeToPNG();
             UnityEngine.Object.DestroyImmediate(tex);
-            File.WriteAllBytes(pngPath, png);
+            try
+            {
+                File.WriteAllBytes(pngPath, png);
+            }
+            catch (IOException)
+            {
+                AssetDatabase.ReleaseCachedFileHandles();
+                System.GC.Collect();
+                System.GC.WaitForPendingFinalizers();
+                try { File.WriteAllBytes(pngPath, png); } catch { return false; }
+            }
             return true;
         }
         finally

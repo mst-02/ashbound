@@ -12,7 +12,7 @@ public class ChestLighterPickup : MonoBehaviour, IInteractable
     {
         if (parentChest == null || !parentChest.isOpened) return "";
         string key = AshboundInput.GetKeyLabel(GameAction.Interact);
-        return $"🔥 [{key}] Take Lighter #1";
+        return $"[{key}] Take Lighter #1";
     }
 
     public void OnInteract(GameObject interactor)

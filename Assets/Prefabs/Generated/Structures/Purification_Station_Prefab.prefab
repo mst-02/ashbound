@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3807137579627071517}
   - component: {fileID: 7310965146391939586}
-  - component: {fileID: 3932949634255997117}
+  - component: {fileID: 4418242521486627203}
   m_Layer: 0
   m_Name: Purification_Station_Prefab
   m_TagString: Untagged
@@ -55,7 +55,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.35, y: 1.45, z: 1.15}
   m_Center: {x: 0, y: 0.72, z: 0}
---- !u!114 &3932949634255997117
+--- !u!114 &4418242521486627203
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -85,12 +85,14 @@ public class FishSpawner : MonoBehaviour
     {
         if (riverMeshFilter != null && riverMeshFilter.sharedMesh != null) return;
 
-        MeshFilter[] allMfs = FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude);
+        MeshFilter[] allMfs = FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var mf in allMfs)
         {
             if (mf == null || mf.sharedMesh == null) continue;
             string n = mf.gameObject.name.ToLower();
-            if ((n.Contains("river") || n.Contains("stream")) && !n.Contains("ocean"))
+            string mn = mf.sharedMesh.name.ToLower();
+            if (((n.Contains("river") || n.Contains("stream") || mn.Contains("river") || mn.Contains("stream")) && !n.Contains("ocean"))
+                || (n.Contains("water") && !n.Contains("ocean") && !n.Contains("deep")))
             {
                 riverMeshFilter = mf;
 
@@ -124,7 +126,7 @@ public class FishSpawner : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("[FishSpawner] River mesh not found in scene!");
+            Debug.Log("[FishSpawner] No dedicated River mesh in current terrain; skipping river fish spawn cleanly.");
         }
     }
 

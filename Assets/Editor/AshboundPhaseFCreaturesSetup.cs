@@ -411,12 +411,8 @@ public static class AshboundPhaseFCreaturesSetup
         head.SetMaterial("HorseHead", chestnut);
         head.AddSmoothCapsule(new Vector3(-0.10f, 0.15f, -0.06f), new Vector3(-0.13f, 0.32f, -0.05f), 0.042f, 0.014f, 10, 2);
         head.AddSmoothCapsule(new Vector3(0.10f, 0.15f, -0.06f), new Vector3(0.13f, 0.32f, -0.05f), 0.042f, 0.014f, 10, 2);
-        // Leather bridle straps
-        head.SetMaterial("HorseBridle", leather);
-        head.AddSmoothCapsule(new Vector3(-0.13f, -0.06f, 0.18f), new Vector3(0.13f, -0.06f, 0.18f), 0.018f, 0.018f, 8, 2);
-        head.AddSmoothCapsule(new Vector3(-0.11f, -0.11f, 0.30f), new Vector3(0.11f, -0.11f, 0.30f), 0.016f, 0.016f, 8, 2);
-        // Clear detailed eyes!
-        AddDetailedEyes(head, new Vector3(-0.145f, 0.05f, 0.12f), new Vector3(0.145f, 0.05f, 0.12f), 0.036f, Color.black);
+        // Clean flush eyes nestled cleanly on side of horse skull (no protruding cheek bars!)
+        AddDetailedEyes(head, new Vector3(-0.122f, 0.055f, 0.125f), new Vector3(0.122f, 0.055f, 0.125f), 0.028f, Color.black);
 
         SaveQuadrupedRig("Creature_Horse_3D", body, head, new Vector3(0f, 1.92f, 1.06f),
             0.25f, 0.60f, 0.90f, 0.076f, chestnut, mane);

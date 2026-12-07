@@ -105,32 +105,32 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
         {
             case FarmAnimalSpecies.Cow:
                 maxHits = 6;
-                walkSpeed = 1.6f;
-                runSpeed = 4.2f;
+                walkSpeed = 1.3f;
+                runSpeed = 3.6f;
                 col.radius = 0.65f;
                 col.height = 1.6f;
                 col.center = new Vector3(0f, 0.8f, 0f);
                 break;
             case FarmAnimalSpecies.Sheep:
                 maxHits = 4;
-                walkSpeed = 1.7f;
-                runSpeed = 4.6f;
+                walkSpeed = 1.4f;
+                runSpeed = 4.0f;
                 col.radius = 0.48f;
                 col.height = 1.2f;
                 col.center = new Vector3(0f, 0.6f, 0f);
                 break;
             case FarmAnimalSpecies.Pig:
                 maxHits = 4;
-                walkSpeed = 1.9f;
-                runSpeed = 5.0f;
+                walkSpeed = 1.5f;
+                runSpeed = 4.4f;
                 col.radius = 0.45f;
                 col.height = 1.0f;
                 col.center = new Vector3(0f, 0.5f, 0f);
                 break;
             case FarmAnimalSpecies.Boar:
                 maxHits = 5;
-                walkSpeed = 2.2f;
-                runSpeed = 5.8f;
+                walkSpeed = 1.8f;
+                runSpeed = 5.5f;
                 attackDamage = 14f;
                 col.radius = 0.52f;
                 col.height = 1.1f;
@@ -138,16 +138,16 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
                 break;
             case FarmAnimalSpecies.Deer:
                 maxHits = 4;
-                walkSpeed = 2.4f;
-                runSpeed = 7.4f;
+                walkSpeed = 2.0f;
+                runSpeed = 7.8f;
                 col.radius = 0.46f;
                 col.height = 1.45f;
                 col.center = new Vector3(0f, 0.72f, 0f);
                 break;
             case FarmAnimalSpecies.Rabbit:
                 maxHits = 1;
-                walkSpeed = 1.7f;
-                runSpeed = 5.6f;
+                walkSpeed = 1.5f;
+                runSpeed = 6.2f;
                 col.radius = 0.25f;
                 col.height = 0.56f;
                 col.center = new Vector3(0f, 0.28f, 0f);
@@ -162,12 +162,12 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
     {
         return s switch
         {
-            FarmAnimalSpecies.Cow => 1.16f,
-            FarmAnimalSpecies.Deer => 1.05f,
-            FarmAnimalSpecies.Sheep => 0.96f,
-            FarmAnimalSpecies.Pig => 0.90f,
-            FarmAnimalSpecies.Boar => 1.02f,
-            FarmAnimalSpecies.Rabbit => 0.80f,
+            FarmAnimalSpecies.Cow => 1.04f,
+            FarmAnimalSpecies.Deer => 0.82f,
+            FarmAnimalSpecies.Sheep => 0.78f,
+            FarmAnimalSpecies.Pig => 0.80f,
+            FarmAnimalSpecies.Boar => 0.78f,
+            FarmAnimalSpecies.Rabbit => 0.50f,
             _ => 1.0f
         };
     }
@@ -195,7 +195,7 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
             if (juvenileAgeTimer <= 0f)
             {
                 isJuvenile = false;
-                transform.localScale = Vector3.one;
+                transform.localScale = Vector3.one * GetSpeciesBaseScale(species);
             }
         }
 
@@ -505,6 +505,17 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
         currentHits += Mathf.Max(1, damageHits);
         followTarget = null;
         followRemaining = 0f;
+
+        if (Application.isPlaying)
+        {
+            Vector3 hitAway = (transform.position - attackerPos).normalized;
+            AshboundVfxAndAnim.SpawnImpactBurst(
+                transform.position + Vector3.up * 0.65f,
+                hitAway + Vector3.up * 0.45f,
+                new Color(0.76f, 0.08f, 0.08f),
+                new Color(0.55f, 0.06f, 0.06f),
+                10, 3.0f, 0.065f);
+        }
 
         if (currentHits >= maxHits)
         {

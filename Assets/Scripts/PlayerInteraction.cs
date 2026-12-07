@@ -58,7 +58,7 @@ public class PlayerInteraction : MonoBehaviour
         {
             string actKey = AshboundInput.GetKeyLabel(GameAction.Interact);
             string upgKey = AshboundInput.GetKeyLabel(GameAction.Upgrade);
-            UIManager.Instance?.ShowInteractionPrompt($"🏇 [{actKey} / {upgKey}] Dismount {PlayerMovement.ActiveMount.species}");
+            UIManager.Instance?.ShowInteractionPrompt($"[{actKey} / {upgKey}] Dismount {PlayerMovement.ActiveMount.species}");
             if (AshboundInput.GetActionDown(GameAction.Interact) || AshboundInput.GetActionDown(GameAction.Upgrade))
             {
                 PlayerMovement.ActiveMount.DismountPlayer(false);
@@ -66,26 +66,31 @@ public class PlayerInteraction : MonoBehaviour
             return;
         }
 
-        Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        Vector3 camFwd = playerCamera.transform.forward;
+        Vector3 bodyChest = transform.position + Vector3.up * 1.15f;
+        Ray ray = new Ray(playerCamera.transform.position, camFwd);
 
-        // Compensate 3rd-person camera offset (~3.2m behind player) so crosshair targets at true melee/reach distance work seamlessly!
+        // Compensate 3rd-person camera offset so crosshair only interacts with objects cleanly IN FRONT of player!
         float camOffsetDist = PlayerMovement.IsThirdPersonActive
-            ? Vector3.Distance(playerCamera.transform.position, transform.position)
+            ? Vector3.Distance(playerCamera.transform.position, bodyChest)
             : 0f;
-        float minValidCamDist = Mathf.Max(0f, camOffsetDist - 0.55f);
+        float minValidCamDist = Mathf.Max(0f, camOffsetDist + 0.05f);
         float maxBodyReach = interactionDistance + 0.85f;
-        float camCastRange = interactionDistance + camOffsetDist + 0.40f;
+        float camCastRange = interactionDistance + camOffsetDist + 0.45f;
+
+        bool IsAhead(Vector3 pt) => Vector3.Dot(pt - bodyChest, camFwd) > 0.05f;
 
         IInteractable interactable = null;
         IUpgradable upgradable = null;
         float bestDist = float.MaxValue;
 
-        // 1. RaycastAll - gets ALL colliders along the crosshair ray, completely immune to terrain or grass blocking
+        // 1. RaycastAll - gets ALL colliders along the crosshair ray strictly ahead of player
         RaycastHit[] hits = Physics.RaycastAll(ray, camCastRange, ~0, QueryTriggerInteraction.Collide);
         foreach (var h in hits)
         {
             if (h.collider == null || h.collider.transform.root == transform.root) continue;
             if (h.distance < minValidCamDist) continue;
+            if (!IsAhead(h.point)) continue;
             if (Vector3.Distance(transform.position, h.collider.ClosestPoint(transform.position)) > maxBodyReach) continue;
             ResolveInteractables(h.collider, out var inter, out var upg);
             if (inter != null || upg != null)
@@ -99,15 +104,17 @@ public class PlayerInteraction : MonoBehaviour
             }
         }
 
-        // 2. Focused SphereCastAll - catches ground items if aim is slightly off-center
+        // 2. Focused SphereCastAll starting ahead of player chest
         if (interactable == null && upgradable == null)
         {
-            RaycastHit[] sphereHits = Physics.SphereCastAll(ray, 0.30f, camCastRange, ~0, QueryTriggerInteraction.Collide);
+            Ray bodyRay = new Ray(bodyChest + camFwd * 0.10f, camFwd);
+            RaycastHit[] sphereHits = Physics.SphereCastAll(bodyRay, 0.30f, maxBodyReach, ~0, QueryTriggerInteraction.Collide);
             foreach (var sh in sphereHits)
             {
                 if (sh.collider == null || sh.collider.transform.root == transform.root) continue;
-                if (sh.distance < minValidCamDist) continue;
-                if (Vector3.Distance(transform.position, sh.collider.ClosestPoint(transform.position)) > maxBodyReach) continue;
+                Vector3 closestPt = sh.collider.ClosestPoint(bodyChest);
+                if (!IsAhead(closestPt) && !IsAhead(sh.collider.bounds.center)) continue;
+                if (Vector3.Distance(transform.position, closestPt) > maxBodyReach) continue;
                 ResolveInteractables(sh.collider, out var inter, out var upg);
                 if (inter != null || upg != null)
                 {

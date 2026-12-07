@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7748222095842024130}
   - component: {fileID: 4376439646843031679}
-  - component: {fileID: 5780868747528912443}
+  - component: {fileID: 7977405722273277801}
   m_Layer: 0
   m_Name: Furnace_Station_Prefab
   m_TagString: Untagged
@@ -55,7 +55,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.5, y: 1.7, z: 1.5}
   m_Center: {x: 0, y: 0.85, z: 0}
---- !u!114 &5780868747528912443
+--- !u!114 &7977405722273277801
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

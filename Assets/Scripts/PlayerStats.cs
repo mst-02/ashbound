@@ -107,6 +107,10 @@ public class PlayerStats : MonoBehaviour, IInteractable
 
     void Start()
     {
+        // Guard against legacy serialized scene overrides (e.g., hungerDepletionRate = 1 draining in 100s)
+        if (hungerDepletionRate > 0.35f) hungerDepletionRate = 0.14f;
+        if (thirstDepletionRate > 0.25f) thirstDepletionRate = 0.08f;
+
         currentHealth = maxHealth;
         currentHunger = maxHunger;
         currentThirst = maxThirst;
@@ -236,6 +240,8 @@ public class PlayerStats : MonoBehaviour, IInteractable
         }
 
         currentHealth -= finalDamage;
+        if (NetworkGameBridge.IsLocalOwner(gameObject))
+            AshboundAudioManager.PlayPlayerHurtSound();
 
         // Damage screen flash
         if (UIManager.Instance != null)
@@ -410,8 +416,20 @@ public class PlayerStats : MonoBehaviour, IInteractable
         }
         else
         {
-            // Fallback safe beach wreck / center island ground when no lit campfire exists
-            targetPos = new Vector3(0f, 12f, 0f);
+            Campfire anyFire = Campfire.AllCampfires.Count > 0 ? Campfire.AllCampfires[0] : null;
+            if (anyFire != null)
+            {
+                targetPos = anyFire.transform.position + Vector3.right * 2.5f + Vector3.up * 0.5f;
+            }
+            else
+            {
+                // Fallback safe western starter beach cove when no campfire exists in scene
+                Vector3 westernBeach = new Vector3(-214f, 40f, -92f);
+                if (WorldDropHelper.TrySampleSolidGround(westernBeach, null, out Vector3 groundPt))
+                    targetPos = groundPt + Vector3.up * 0.6f;
+                else
+                    targetPos = new Vector3(-214f, 4.5f, -92f);
+            }
         }
 
         PlayerMovement movement = GetComponent<PlayerMovement>();
@@ -573,9 +591,11 @@ public class PlayerStats : MonoBehaviour, IInteractable
         if (UIManager.Instance != null)
         {
             UIManager.Instance.UpdatePlayerStats(
-                currentHealth / maxHealth,
-                currentHunger / maxHunger,
-                currentStamina / maxStamina
+                currentHealth / Mathf.Max(1f, maxHealth),
+                currentHunger / Mathf.Max(1f, maxHunger),
+                currentThirst / Mathf.Max(1f, maxThirst),
+                currentStamina / Mathf.Max(1f, maxStamina),
+                1f
             );
         }
     }

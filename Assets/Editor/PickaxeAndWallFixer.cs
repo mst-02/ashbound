@@ -26,6 +26,7 @@ public static class PickaxeAndWallFixer
 
     private static void RunAutoFix()
     {
+        if (Application.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode) return;
         try
         {
             // 1. Build & re-import Pickaxe

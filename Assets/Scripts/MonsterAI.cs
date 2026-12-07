@@ -67,6 +67,13 @@ public class MonsterAI : MonoBehaviour
     void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        if (agent != null)
+        {
+            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5.5f, NavMesh.AllAreas))
+                agent.Warp(hit.position);
+            else
+                agent.enabled = false;
+        }
         currentHealth = maxHealth;
         initialSpawnPoint = transform.position;
         animRig = AshboundRigUtils.AttachRig(gameObject, animateTransformBody: true);

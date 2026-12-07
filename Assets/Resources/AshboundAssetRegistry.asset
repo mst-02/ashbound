@@ -820,12 +820,18 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: cff9d62a2f9ba0e4b8c615f4236bb1be, type: 2}
   - key: Farm_Wood
     material: {fileID: 2100000, guid: c706a9db65081ae489143451e8b2f3a0, type: 2}
+  - key: apple_leaf_Model_Leaf
+    material: {fileID: 2100000, guid: 75ff90dd644e3774bb39b02846b8598a, type: 2}
   - key: apple_Model_AppleSkin
     material: {fileID: 2100000, guid: b4379da3076c39a468f76a20d6db0181, type: 2}
   - key: apple_Model_Leaf
     material: {fileID: 2100000, guid: 8d71bba4083dd244489eb7d4db452710, type: 2}
   - key: apple_Model_Stem
     material: {fileID: 2100000, guid: 6c254bf4d7cf1964c8883548b4734d12, type: 2}
+  - key: apple_skin_Model_AppleSkin
+    material: {fileID: 2100000, guid: 6bbfb55c819365c4489b25af465551d4, type: 2}
+  - key: apple_stem_Model_Stem
+    material: {fileID: 2100000, guid: ec535888886b09245b4f07020f291d78, type: 2}
   - key: Backpack_OpenGround_3D_CanvasOlive
     material: {fileID: 2100000, guid: 928f7e3585f44a147815264123d61158, type: 2}
   - key: Backpack_OpenGround_3D_GearCloth

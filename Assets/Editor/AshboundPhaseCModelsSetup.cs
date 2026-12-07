@@ -46,7 +46,7 @@ public static class AshboundPhaseCModelsSetup
         built += BuildAndBind("corrupted_game", BuildCorruptedGame);
 
         // C.5 Produce, Milk, Eggs & Cookware Meals (12 distinct shapes)
-        built += BuildAndBind("apple", BuildApple);
+        built += BuildAndBindApple3Part();
         built += BuildAndBind("wild_berries", BuildWildBerries);
         built += BuildAndBind("coconut", BuildCoconut);
         built += BuildAndBind("cactus_fruit", BuildCactusFruit);
@@ -58,6 +58,45 @@ public static class AshboundPhaseCModelsSetup
         built += BuildAndBind("stew_beef", BuildStewBeef);
         built += BuildAndBind("stew_game", BuildStewGame);
         built += BuildAndBind("egg_omelet", BuildBerryOmelet);
+
+        // Ensure Half-Log & legacy Meat IDs bind to clean distinct 3D prefabs matching AshboundIconStudio
+        void BindItemPrefab(string itemId, string prefPath)
+        {
+            ItemData it = AssetDatabase.LoadAssetAtPath<ItemData>($"{ItemsDir}/{itemId}.asset");
+            GameObject pf = AssetDatabase.LoadAssetAtPath<GameObject>(prefPath);
+            if (it != null && pf != null)
+            {
+                it.worldDropPrefab = pf;
+                EditorUtility.SetDirty(it);
+            }
+        }
+        BindItemPrefab("half_log", "Assets/Prefabs/Generated/Items/Drop_half_log_Prefab.prefab");
+        BindItemPrefab("clean_meat", "Assets/Prefabs/Generated/Food/Drop_raw_poultry_Prefab.prefab");
+        BindItemPrefab("cooked_meat", "Assets/Prefabs/Generated/Food/Drop_cooked_game_Prefab.prefab");
+        BindItemPrefab("dried_meat", "Assets/Prefabs/Generated/Food/Drop_dried_game_Prefab.prefab");
+        BindItemPrefab("corrupted_meat", "Assets/Prefabs/Generated/Food/Drop_corrupted_game_Prefab.prefab");
+
+        // Ensure legacy Environment Apple prefabs match the vibrant Red Apple material
+        Material redSkinMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Generated/apple_skin_Model_AppleSkin.mat")
+            ?? AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Generated/apple_Model_AppleSkin.mat");
+        Material stemMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Generated/apple_stem_Model_Stem.mat")
+            ?? AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Generated/apple_Model_Stem.mat");
+        Material leafMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Generated/apple_leaf_Model_Leaf.mat")
+            ?? AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Generated/apple_Model_Leaf.mat");
+        if (redSkinMat != null)
+        {
+            foreach (string envApplePath in new[] { "Assets/Prefabs/Environment/Apple_Drop_Prefab.prefab", "Assets/Prefabs/Environment/Apple_Hanging_Prefab.prefab" })
+            {
+                GameObject envApple = AssetDatabase.LoadAssetAtPath<GameObject>(envApplePath);
+                if (envApple == null) continue;
+                foreach (MeshRenderer mr in envApple.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (mr != null && mr.sharedMaterials != null && mr.sharedMaterials.Length >= 3)
+                        mr.sharedMaterials = new[] { redSkinMat, stemMat ?? mr.sharedMaterials[1], leafMat ?? mr.sharedMaterials[2] };
+                }
+                EditorUtility.SetDirty(envApple);
+            }
+        }
 
         AssetDatabase.SaveAssets();
         AshboundRegistryBuilder.SyncRegistry(silent: true);
@@ -94,11 +133,12 @@ public static class AshboundPhaseCModelsSetup
 
     private static void BuildCookedPoultry(ObjMeshWriter m)
     {
-        m.SetMaterial("RoastedGold", new Color(0.58f, 0.25f, 0.08f));
+        // Warm honey-roasted golden chicken drumstick (unmistakably cooked poultry, never dark wood)
+        m.SetMaterial("RoastedGold", new Color(0.84f, 0.44f, 0.12f));
         m.AddOrganicLump(new Vector3(0.06f, 0.12f, 0f), new Vector3(0.20f, 0.13f, 0.14f), 103, 0.10f);
-        m.SetMaterial("SearCrust", new Color(0.26f, 0.10f, 0.03f));
+        m.SetMaterial("SearCrust", new Color(0.50f, 0.22f, 0.06f));
         m.AddOrganicLump(new Vector3(0.07f, 0.18f, 0f), new Vector3(0.14f, 0.045f, 0.10f), 106, 0.12f);
-        m.SetMaterial("RoastedBone", new Color(0.84f, 0.74f, 0.54f));
+        m.SetMaterial("RoastedBone", new Color(0.95f, 0.91f, 0.80f));
         m.AddCylinder(new Vector3(-0.15f, 0.11f, 0f), 0.034f, 0.028f, 0.24f, 8, new Vector3(0f, 0f, 90f));
         m.AddOrganicLump(new Vector3(-0.26f, 0.11f, 0f), new Vector3(0.052f, 0.052f, 0.052f), 107, 0.08f);
     }
@@ -165,11 +205,11 @@ public static class AshboundPhaseCModelsSetup
 
     private static void BuildCookedFish(ObjMeshWriter m)
     {
-        // Whole roasted crispy dark-amber fish with grill char marks (never a wood plank)
+        // Golden pan-seared fish with crisp amber skin, creamy cooked belly & distinct charcoal grill marks
         BuildWholeFishShape(m,
-            new Color(0.48f, 0.22f, 0.08f),
-            new Color(0.68f, 0.44f, 0.22f),
-            new Color(0.32f, 0.15f, 0.06f),
+            new Color(0.86f, 0.48f, 0.14f),
+            new Color(0.96f, 0.88f, 0.70f),
+            new Color(0.68f, 0.34f, 0.08f),
             seed: 112, plump: 0.98f, searMarks: true);
     }
 
@@ -272,17 +312,56 @@ public static class AshboundPhaseCModelsSetup
     }
 
     // --- C.5 PRODUCE, MILK, EGGS & MEALS ---
+    private static int BuildAndBindApple3Part()
+    {
+        var skinWriter = new ObjMeshWriter();
+        skinWriter.SetMaterial("AppleSkin", new Color(0.92f, 0.10f, 0.10f));
+        skinWriter.AddOrganicLump(new Vector3(0f, 0.135f, 0f), new Vector3(0.155f, 0.135f, 0.155f), 134, 0.03f);
+        skinWriter.AddOrganicLump(new Vector3(0.02f, 0.115f, 0.015f), new Vector3(0.135f, 0.115f, 0.135f), 135, 0.03f);
+        GameObject skinVis = skinWriter.ExportVisualChild($"{ObjDir}/apple_skin_Model.obj");
+
+        var stemWriter = new ObjMeshWriter();
+        stemWriter.SetMaterial("Stem", new Color(0.36f, 0.22f, 0.10f));
+        stemWriter.AddCylinder(new Vector3(0f, 0.265f, 0f), 0.015f, 0.019f, 0.085f, 8, new Vector3(0f, 0f, 12f));
+        GameObject stemVis = stemWriter.ExportVisualChild($"{ObjDir}/apple_stem_Model.obj");
+
+        var leafWriter = new ObjMeshWriter();
+        leafWriter.SetMaterial("Leaf", new Color(0.18f, 0.66f, 0.18f));
+        leafWriter.AddOrganicLump(new Vector3(0.062f, 0.275f, 0f), new Vector3(0.056f, 0.011f, 0.028f), 137, 0.04f, new Vector3(0f, 18f, 20f));
+        GameObject leafVis = leafWriter.ExportVisualChild($"{ObjDir}/apple_leaf_Model.obj");
+
+        GameObject root = new GameObject("Drop_apple_Prefab");
+        if (skinVis != null) { skinVis.name = "AppleSkin_Part"; skinVis.transform.SetParent(root.transform, false); }
+        if (stemVis != null) { stemVis.name = "AppleStem_Part"; stemVis.transform.SetParent(root.transform, false); }
+        if (leafVis != null) { leafVis.name = "AppleLeaf_Part"; leafVis.transform.SetParent(root.transform, false); }
+
+        SphereCollider sc = root.AddComponent<SphereCollider>();
+        sc.isTrigger = true;
+        sc.radius = 0.72f;
+
+        string prefabPath = $"{PrefabDir}/Drop_apple_Prefab.prefab";
+        GameObject savedPrefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+        UnityEngine.Object.DestroyImmediate(root);
+
+        ItemData item = AssetDatabase.LoadAssetAtPath<ItemData>($"{ItemsDir}/apple.asset");
+        if (item != null && savedPrefab != null)
+        {
+            item.worldDropPrefab = savedPrefab;
+            EditorUtility.SetDirty(item);
+        }
+        return savedPrefab != null ? 1 : 0;
+    }
+
     private static void BuildApple(ObjMeshWriter m)
     {
-        m.SetMaterial("AppleSkin", new Color(0.86f, 0.14f, 0.14f));
-        m.AddLathe(new Vector3(0f, 0.12f, 0f), new[]
-        {
-            new Vector2(0.02f, -0.10f), new Vector2(0.13f, -0.07f), new Vector2(0.15f, 0.03f), new Vector2(0.09f, 0.10f), new Vector2(0.02f, 0.06f)
-        }, 12, Vector3.zero);
-        m.SetMaterial("Stem", new Color(0.38f, 0.24f, 0.12f));
-        m.AddCylinder(new Vector3(0f, 0.21f, 0f), 0.015f, 0.018f, 0.08f, 6, new Vector3(0f, 0f, 12f));
-        m.SetMaterial("Leaf", new Color(0.24f, 0.64f, 0.22f));
-        m.AddOrganicLump(new Vector3(0.06f, 0.23f, 0f), new Vector3(0.058f, 0.012f, 0.032f), 137, 0.04f, new Vector3(0f, 20f, 22f));
+        // Solid double-lobe crimson red apple using guaranteed outward AddOrganicLump + crisp side leaf
+        m.SetMaterial("AppleSkin", new Color(0.90f, 0.11f, 0.11f));
+        m.AddOrganicLump(new Vector3(0f, 0.135f, 0f), new Vector3(0.155f, 0.135f, 0.155f), 134, 0.03f);
+        m.AddOrganicLump(new Vector3(0.02f, 0.115f, 0.015f), new Vector3(0.135f, 0.115f, 0.135f), 135, 0.03f);
+        m.SetMaterial("Stem", new Color(0.38f, 0.23f, 0.11f));
+        m.AddCylinder(new Vector3(0f, 0.265f, 0f), 0.015f, 0.019f, 0.085f, 8, new Vector3(0f, 0f, 12f));
+        m.SetMaterial("Leaf", new Color(0.20f, 0.60f, 0.19f));
+        m.AddOrganicLump(new Vector3(0.062f, 0.275f, 0f), new Vector3(0.056f, 0.011f, 0.028f), 137, 0.04f, new Vector3(0f, 18f, 20f));
     }
 
     private static void BuildWildBerries(ObjMeshWriter m)

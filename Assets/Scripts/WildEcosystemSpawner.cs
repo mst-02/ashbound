@@ -62,24 +62,30 @@ public class WildEcosystemSpawner : MonoBehaviour
 
     public void MaintainEcosystem()
     {
-        // 1. Biome Birds (Island 1 forest + coastal, Desert Vultures, Arctic Snow Owls, Volcanic Ash Vultures)
-        MaintainBirds(BiomeBirdSpecies.ForestSongbird, HomeCenter, 44f, 8, 6.0f);
-        MaintainBirds(BiomeBirdSpecies.Seagull, new Vector2(88f, 118f), 42f, 6, 7.5f);
+        // 1. Biome Birds: Forest Songbirds strictly inland in Island 1 woods; Seagulls strictly over coastal beaches & sea!
+        MaintainBirds(BiomeBirdSpecies.ForestSongbird, new Vector2(-48f, 40f), 32f, 4, 6.0f);
+        MaintainBirds(BiomeBirdSpecies.ForestSongbird, new Vector2(36f, 62f), 32f, 4, 6.0f);
+        MaintainBirds(BiomeBirdSpecies.Seagull, new Vector2(-224f, -92f), 28f, 3, 7.5f);
+        MaintainBirds(BiomeBirdSpecies.Seagull, new Vector2(106f, 128f), 28f, 2, 7.5f);
+        MaintainBirds(BiomeBirdSpecies.Seagull, new Vector2(128f, -38f), 28f, 2, 7.5f);
         MaintainBirds(BiomeBirdSpecies.DesertVulture, DesertCenter, 55f, 5, 7.5f);
         MaintainBirds(BiomeBirdSpecies.SnowOwl, ArcticCenter, 55f, 5, 7.5f);
         MaintainBirds(BiomeBirdSpecies.DesertVulture, VolcanicCenter, 50f, 3, 9.0f);
 
-        // 2. Day/Night Predators isolated into dedicated wild territories AWAY from spawn & livestock!
-        MaintainPredators(PredatorSpecies.Wolf, new Vector2(-48f, 32f), 6f, 24f, 3);
-        MaintainPredators(PredatorSpecies.Wolf, new Vector2(14f, -4f), 6f, 22f, 2);
-        MaintainPredators(PredatorSpecies.Bear, new Vector2(-36f, 12f), 6f, 18f, 2);
+        // 2. Day/Night Predators distributed across 5 separate wilderness zones around Island 1 (never bunched in one spot!)
+        MaintainPredators(PredatorSpecies.Wolf, new Vector2(-128f, 62f), 8f, 26f, 2);
+        MaintainPredators(PredatorSpecies.Wolf, new Vector2(-42f, 64f), 8f, 24f, 1);
+        MaintainPredators(PredatorSpecies.Wolf, new Vector2(34f, 94f), 8f, 24f, 1);
+        MaintainPredators(PredatorSpecies.Wolf, new Vector2(82f, 14f), 8f, 24f, 2);
+        MaintainPredators(PredatorSpecies.Bear, new Vector2(-34f, -18f), 8f, 22f, 1);
+        MaintainPredators(PredatorSpecies.Bear, new Vector2(68f, 58f), 8f, 22f, 1);
         MaintainPredators(PredatorSpecies.DesertLion, DesertCenter, 12f, 58f, 2);
         MaintainPredators(PredatorSpecies.Hyena, DesertCenter, 16f, 65f, 4);
         MaintainPredators(PredatorSpecies.Wolf, VolcanicCenter, 18f, 54f, 2);
 
         // 3. Wild Desert Rabbits (strictly in Desert Biome Island 2!) + Mounts
         MaintainDesertRabbits(6);
-        MaintainMounts(MountSpecies.Horse, new Vector2(-12f, 66f), 42f, 4);
+        MaintainMounts(MountSpecies.Horse, new Vector2(-64f, 44f), 34f, 4);
         MaintainMounts(MountSpecies.Camel, DesertCenter, 52f, 4);
     }
 
@@ -190,13 +196,19 @@ public class WildEcosystemSpawner : MonoBehaviour
 
     private static bool TryFindDryGround(Vector2 center, float minR, float maxR, out Vector3 point)
     {
-        Vector2 startCampXZ = new Vector2(-96f, 116f);
+        Vector2 startCampXZ = new Vector2(-214f, -92f);
+        Vector2 cave1XZ = new Vector2(54f, -34f);
+        Vector2 cave1BXZ = new Vector2(-22f, 54f);
         for (int attempt = 0; attempt < 36; attempt++)
         {
             float ang = Random.Range(0f, Mathf.PI * 2f);
             float dist = Random.Range(minR, maxR);
             Vector2 xz = new Vector2(center.x + Mathf.Cos(ang) * dist, center.y + Mathf.Sin(ang) * dist);
-            if (xz.x < 185f && xz.y < 185f && Vector2.Distance(xz, startCampXZ) < 52f) continue;
+            if (xz.x < 185f && xz.y < 185f)
+            {
+                if (Vector2.Distance(xz, startCampXZ) < 52f) continue;
+                if (Vector2.Distance(xz, cave1XZ) < 16f || Vector2.Distance(xz, cave1BXZ) < 16f) continue;
+            }
 
             Vector3 probe = new Vector3(xz.x, 140f, xz.y);
             if (WorldDropHelper.TrySampleAnimalGround(probe, null, out float gy) && gy >= 1.1f &&

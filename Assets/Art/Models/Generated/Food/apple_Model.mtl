@@ -1,12 +1,12 @@
 newmtl AppleSkin
-Kd 0.8600 0.1400 0.1400
+Kd 0.9000 0.1100 0.1100
 illum 2
 
 newmtl Stem
-Kd 0.3800 0.2400 0.1200
+Kd 0.3800 0.2300 0.1100
 illum 2
 
 newmtl Leaf
-Kd 0.2400 0.6400 0.2200
+Kd 0.2000 0.6000 0.1900
 illum 2
 

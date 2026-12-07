@@ -490,7 +490,7 @@ public class Fish : MonoBehaviour, IInteractable
 
             if (UIManager.Instance != null)
             {
-                UIManager.Instance.ShowTemporaryPrompt($"🐟 Hit Fish! ({currentHits}/{hitsToDie} Hits) - Hit once more to defeat it!", 1.8f);
+                UIManager.Instance.ShowTemporaryPrompt($"Hit Fish! ({currentHits}/{hitsToDie} Hits) - Hit once more to defeat it!", 1.8f);
             }
         }
         else
@@ -509,7 +509,7 @@ public class Fish : MonoBehaviour, IInteractable
 
         if (UIManager.Instance != null)
         {
-            UIManager.Instance.ShowTemporaryPrompt("🐟 Fish Defeated! Floating on the river surface. Press [E] to Pick Up!", 3.2f);
+            UIManager.Instance.ShowTemporaryPrompt("Fish Defeated! Floating on the river surface. Press [E] to Pick Up!", 3.2f);
         }
     }
 

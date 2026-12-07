@@ -418,7 +418,7 @@ public class PlayerCombat : MonoBehaviour
 
         if (UIManager.Instance != null)
         {
-            UIManager.Instance.ShowTemporaryPrompt($"🍖 Consumed {food.itemName}! (+{hungerAmount:F0} Hunger, +{healAmount:F0} HP)", 2.0f);
+            UIManager.Instance.ShowTemporaryPrompt($"Consumed {food.itemName}! (+{hungerAmount:F0} Hunger, +{healAmount:F0} HP)", 2.0f);
         }
 
         TriggerExternalConsumeAnimation(food);
@@ -714,18 +714,33 @@ public class PlayerCombat : MonoBehaviour
         GetComponentInParent<PlayerCharacterCustomizer>()?.TriggerAttackPose(isChoppingTool, 0.36f);
         if (isChoppingTool) animRig?.TriggerChop();
         else animRig?.TriggerAttack();
-        AshboundAudioManager.PlayToolImpact(HasPickaxeEquipped() ? ToolImpactKind.RockMine : (HasAxeEquipped() ? ToolImpactKind.WoodChop : ToolImpactKind.SwordSlash));
+        AshboundAudioManager.PlaySwingWhooshSound();
 
-        // Compensate 3rd-person camera offset (~3.2m behind body) so aiming matches player crosshair at true melee reach!
+        // Aim strictly IN FRONT of the Hero's eye/torso along camera crosshair (never hit trees/objects behind your back!)
+        Vector3 camFwd = playerCamera.forward;
+        Vector3 bodyChest = transform.position + Vector3.up * 1.15f;
         float camOffsetDist = (PlayerMovement.IsThirdPersonActive && playerCamera != null)
-            ? Vector3.Distance(playerCamera.position, transform.position)
+            ? Vector3.Distance(playerCamera.position, bodyChest)
             : 0f;
-        float minValidCamDist = Mathf.Max(0f, camOffsetDist - 0.60f);
+        float minValidCamDist = Mathf.Max(0f, camOffsetDist + 0.08f);
         float maxBodyReach = effectiveRange + 0.95f;
-        float camCastRange = effectiveRange + camOffsetDist + 0.45f;
-        float creatureCastRange = attackRange + camOffsetDist + 0.55f;
+        float camCastRange = effectiveRange + camOffsetDist + 0.55f;
+        float creatureCastRange = attackRange + camOffsetDist + 0.65f;
 
-        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+        bool IsStrictlyInFront(Vector3 worldPt)
+        {
+            Vector3 toPt = worldPt - bodyChest;
+            if (Vector3.Dot(toPt, camFwd) <= 0.08f) return false;
+            Vector3 flatFwd = new Vector3(camFwd.x, 0f, camFwd.z);
+            Vector3 flatTo = new Vector3(toPt.x, 0f, toPt.z);
+            if (flatFwd.sqrMagnitude > 0.01f && flatTo.sqrMagnitude > 0.01f)
+            {
+                if (Vector3.Dot(flatFwd.normalized, flatTo.normalized) <= 0.12f) return false;
+            }
+            return true;
+        }
+
+        Ray ray = new Ray(playerCamera.position, camFwd);
         RaycastHit[] hits = Physics.RaycastAll(ray, camCastRange, attackableMask, QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
@@ -735,22 +750,24 @@ public class PlayerCombat : MonoBehaviour
         {
             if (h.collider == null || h.collider.transform.root == transform.root) continue;
             if (h.distance < minValidCamDist) continue;
+            if (!IsStrictlyInFront(h.point)) continue;
             if (Vector3.Distance(transform.position, h.point) > maxBodyReach) continue;
             hit = h;
             hasHit = true;
             break;
         }
 
-        // If direct raycast missed, use a generous SphereCast arc for responsive melee swings
+        // If direct raycast missed, check narrow forward SphereCast arc starting in front of player chest
         if (!hasHit)
         {
-            RaycastHit[] sphereHits = Physics.SphereCastAll(ray, 0.48f, camCastRange, attackableMask, QueryTriggerInteraction.Ignore);
+            Ray bodyRay = new Ray(bodyChest + camFwd * 0.15f, camFwd);
+            RaycastHit[] sphereHits = Physics.SphereCastAll(bodyRay, 0.42f, effectiveRange + 0.65f, attackableMask, QueryTriggerInteraction.Ignore);
             System.Array.Sort(sphereHits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (var sh in sphereHits)
             {
                 if (sh.collider == null || sh.collider.transform.root == transform.root) continue;
-                if (sh.distance < minValidCamDist) continue;
-                Vector3 closest = sh.collider.ClosestPoint(transform.position);
+                Vector3 closest = sh.collider.ClosestPoint(bodyChest);
+                if (!IsStrictlyInFront(closest) && !IsStrictlyInFront(sh.collider.bounds.center)) continue;
                 if (Vector3.Distance(transform.position, closest) > maxBodyReach) continue;
                 hit = sh;
                 hasHit = true;
@@ -758,14 +775,15 @@ public class PlayerCombat : MonoBehaviour
             }
         }
 
-        // Prioritize hitting animals/creatures in front of player (responsive chicken & fish melee)
-        RaycastHit[] creatureHits = Physics.SphereCastAll(ray, 0.80f, creatureCastRange, ~0, QueryTriggerInteraction.Collide);
+        // Prioritize hitting animals/creatures strictly in front of player (responsive chicken & fish melee)
+        Ray creatureRay = new Ray(bodyChest + camFwd * 0.10f, camFwd);
+        RaycastHit[] creatureHits = Physics.SphereCastAll(creatureRay, 0.72f, attackRange + 0.95f, ~0, QueryTriggerInteraction.Collide);
         System.Array.Sort(creatureHits, (a, b) => a.distance.CompareTo(b.distance));
         foreach (var ch in creatureHits)
         {
             if (ch.collider == null || ch.collider.transform.root == transform.root) continue;
-            if (ch.distance < minValidCamDist) continue;
-            Vector3 closestCreature = ch.collider.ClosestPoint(transform.position);
+            Vector3 closestCreature = ch.collider.ClosestPoint(bodyChest);
+            if (!IsStrictlyInFront(closestCreature) && !IsStrictlyInFront(ch.collider.bounds.center)) continue;
             if (Vector3.Distance(transform.position, closestCreature) > attackRange + 1.15f) continue;
             ChickenAI chickenTarget = ch.collider.GetComponentInParent<ChickenAI>();
             if (chickenTarget != null && !chickenTarget.isDead)
@@ -827,11 +845,12 @@ public class PlayerCombat : MonoBehaviour
             {
                 if (HasAxeEquipped())
                 {
+                    AshboundAudioManager.PlayToolImpact(ToolImpactKind.WoodChop);
                     splitTarget.SplitWithAxe();
                 }
                 else if (UIManager.Instance != null)
                 {
-                    UIManager.Instance.ShowTemporaryPrompt("🪓 Equip an Axe to split this Log into 2x Half-Logs!", 1.8f);
+                    UIManager.Instance.ShowTemporaryPrompt("Equip an Axe to split this Log into 2x Half-Logs!", 1.8f);
                 }
                 return;
             }
@@ -850,6 +869,7 @@ public class PlayerCombat : MonoBehaviour
                     dealtDamage = totalDamage * 2.5f + 18f;
                 }
                 monster.TakeDamage(dealtDamage, knockbackDir);
+                AshboundAudioManager.PlayToolImpact(ToolImpactKind.FleshHit);
                 return;
             }
 
@@ -859,6 +879,7 @@ public class PlayerCombat : MonoBehaviour
                 Vector3 knock = (predator.transform.position - transform.position).normalized;
                 knock.y = 0f;
                 predator.TakeDamage(totalDamage, knock);
+                AshboundAudioManager.PlayToolImpact(ToolImpactKind.FleshHit);
                 return;
             }
 
@@ -869,7 +890,7 @@ public class PlayerCombat : MonoBehaviour
                 {
                     if (UIManager.Instance != null)
                     {
-                        UIManager.Instance.ShowTemporaryPrompt("🪓 Cannot chop trees with a Pickaxe! Use an Axe.", 2f);
+                        UIManager.Instance.ShowTemporaryPrompt("Cannot chop trees with a Pickaxe! Use an Axe.", 2f);
                     }
                     return;
                 }
@@ -878,13 +899,14 @@ public class PlayerCombat : MonoBehaviour
                 {
                     if (UIManager.Instance != null)
                     {
-                        UIManager.Instance.ShowTemporaryPrompt("🪓 Cannot chop trees with a Shovel! Use an Axe.", 2f);
+                        UIManager.Instance.ShowTemporaryPrompt("Cannot chop trees with a Shovel! Use an Axe.", 2f);
                     }
                     return;
                 }
 
                 if (HasAxeEquipped() || tree.treeKind == TreeKind.Oak)
                 {
+                    AshboundAudioManager.PlayToolImpact(ToolImpactKind.WoodChop);
                     tree.TakeHit(transform.position, hasHit ? (float?)hit.point.y : null);
                 }
                 else
@@ -892,7 +914,7 @@ public class PlayerCombat : MonoBehaviour
                     Debug.Log($"[PlayerCombat] Cannot chop {tree.treeKind} tree with bare hands! Requires an Axe.");
                     if (UIManager.Instance != null)
                     {
-                        UIManager.Instance.ShowTemporaryPrompt($"🪓 Requires an Axe to chop {tree.treeKind} trees! (Punch Oak trees for starter wood)", 2f);
+                        UIManager.Instance.ShowTemporaryPrompt($"Requires an Axe to chop {tree.treeKind} trees! (Punch Oak trees for starter wood)", 2f);
                     }
                 }
                 return;
@@ -901,6 +923,7 @@ public class PlayerCombat : MonoBehaviour
             BerryBush bush = hit.collider.GetComponentInParent<BerryBush>();
             if (bush != null)
             {
+                AshboundAudioManager.PlayToolImpact(ToolImpactKind.WoodChop);
                 bush.TakeHit();
                 return;
             }
@@ -910,6 +933,7 @@ public class PlayerCombat : MonoBehaviour
             {
                 if (HasShovelEquipped())
                 {
+                    AshboundAudioManager.PlayRockScrapeSound();
                     digSite.OnShovelStrike(transform.position);
                 }
                 else
@@ -924,11 +948,12 @@ public class PlayerCombat : MonoBehaviour
             {
                 if (HasPickaxeEquipped())
                 {
+                    AshboundAudioManager.PlayToolImpact(ToolImpactKind.RockMine);
                     rockSeal.OnPickaxeStrike(transform.position);
                 }
                 else
                 {
-                    UIManager.Instance?.ShowTemporaryPrompt("⛏️ Sealed Mountain Cavern! Equip a Pickaxe to break open the rocks.", 2.2f);
+                    UIManager.Instance?.ShowTemporaryPrompt("Sealed Mountain Cavern! Equip a Pickaxe to break open the rocks.", 2.2f);
                 }
                 return;
             }
@@ -936,6 +961,7 @@ public class PlayerCombat : MonoBehaviour
             FallenHollowLog log = hit.collider.GetComponentInParent<FallenHollowLog>();
             if (log != null)
             {
+                AshboundAudioManager.PlayToolImpact(ToolImpactKind.WoodChop);
                 log.TakeHit();
                 return;
             }
@@ -945,6 +971,7 @@ public class PlayerCombat : MonoBehaviour
             {
                 if (HasPickaxeEquipped())
                 {
+                    AshboundAudioManager.PlayToolImpact(ToolImpactKind.RockMine);
                     stone.TakeHit();
                 }
                 else
@@ -952,7 +979,7 @@ public class PlayerCombat : MonoBehaviour
                     Debug.Log("[PlayerCombat] Cannot mine rock without pickaxe! Requires a Pickaxe.");
                     if (UIManager.Instance != null)
                     {
-                        UIManager.Instance.ShowTemporaryPrompt("⛏️ Select a Pickaxe in your Hotbar to mine stone boulders! (Pick up loose stones on the ground)", 2.2f);
+                        UIManager.Instance.ShowTemporaryPrompt("Select a Pickaxe in your Hotbar to mine stone boulders! (Pick up loose stones on the ground)", 2.2f);
                     }
                 }
                 return;
@@ -1507,9 +1534,9 @@ public class PlayerCombat : MonoBehaviour
             RemoveCollider(shield);
             SetMaterialColor(shield, new Color(0.35f, 0.4f, 0.5f));
         }
-        else if (lowerId.Contains("fish") || (item.itemName != null && item.itemName.ToLower().Contains("fish")))
+        else if (lowerId == "raw_fish")
         {
-            // --- REALISTIC 3D FISH MODEL IN HAND ---
+            // --- REALISTIC 3D RAW FISH MODEL IN HAND ---
             GameObject fishModel = null;
             GameObject fishFbx = AshboundAssetRegistry.GetPrefab("fish");
             if (fishFbx != null)
@@ -1538,9 +1565,9 @@ public class PlayerCombat : MonoBehaviour
                 return root;
             }
         }
-        else if (lowerId.Contains("meat") || item.isConsumable)
+        else if (lowerId == "clean_meat" || lowerId == "raw_poultry")
         {
-            // --- 5. REALISTIC 3D CHICKEN DRUMSTICK MEAT MODEL ---
+            // --- 5. REALISTIC 3D RAW CHICKEN DRUMSTICK MEAT MODEL ---
             GameObject meatModel = null;
             GameObject heldPrefab = AshboundAssetRegistry.GetPrefab("ChickenMeat_Held_Prefab");
             if (heldPrefab != null)
@@ -1754,6 +1781,8 @@ public class PlayerCombat : MonoBehaviour
                 foreach (Collider c in heldVis.GetComponentsInChildren<Collider>(true)) Destroy(c);
                 WorldPickup wp = heldVis.GetComponent<WorldPickup>();
                 if (wp != null) Destroy(wp);
+                DropBobAnimation bob = heldVis.GetComponent<DropBobAnimation>();
+                if (bob != null) Destroy(bob);
 
                 heldVis.transform.localPosition = new Vector3(0.01f, -0.02f, 0.08f);
                 heldVis.transform.localRotation = Quaternion.Euler(14f, 22f, -10f);
@@ -2203,6 +2232,8 @@ public class PlayerCombat : MonoBehaviour
             foreach (Collider c in vis.GetComponentsInChildren<Collider>(true)) Destroy(c);
             WorldPickup wp = vis.GetComponent<WorldPickup>();
             if (wp != null) Destroy(wp);
+            DropBobAnimation bob = vis.GetComponent<DropBobAnimation>();
+            if (bob != null) Destroy(bob);
 
             // Auto-normalize any world drop prefab to palm size (~15cm) and center bounds inside hand
             Renderer[] rends = vis.GetComponentsInChildren<Renderer>(true);

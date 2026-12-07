@@ -29,8 +29,8 @@ public class ChickenAI : MonoBehaviour, IInteractable
     public float hitCooldown = 0.35f;
 
     [Header("Movement Speeds")]
-    public float walkSpeed = 1.6f;
-    public float fleeSpeed = 4.8f;
+    public float walkSpeed = 1.3f;
+    public float fleeSpeed = 4.2f;
     public float turnSpeed = 8.0f;
     public float wanderRadius = 18f;
 
@@ -658,6 +658,17 @@ public class ChickenAI : MonoBehaviour, IInteractable
 
         currentHits++;
 
+        if (Application.isPlaying)
+        {
+            Vector3 awayDir = attackerPos != default ? (transform.position - attackerPos).normalized : -transform.forward;
+            AshboundVfxAndAnim.SpawnImpactBurst(
+                transform.position + Vector3.up * 0.35f,
+                awayDir + Vector3.up * 0.55f,
+                new Color(0.78f, 0.08f, 0.08f),
+                new Color(0.95f, 0.90f, 0.85f),
+                10, 3.2f, 0.06f);
+        }
+
         if (currentHits >= maxHits)
         {
             Die();
@@ -681,13 +692,8 @@ public class ChickenAI : MonoBehaviour, IInteractable
             fleeTimer = Random.Range(4.0f, 6.0f);
             currentSpeed = fleeSpeed;
 
-            // Startle recoil impulse
+            // Startle recoil impulse (no noisy hit-count text popup)
             transform.position += fleeDirection * 0.35f + Vector3.up * 0.12f;
-
-            if (UIManager.Instance != null)
-            {
-                UIManager.Instance.ShowTemporaryPrompt($"🐔 Chicken Startled! ({currentHits}/{maxHits} hits)", 1.2f);
-            }
         }
     }
 

@@ -6,12 +6,20 @@ public class MouseLook : MonoBehaviour
     public Transform playerBody;
 
     private float xRotation = 0f;
+    private float mountFreeYaw = 0f;
 
     public float CurrentPitch => xRotation;
 
     public void SetPitch(float pitch)
     {
         xRotation = Mathf.Clamp(pitch, -90f, 90f);
+        float y = PlayerMovement.ActiveMount != null ? mountFreeYaw : 0f;
+        transform.localRotation = Quaternion.Euler(xRotation, y, 0f);
+    }
+
+    public void ResetMountFreeYaw()
+    {
+        mountFreeYaw = 0f;
         transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
     }
 
@@ -45,7 +53,17 @@ public class MouseLook : MonoBehaviour
         xRotation -= mouseY;
         xRotation = Mathf.Clamp(xRotation, -90f, 90f);
 
-        transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
-        playerBody.Rotate(Vector3.up * mouseX);
+        if (PlayerMovement.ActiveMount != null)
+        {
+            // While mounted: camera orbits 360° freely to look around, WITHOUT spinning rider body on the horse!
+            mountFreeYaw = Mathf.Repeat(mountFreeYaw + mouseX, 360f);
+            transform.localRotation = Quaternion.Euler(xRotation, mountFreeYaw, 0f);
+        }
+        else
+        {
+            if (Mathf.Abs(mountFreeYaw) > 0.01f) mountFreeYaw = 0f;
+            transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+            playerBody.Rotate(Vector3.up * mouseX);
+        }
     }
 }

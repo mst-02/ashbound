@@ -276,10 +276,20 @@ public static class BuildNewEnvironmentFeatures
         MeshRenderer mr = visual.AddComponent<MeshRenderer>();
         mr.sharedMaterial = rockMat;
 
-        // Convex MeshCollider for solid physical collision
-        MeshCollider mc = visual.AddComponent<MeshCollider>();
-        mc.sharedMesh = mf.sharedMesh;
-        mc.convex = true;
+        // Smooth rock collider (use SphereCollider when high-poly >255 tris to prevent PhysX convex mesh warnings)
+        if (mf.sharedMesh != null && (mf.sharedMesh.triangles.Length / 3) <= 250)
+        {
+            MeshCollider mc = visual.AddComponent<MeshCollider>();
+            mc.sharedMesh = mf.sharedMesh;
+            mc.convex = true;
+        }
+        else
+        {
+            SphereCollider sc = visual.AddComponent<SphereCollider>();
+            Bounds b = mf.sharedMesh != null ? mf.sharedMesh.bounds : new Bounds(Vector3.zero, Vector3.one);
+            sc.center = b.center;
+            sc.radius = Mathf.Max(0.25f, b.extents.magnitude * 0.62f);
+        }
 
         // StoneGathering for mining and physical ground drops
         StoneGathering sg = root.AddComponent<StoneGathering>();

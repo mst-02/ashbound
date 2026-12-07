@@ -215,8 +215,8 @@ public class BiomeAtmosphereAndSurvival : MonoBehaviour
         rt.anchorMin = new Vector2(0f, 1f);
         rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = new Vector2(18f, -18f);
-        rt.sizeDelta = new Vector2(210f, 34f);
+        rt.anchoredPosition = new Vector2(18f, -162f);
+        rt.sizeDelta = new Vector2(248f, 32f);
 
         Image bg = warmthBadge.AddComponent<Image>();
         bg.color = new Color(0.05f, 0.14f, 0.25f, 0.78f);
@@ -249,17 +249,17 @@ public class BiomeAtmosphereAndSurvival : MonoBehaviour
 
         if (CurrentPlayerBiome == IslandBiome.Volcanic)
         {
-            warmthText.text = "🔥 Volcanic Heat  (3.2x Thirst)";
+            warmthText.text = "VOLCANIC HEAT (3.2x Thirst)";
             warmthText.color = new Color(1f, 0.58f, 0.24f);
         }
         else if (CurrentPlayerBiome == IslandBiome.Desert)
         {
-            warmthText.text = "☀️ Desert Sun  (2.6x Thirst)";
+            warmthText.text = "DESERT SUN (2.6x Thirst)";
             warmthText.color = new Color(1f, 0.82f, 0.36f);
         }
         else
         {
-            warmthText.text = $"❄️ Warmth: {currentWarmth:F0}%";
+            warmthText.text = $"Warmth: {currentWarmth:F0}%";
             warmthText.color = currentWarmth <= 25f
                 ? new Color(1f, 0.35f, 0.35f)
                 : new Color(0.72f, 0.92f, 1f);

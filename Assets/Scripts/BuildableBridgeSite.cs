@@ -23,7 +23,7 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
     public int segmentsPerBay = 5;
 
     [Header("Bay Material Cost")]
-    public int halfLogsPerBay = 2;
+    public int halfLogsPerBay = 1;
     public int ropePerBay = 1;
 
     [Header("Materials")]
@@ -180,9 +180,49 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         site.InitializeBridgeSite(label, start, end, woodMat, ropeMat, glowMat);
     }
 
+    private void Awake()
+    {
+        EnsureDirectionBasis();
+    }
+
     private void OnEnable()
     {
+        EnsureDirectionBasis();
         if (!AllBridges.Contains(this)) AllBridges.Add(this);
+    }
+
+    private void EnsureDirectionBasis()
+    {
+        if (halfLogsPerBay > 1) halfLogsPerBay = 1;
+        Vector3 delta = endPoint - startPoint;
+        delta.y = 0f;
+        if (delta.sqrMagnitude > 0.01f)
+        {
+            forwardDir = delta.normalized;
+            rightDir = Vector3.Cross(Vector3.up, forwardDir).normalized;
+            bridgeRot = Quaternion.LookRotation(forwardDir, Vector3.up);
+        }
+        else if (forwardDir.sqrMagnitude < 0.01f)
+        {
+            forwardDir = Vector3.forward;
+            rightDir = Vector3.right;
+            bridgeRot = Quaternion.identity;
+        }
+
+        if (frontierPreviewObj == null)
+        {
+            Transform bp = transform.Find("Bridge_Frontier_Blueprint");
+            if (bp != null) frontierPreviewObj = bp.gameObject;
+        }
+        if (frontierInteractObj == null)
+        {
+            Transform trig = transform.Find("Bridge_Frontier_Trigger");
+            if (trig != null) frontierInteractObj = trig.gameObject;
+        }
+        if (interactionTrigger == null && frontierInteractObj != null)
+        {
+            interactionTrigger = frontierInteractObj.GetComponent<BoxCollider>();
+        }
     }
 
     private void OnDisable()
@@ -317,9 +357,21 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
 
     private void UpdateFrontierMarker()
     {
+        EnsureDirectionBasis();
         if (isCompleted || completedBays >= totalBays)
         {
-            if (frontierPreviewObj != null) SafeDestroy(frontierPreviewObj);
+            if (frontierPreviewObj != null)
+            {
+                frontierPreviewObj.SetActive(false);
+                SafeDestroy(frontierPreviewObj);
+                frontierPreviewObj = null;
+            }
+            Transform leftoverBp = transform.Find("Bridge_Frontier_Blueprint");
+            if (leftoverBp != null)
+            {
+                leftoverBp.gameObject.SetActive(false);
+                SafeDestroy(leftoverBp.gameObject);
+            }
             if (interactionTrigger != null) interactionTrigger.enabled = false;
             return;
         }
@@ -380,7 +432,7 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
     public string GetInteractionPrompt()
     {
         if (isCompleted) return "";
-        return $"🌉 [E] Build {bridgeLabel} Span ({completedBays}/{totalBays})  |  Half-Log/Wood: {deliveredHalfLogs}/{halfLogsPerBay}  Rope: {deliveredRope}/{ropePerBay}";
+        return $"[E] Build {bridgeLabel} Span ({completedBays}/{totalBays})  |  Half-Log/Wood: {deliveredHalfLogs}/{halfLogsPerBay}  Rope: {deliveredRope}/{ropePerBay}";
     }
 
     public void OnInteract(GameObject interactor)
@@ -438,7 +490,7 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         if (!deliveredSomething)
         {
             UIManager.Instance?.ShowTemporaryPrompt(
-                $"🪵 Need Half-Logs (or Wood) {deliveredHalfLogs}/{halfLogsPerBay} & Rope {deliveredRope}/{ropePerBay} to build this span!", 2.4f);
+                $"Need Half-Logs (or Wood) {deliveredHalfLogs}/{halfLogsPerBay} & Rope {deliveredRope}/{ropePerBay} to build this span.", 2.4f);
             return;
         }
 
@@ -449,12 +501,13 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         else
         {
             UIManager.Instance?.ShowTemporaryPrompt(
-                $"🔨 Added bridge materials! Half-Log: {deliveredHalfLogs}/{halfLogsPerBay}, Rope: {deliveredRope}/{ropePerBay}", 1.8f);
+                $"Added bridge materials! Half-Log: {deliveredHalfLogs}/{halfLogsPerBay}, Rope: {deliveredRope}/{ropePerBay}", 1.8f);
         }
     }
 
     private void ConstructNextBay()
     {
+        EnsureDirectionBasis();
         int startSeg = GetNextSegmentIndexStart();
         int maxExclusive = totalSegments - shoreStubSegments + 1;
         int endSeg = Mathf.Min(maxExclusive, startSeg + segmentsPerBay);
@@ -478,11 +531,12 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         {
             isCompleted = true;
             CreateOrActivateNavMeshLink();
-            UIManager.Instance?.ShowTemporaryPrompt($"🎉 {bridgeLabel} Bridge completed! Cross safely now!", 3.5f);
+            AshboundAudioManager.PlayBridgeCompleteSound();
+            UIManager.Instance?.ShowTemporaryPrompt($"{bridgeLabel} Bridge completed! Cross safely now!", 3.5f);
         }
         else
         {
-            UIManager.Instance?.ShowTemporaryPrompt($"🌉 Bridge extended ({completedBays}/{totalBays} bays built)!", 2.0f);
+            UIManager.Instance?.ShowTemporaryPrompt($"Bridge extended ({completedBays}/{totalBays} bays built)!", 2.0f);
         }
 
         UpdateFrontierMarker();

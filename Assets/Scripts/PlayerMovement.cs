@@ -161,7 +161,8 @@ public class PlayerMovement : MonoBehaviour
         {
             if (col == null || col == controller) continue;
             string n = col.gameObject.name.ToLower();
-            if (n.Contains("river") || n.Contains("stream") || (waterLayer >= 0 && col.gameObject.layer == waterLayer))
+            if (n.Contains("river") || n.Contains("stream") || n.Contains("water") || n.Contains("ocean") ||
+                n.Contains("lake") || n.Contains("pond") || (waterLayer >= 0 && col.gameObject.layer == waterLayer))
             {
                 Physics.IgnoreCollision(controller, col, true);
             }
@@ -182,7 +183,7 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        // Mounted riding still allows [V] camera toggling & third-person obstacle collision, while mount handles locomotion
+        // Mounted riding still allows [V] camera toggling while LateUpdate handles third-person obstacle collision cleanly after MouseLook
         if (ActiveMount != null)
         {
             if (!(UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) && Cursor.lockState == CursorLockMode.Locked)
@@ -194,7 +195,6 @@ public class PlayerMovement : MonoBehaviour
                     IsThirdPersonActive = isThirdPersonCamera;
                 }
             }
-            HandleHeadBobAndFOV();
             return;
         }
 
@@ -202,10 +202,6 @@ public class PlayerMovement : MonoBehaviour
         if ((UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) || Cursor.lockState != CursorLockMode.Locked)
         {
             ApplyGravityOnly();
-            if (isDiegeticKneeling || crouchBlend > 0.001f)
-            {
-                HandleHeadBobAndFOV();
-            }
             return;
         }
 
@@ -226,8 +222,20 @@ public class PlayerMovement : MonoBehaviour
         {
             HandleHumanLocomotion();
         }
+    }
 
-        // 4. Update Realistic Camera Head Bob & FOV
+    private void LateUpdate()
+    {
+        if (!NetworkGameBridge.IsLocalOwner(gameObject)) return;
+        if (stats != null && stats.lifeState == PlayerLifeState.Dead) return;
+        if (ActiveMount == null && ((UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) || Cursor.lockState != CursorLockMode.Locked))
+        {
+            if (isDiegeticKneeling || crouchBlend > 0.001f)
+            {
+                HandleHeadBobAndFOV();
+            }
+            return;
+        }
         HandleHeadBobAndFOV();
     }
 
@@ -288,6 +296,7 @@ public class PlayerMovement : MonoBehaviour
         if (isGrounded && !wasGrounded && verticalVelocity < -7.5f && jumpsRemaining < maxConsecutiveJumps)
         {
             landingCushion = Mathf.Clamp(Mathf.Abs(verticalVelocity) * 0.016f, 0.02f, 0.075f);
+            AshboundAudioManager.PlayLandSound();
         }
     }
 
@@ -415,6 +424,7 @@ public class PlayerMovement : MonoBehaviour
                     verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
                     jumpsRemaining--;
                     isGrounded = false;
+                    AshboundAudioManager.PlayJumpSound();
                 }
             }
         }
@@ -466,11 +476,12 @@ public class PlayerMovement : MonoBehaviour
             7.5f * Time.deltaTime
         );
 
-        // Buoyancy toward water surface level (keeps camera comfortably above waves)
-        float targetY = WaterHazard.Instance.waterSurfaceY - WaterHazard.Instance.swimBodySubmersion;
+        // Buoyancy toward active water surface level (ocean or elevated inland river/pond)
+        float surfaceY = WaterHazard.Instance.ActiveWaterSurfaceY;
+        float targetY = surfaceY - WaterHazard.Instance.swimBodySubmersion;
         if (AshboundInput.GetAction(GameAction.Jump) && hasStamina)
         {
-            targetY += 0.35f; // Treading higher in water
+            targetY += 0.32f; // Treading higher in water
         }
         else if (!hasStamina)
         {
@@ -478,7 +489,7 @@ public class PlayerMovement : MonoBehaviour
         }
 
         float heightDelta = targetY - transform.position.y;
-        verticalVelocity = Mathf.Lerp(verticalVelocity, Mathf.Clamp(heightDelta * 4.5f, -3.5f, 3.5f), 8f * Time.deltaTime);
+        verticalVelocity = Mathf.Lerp(verticalVelocity, Mathf.Clamp(heightDelta * 5.0f, -3.5f, 3.8f), 8.5f * Time.deltaTime);
 
         Vector3 swimMotion = new(currentHorizontalVelocity.x, verticalVelocity, currentHorizontalVelocity.z);
         controller.Move(swimMotion * Time.deltaTime);
@@ -587,66 +598,122 @@ public class PlayerMovement : MonoBehaviour
         thirdPersonBlend = Mathf.MoveTowards(thirdPersonBlend, isThirdPersonCamera ? 1f : 0f, 8f * Time.deltaTime);
         if (thirdPersonBlend > 0.005f)
         {
-            float targetCamDist = cameraViewMode == 2 ? thirdPersonCloseDistance : thirdPersonDistance;
-            Vector3 pivotWorld = transform.TransformPoint(cameraInitialLocalPos + crouchOffset);
-            Vector3 offsetWorld = (-playerCamera.transform.forward * targetCamDist)
-                + (playerCamera.transform.right * (cameraViewMode == 2 ? 0.34f : 0.42f))
-                + (Vector3.up * (cameraViewMode == 2 ? 0.22f : 0.28f));
-            float maxDist = offsetWorld.magnitude;
-            Vector3 dir = offsetWorld / Mathf.Max(0.001f, maxDist);
+            if (playerCamera.nearClipPlane > 0.05f) playerCamera.nearClipPlane = 0.04f;
 
-            // Check against ALL solid world geometry except player & water (stops underground clipping!)
+            float targetCamDist = cameraViewMode == 2 ? thirdPersonCloseDistance : thirdPersonDistance;
+            float sideOffset = cameraViewMode == 2 ? 0.34f : 0.42f;
+            float upOffset = cameraViewMode == 2 ? 0.22f : 0.28f;
+
+            Vector3 headCenter = transform.TransformPoint(cameraInitialLocalPos + crouchOffset);
+
+            // Check against ALL solid world geometry except player, active mount, animals & water
             int colMask = ~(1 << gameObject.layer);
             int wL = LayerMask.NameToLayer("Water");
             if (wL >= 0) colMask &= ~(1 << wL);
 
-            // Ignore mount collider too when riding so camera doesn't snap into horse/camel neck!
-            RaycastHit[] camHits = Physics.SphereCastAll(pivotWorld, 0.22f, dir, maxDist, colMask, QueryTriggerInteraction.Ignore);
-            System.Array.Sort(camHits, (a, b) => a.distance.CompareTo(b.distance));
-            foreach (var ch in camHits)
+            bool ShouldIgnoreCamHit(Collider c)
             {
-                if (ch.collider == null || ch.collider.transform.root == transform.root) continue;
-                if (ActiveMount != null && ch.collider.transform.IsChildOf(ActiveMount.transform)) continue;
-                if (WorldDropHelper.IsWaterCollider(ch.collider)) continue;
-                if (ch.collider.GetComponentInParent<ChickenAI>() != null || ch.collider.GetComponentInParent<FarmAnimalAI>() != null || ch.collider.GetComponentInParent<MountAI>() != null) continue;
-                maxDist = Mathf.Max(0.32f, ch.distance - 0.16f);
-                break;
+                if (c == null || c.isTrigger || c.transform.root == transform.root) return true;
+                if (ActiveMount != null && c.transform.IsChildOf(ActiveMount.transform)) return true;
+                if (WorldDropHelper.IsWaterCollider(c)) return true;
+                if (c.GetComponentInParent<ChickenAI>() != null || c.GetComponentInParent<FarmAnimalAI>() != null || c.GetComponentInParent<MountAI>() != null) return true;
+                return false;
             }
 
-            Vector3 tpsWorld = pivotWorld + dir * maxDist;
+            // Stage 1: Protect shoulder offset first so turning sideways beside walls never pushes shoulder pivot inside geometry
+            Vector3 shoulderDelta = (playerCamera.transform.right * sideOffset) + (Vector3.up * upOffset);
+            float shoulderDist = shoulderDelta.magnitude;
+            Vector3 shoulderDir = shoulderDist > 0.001f ? shoulderDelta / shoulderDist : Vector3.up;
+            float safeShoulderDist = shoulderDist;
+            RaycastHit[] shHits = Physics.SphereCastAll(headCenter, 0.24f, shoulderDir, shoulderDist, colMask, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(shHits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (var sh in shHits)
+            {
+                if (ShouldIgnoreCamHit(sh.collider)) continue;
+                safeShoulderDist = Mathf.Max(0f, sh.distance - 0.22f);
+                break;
+            }
+            Vector3 pivotWorld = headCenter + shoulderDir * safeShoulderDist;
 
-            // Strict Floor Guard starting INSIDE current room/cave height (never +8m overhead, which hit cave roofs!)
-            float floorRayStartY = Mathf.Min(tpsWorld.y, pivotWorld.y) + 0.35f;
+            // Stage 2: Sweep backward & edge whiskers from safe shoulder pivot with generous wall-clear margin (pulling cleanly down to 0.05m if pinned)
+            Vector3 backDir = -playerCamera.transform.forward;
+            float maxDist = targetCamDist;
+            Vector3[] rayOrigins =
+            {
+                pivotWorld,
+                pivotWorld + playerCamera.transform.right * 0.16f,
+                pivotWorld - playerCamera.transform.right * 0.16f
+            };
+            for (int r = 0; r < rayOrigins.Length; r++)
+            {
+                RaycastHit[] camHits = Physics.SphereCastAll(rayOrigins[r], 0.24f, backDir, maxDist, colMask, QueryTriggerInteraction.Ignore);
+                System.Array.Sort(camHits, (a, b) => a.distance.CompareTo(b.distance));
+                foreach (var ch in camHits)
+                {
+                    if (ShouldIgnoreCamHit(ch.collider)) continue;
+                    maxDist = Mathf.Min(maxDist, Mathf.Max(0.05f, ch.distance - 0.24f));
+                    break;
+                }
+            }
+
+            Vector3 tpsWorld = pivotWorld + backDir * maxDist;
+
+            // Stage 3: Strict Floor Guard starting INSIDE current room/cave height
+            float floorRayStartY = Mathf.Min(tpsWorld.y, headCenter.y) + 0.35f;
             RaycastHit[] floorHits = Physics.RaycastAll(new Vector3(tpsWorld.x, floorRayStartY, tpsWorld.z), Vector3.down, 4.5f, colMask, QueryTriggerInteraction.Ignore);
             System.Array.Sort(floorHits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (var fh in floorHits)
             {
-                if (fh.collider == null || fh.collider.transform.root == transform.root) continue;
+                if (ShouldIgnoreCamHit(fh.collider)) continue;
                 if (fh.normal.y < 0.45f) continue;
-                if (WorldDropHelper.IsWaterCollider(fh.collider)) continue;
-                if (fh.point.y <= pivotWorld.y + 0.15f && tpsWorld.y < fh.point.y + 0.36f)
+                if (fh.point.y <= headCenter.y + 0.15f && tpsWorld.y < fh.point.y + 0.36f)
                 {
                     tpsWorld.y = fh.point.y + 0.36f;
                 }
                 break;
             }
 
-            // Second Linecast guard after floor adjustment so lifting camera never pushes it into a low cave ceiling!
-            Vector3 postDelta = tpsWorld - pivotWorld;
+            // Stage 4: Final post-floor Sweep + Overlap depenetration so sideways turning near corners NEVER clips near-plane into walls
+            Vector3 postDelta = tpsWorld - headCenter;
             float postDist = postDelta.magnitude;
-            if (postDist > 0.05f)
+            if (postDist > 0.04f)
             {
-                RaycastHit[] postHits = Physics.SphereCastAll(pivotWorld, 0.16f, postDelta / postDist, postDist, colMask, QueryTriggerInteraction.Ignore);
+                Vector3 postDir = postDelta / postDist;
+                RaycastHit[] postHits = Physics.SphereCastAll(headCenter, 0.22f, postDir, postDist, colMask, QueryTriggerInteraction.Ignore);
                 System.Array.Sort(postHits, (a, b) => a.distance.CompareTo(b.distance));
                 foreach (var ph in postHits)
                 {
-                    if (ph.collider == null || ph.collider.transform.root == transform.root) continue;
-                    if (ActiveMount != null && ph.collider.transform.IsChildOf(ActiveMount.transform)) continue;
-                    if (WorldDropHelper.IsWaterCollider(ph.collider)) continue;
-                    if (ph.collider.GetComponentInParent<ChickenAI>() != null || ph.collider.GetComponentInParent<FarmAnimalAI>() != null || ph.collider.GetComponentInParent<MountAI>() != null) continue;
-                    tpsWorld = pivotWorld + (postDelta / postDist) * Mathf.Max(0.28f, ph.distance - 0.12f);
+                    if (ShouldIgnoreCamHit(ph.collider)) continue;
+                    tpsWorld = headCenter + postDir * Mathf.Max(0.05f, ph.distance - 0.22f);
                     break;
                 }
+            }
+
+            // Stage 5: Near-plane iterative pull-in + direct Linecast guarantee so camera NEVER grazes or enters cliffs, trees, or walls!
+            Vector3 chestAnchor = transform.position + Vector3.up * (1.25f - 0.50f * crouchBlend);
+            for (int iter = 0; iter < 4; iter++)
+            {
+                Collider[] nearCols = Physics.OverlapSphere(tpsWorld, 0.28f, colMask, QueryTriggerInteraction.Ignore);
+                bool hitSolid = false;
+                for (int i = 0; i < nearCols.Length; i++)
+                {
+                    if (ShouldIgnoreCamHit(nearCols[i])) continue;
+                    tpsWorld = Vector3.Lerp(tpsWorld, chestAnchor, 0.45f);
+                    hitSolid = true;
+                    break;
+                }
+                if (!hitSolid) break;
+            }
+            RaycastHit[] sightHits = Physics.Linecast(chestAnchor, tpsWorld, colMask, QueryTriggerInteraction.Ignore)
+                ? Physics.RaycastAll(chestAnchor, (tpsWorld - chestAnchor).normalized, Vector3.Distance(chestAnchor, tpsWorld), colMask, QueryTriggerInteraction.Ignore)
+                : System.Array.Empty<RaycastHit>();
+            System.Array.Sort(sightHits, (a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < sightHits.Length; i++)
+            {
+                if (ShouldIgnoreCamHit(sightHits[i].collider)) continue;
+                Vector3 dir = (tpsWorld - chestAnchor).normalized;
+                tpsWorld = chestAnchor + dir * Mathf.Max(0.05f, sightHits[i].distance - 0.24f);
+                break;
             }
 
             Vector3 tpsLocal = transform.InverseTransformPoint(tpsWorld);
@@ -654,11 +721,25 @@ public class PlayerMovement : MonoBehaviour
         }
         else
         {
-            playerCamera.transform.localPosition = Vector3.Lerp(
-                playerCamera.transform.localPosition,
-                fpsLocalPos,
-                14f * Time.deltaTime
-            );
+            // First-person anti-clip guard: keep camera cleanly inside safe radius against cliff faces & walls
+            if (playerCamera.nearClipPlane > 0.05f) playerCamera.nearClipPlane = 0.04f;
+            Vector3 desiredFpsLocal = Vector3.Lerp(playerCamera.transform.localPosition, fpsLocalPos, 14f * Time.deltaTime);
+            Vector3 camWorld = transform.TransformPoint(desiredFpsLocal);
+            Vector3 headCenter = transform.TransformPoint(new Vector3(0f, cameraInitialLocalPos.y + crouchOffset.y, 0f));
+            int colMask = ~(1 << gameObject.layer);
+            int wL = LayerMask.NameToLayer("Water");
+            if (wL >= 0) colMask &= ~(1 << wL);
+            Collider[] fpsCols = Physics.OverlapSphere(camWorld, 0.14f, colMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < fpsCols.Length; i++)
+            {
+                Collider c = fpsCols[i];
+                if (c == null || c.isTrigger || c.transform.root == transform.root || WorldDropHelper.IsWaterCollider(c)) continue;
+                if (ActiveMount != null && c.transform.IsChildOf(ActiveMount.transform)) continue;
+                camWorld = Vector3.Lerp(camWorld, headCenter, 0.70f);
+                desiredFpsLocal = transform.InverseTransformPoint(camWorld);
+                break;
+            }
+            playerCamera.transform.localPosition = desiredFpsLocal;
         }
     }
 

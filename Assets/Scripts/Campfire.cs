@@ -269,10 +269,15 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
         Transform parent = stateBurningVisual != null ? stateBurningVisual.transform : transform;
         if (parent.Find("Campfire_Flames_Cluster") != null) return;
 
+        flamePlumes.Clear();
+        CreateStyledFlameCluster(parent, new Vector3(0f, 0.14f, 0f), out fireParticles, out _);
+    }
+
+    public static GameObject CreateStyledFlameCluster(Transform parent, Vector3 localPos, out ParticleSystem firePs, out ParticleSystem sparkPs)
+    {
         GameObject cluster = new GameObject("Campfire_Flames_Cluster");
         cluster.transform.SetParent(parent, false);
-        cluster.transform.localPosition = new Vector3(0f, 0.14f, 0f);
-        flamePlumes.Clear();
+        cluster.transform.localPosition = localPos;
 
         Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
         Shader pShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
@@ -348,7 +353,7 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
             fireMat.renderQueue = 3000;
             fireGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = fireMat;
         }
-        fireParticles = fps;
+        firePs = fps;
 
         // 3. Soft curling campfire woodsmoke rising calmly above flames
         GameObject smokeGo = new GameObject("Campfire_WoodSmoke");
@@ -385,7 +390,7 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
         sparkGo.transform.SetParent(cluster.transform, false);
         sparkGo.transform.localPosition = new Vector3(0f, 0.25f, 0f);
         sparkGo.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-        ParticleSystem sparkPs = sparkGo.AddComponent<ParticleSystem>();
+        sparkPs = sparkGo.AddComponent<ParticleSystem>();
         var sm = sparkPs.main;
         sm.startLifetime = new ParticleSystem.MinMaxCurve(1.3f, 2.2f);
         sm.startSpeed = new ParticleSystem.MinMaxCurve(0.55f, 1.15f);
@@ -410,6 +415,8 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
             sparkMat.renderQueue = 3001;
             sparkGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = sparkMat;
         }
+
+        return cluster;
     }
 
     private static Texture2D CreateSoftRadialParticleTex(bool isFlame)
@@ -494,7 +501,7 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
                 Extinguish();
                 if (UIManager.Instance != null)
                 {
-                    UIManager.Instance.ShowTemporaryPrompt("⚠️ THE SACRED FLAME HAS EXTINGUISHED! Feed wood [E] to re-ignite!", 4.0f);
+                    UIManager.Instance.ShowTemporaryPrompt("THE SACRED FLAME HAS EXTINGUISHED! Feed wood [E] to re-ignite!", 4.0f);
                 }
             }
         }
@@ -537,7 +544,7 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
         {
             if (UIManager.Instance != null)
             {
-                UIManager.Instance.ShowTemporaryPrompt("🔥 Campfire is OUT! Needs a Sailor's Lighter to ignite.", 2.4f);
+                UIManager.Instance.ShowTemporaryPrompt("Campfire is OUT! Needs a Sailor's Lighter to ignite.", 2.4f);
             }
             return false;
         }
@@ -546,7 +553,7 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
         {
             if (UIManager.Instance != null)
             {
-                UIManager.Instance.ShowTemporaryPrompt("🪵 Feed Wood/Sticks first (needs at least 10 Fuel) before striking Lighter!", 2.4f);
+                UIManager.Instance.ShowTemporaryPrompt("Feed Wood/Sticks first (needs at least 10 Fuel) before striking Lighter!", 2.4f);
             }
             return false;
         }
@@ -669,7 +676,7 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
             Debug.Log($"[Campfire] Alert state changed: {alertState} ({ratio * 100f:F1}% remaining)");
             if (alertState == FireAlertState.Embers && UIManager.Instance != null)
             {
-                UIManager.Instance.ShowTemporaryPrompt("🔥 EMBERS DYING! Feed Wood/Fuel NOW before the fire dies!", 3.2f);
+                UIManager.Instance.ShowTemporaryPrompt("EMBERS DYING! Feed Wood/Fuel NOW before the fire dies!", 3.2f);
             }
             OnFireAlertChanged?.Invoke(alertState);
         }
@@ -818,7 +825,73 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
         if (!isBurning)
         {
             PackOntoBack();
+            return;
         }
+        TryCookOneOnCampfire();
+    }
+
+    private bool TryFindCookableFood(Inventory inv, out ItemData rawItem, out ItemData cookedItem)
+    {
+        rawItem = null;
+        cookedItem = null;
+        if (inv == null) return false;
+
+        bool TryResolve(ItemData candidate, out ItemData resCooked)
+        {
+            resCooked = null;
+            if (candidate == null) return false;
+            if (!MeatDataHelper.ResolveMeatInfo(candidate, out MeatSpecies sp, out MeatState st)) return false;
+            if (st != MeatState.Raw || sp == MeatSpecies.None) return false;
+            resCooked = MeatDataHelper.GetMeatItem(sp, MeatState.Cooked);
+            return resCooked != null;
+        }
+
+        ItemData active = inv.GetActiveHotbarItem();
+        if (TryResolve(active, out cookedItem))
+        {
+            rawItem = active;
+            return true;
+        }
+
+        var slots = inv.GetAllSlots();
+        for (int i = 0; i < slots.Count; i++)
+        {
+            var s = slots[i];
+            if (s != null && s.quantity > 0 && TryResolve(s.item, out cookedItem))
+            {
+                rawItem = s.item;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private bool TryCookOneOnCampfire()
+    {
+        if (!isBurning || Inventory.Instance == null) return false;
+        if (!TryFindCookableFood(Inventory.Instance, out ItemData rawItem, out ItemData cookedItem))
+        {
+            UIManager.Instance?.ShowTemporaryPrompt("Need Raw Poultry, Fish, Beef, or Game Meat to cook.", 2.0f);
+            return false;
+        }
+
+        int added = Inventory.Instance.AddItemReturningAdded(cookedItem, 1);
+        if (added <= 0)
+        {
+            UIManager.Instance?.ShowTemporaryPrompt("Inventory Full! Clear 1 slot to cook food.", 2.0f);
+            return false;
+        }
+
+        if (!Inventory.Instance.RemoveItem(rawItem, 1))
+        {
+            Inventory.Instance.RemoveItem(cookedItem, added);
+            return false;
+        }
+
+        AshboundAudioManager.PlayIgniteFireSound();
+        UIManager.Instance?.ShowTemporaryPrompt($"Cooked {cookedItem.itemName} over the Campfire!", 2.2f);
+        Debug.Log($"[Campfire] Cooked {rawItem.itemId} -> {cookedItem.itemId}");
+        return true;
     }
 
     void ApplyLevelConfig(int level)
@@ -857,18 +930,24 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
             {
                 var fuels = Inventory.Instance.GetFuelSlots();
                 if ((fuels != null && fuels.Count > 0) || Inventory.Instance.HasWood(1))
-                    return "🪵 [E] Load Fuel first (Needs 10+ Fuel before Lighter)";
-                return "🔥 Extinguished! Add Wood/Sticks & use a Lighter";
+                    return "[E] Load Fuel first (Needs 10+ Fuel before Lighter)";
+                return "Extinguished! Add Wood/Sticks & use a Lighter";
             }
 
             if (hasLighter)
-                return "🔥 [E] Strike Lighter to Ignite Campfire (Consumes Lighter!)";
+                return "[E] Strike Lighter to Ignite Campfire (Consumes Lighter)";
 
-            return "🔥 Campfire EXTINGUISHED! Needs a Lighter to ignite";
+            return "Campfire EXTINGUISHED! Needs a Lighter to ignite";
         }
 
         if (Inventory.Instance != null)
         {
+            ItemData active = Inventory.Instance.GetActiveHotbarItem();
+            if (active != null && TryFindCookableFood(Inventory.Instance, out ItemData heldRaw, out ItemData heldCooked) && heldRaw == active)
+            {
+                return $"[E] Cook {heldRaw.itemName} (-> {heldCooked.itemName})";
+            }
+
             var fuels = Inventory.Instance.GetFuelSlots();
             if (fuels != null && fuels.Count > 0)
             {
@@ -914,6 +993,14 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
             return;
         }
 
+        // If holding raw cookable meat/fish in active hotbar slot, cook directly on [E]
+        ItemData active = Inventory.Instance.GetActiveHotbarItem();
+        if (active != null && TryFindCookableFood(Inventory.Instance, out ItemData rawItem, out _) && rawItem == active)
+        {
+            TryCookOneOnCampfire();
+            return;
+        }
+
         var fuels = Inventory.Instance.GetFuelSlots();
         if (fuels != null && fuels.Count > 0)
         {
@@ -952,7 +1039,11 @@ public class Campfire : MonoBehaviour, IInteractable, IUpgradable
     {
         if (!isBurning)
         {
-            return "🎒 [F] Pack Extinguished Campfire onto Back";
+            return "[F] Pack Extinguished Campfire onto Back";
+        }
+        if (Inventory.Instance != null && TryFindCookableFood(Inventory.Instance, out ItemData rawItem, out ItemData cookedItem))
+        {
+            return $"[F] Cook {rawItem.itemName} (-> {cookedItem.itemName})";
         }
         return "";
     }

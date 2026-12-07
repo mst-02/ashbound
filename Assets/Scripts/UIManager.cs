@@ -333,17 +333,22 @@ public class UIManager : MonoBehaviour
         }
         if (healthSlider == null)
         {
-            Transform t = FindChildRecursive(searchRoot, "Health_Vital");
+            Transform t = FindChildRecursive(searchRoot, "HealthRow") ?? FindChildRecursive(searchRoot, "Health_Vital");
             if (t != null) healthSlider = t.GetComponentInChildren<Slider>();
         }
         if (hungerSlider == null)
         {
-            Transform t = FindChildRecursive(searchRoot, "Hunger_Vital");
+            Transform t = FindChildRecursive(searchRoot, "HungerRow") ?? FindChildRecursive(searchRoot, "Hunger_Vital");
             if (t != null) hungerSlider = t.GetComponentInChildren<Slider>();
+        }
+        if (thirstSlider == null)
+        {
+            Transform t = FindChildRecursive(searchRoot, "ThirstRow") ?? FindChildRecursive(searchRoot, "Thirst_Vital");
+            if (t != null) thirstSlider = t.GetComponentInChildren<Slider>();
         }
         if (staminaSlider == null)
         {
-            Transform t = FindChildRecursive(searchRoot, "Stamina_Vital");
+            Transform t = FindChildRecursive(searchRoot, "StaminaRow") ?? FindChildRecursive(searchRoot, "Stamina_Vital");
             if (t != null) staminaSlider = t.GetComponentInChildren<Slider>();
         }
         if (campfireSlider == null)
@@ -1009,6 +1014,7 @@ public class UIManager : MonoBehaviour
             {
                 CraftingStationType.HandCrafting => "BACKPACK CRAFTING",
                 CraftingStationType.CraftingTable => "BACKPACK CRAFTING",
+                CraftingStationType.Campfire => "CAMPFIRE COOKING",
                 CraftingStationType.Furnace => "SMELTING FURNACE",
                 CraftingStationType.PurificationStation => "PURIFICATION",
                 CraftingStationType.FuelProcessor => "FUEL PROCESSOR",
@@ -1024,15 +1030,63 @@ public class UIManager : MonoBehaviour
         Transform craftTabGuide = inventoryModal.transform.Find("Crafting_Panel/Category_Tabs/Tab_GUIDE");
         if (craftTabGuide != null) craftTabGuide.gameObject.SetActive(false);
 
+        EnsureCategoryTabsBound();
+        RefreshCategoryTabHighlights();
+
         RectTransform invRt = inventoryModal.GetComponent<RectTransform>();
         if (invRt != null)
         {
-            invRt.localScale = Vector3.one * 0.80f;
-            invRt.anchoredPosition = new Vector2(275f, -10f);
+            invRt.localScale = Vector3.one;
+            invRt.anchoredPosition = new Vector2(0f, 12f);
         }
 
         RefreshRecipeList();
         RefreshInventoryUI();
+    }
+
+    private void EnsureCategoryTabsBound()
+    {
+        if (inventoryModal == null) return;
+        Transform tabsRoot = inventoryModal.transform.Find("Crafting_Panel/Category_Tabs");
+        if (tabsRoot == null) return;
+
+        string[] cats = { "ALL", "TOOLS", "SURVIVAL", "BUILDING" };
+        foreach (string c in cats)
+        {
+            Transform tab = tabsRoot.Find($"Tab_{c}");
+            if (tab == null) continue;
+            Button btn = tab.GetComponent<Button>();
+            if (btn != null)
+            {
+                string captured = c;
+                btn.onClick.RemoveAllListeners();
+                btn.onClick.AddListener(() => SetCategoryFilter(captured));
+            }
+        }
+    }
+
+    private void RefreshCategoryTabHighlights()
+    {
+        if (inventoryModal == null) return;
+        Transform tabsRoot = inventoryModal.transform.Find("Crafting_Panel/Category_Tabs");
+        if (tabsRoot == null) return;
+
+        string[] cats = { "ALL", "TOOLS", "SURVIVAL", "BUILDING" };
+        foreach (string c in cats)
+        {
+            Transform tab = tabsRoot.Find($"Tab_{c}");
+            if (tab == null) continue;
+            bool active = string.Equals(currentCategoryFilter, c, System.StringComparison.OrdinalIgnoreCase);
+            Image img = tab.GetComponent<Image>();
+            if (img != null)
+                img.color = active ? AshboundUITheme.EmberFlame : new Color(0.16f, 0.19f, 0.25f, 0.95f);
+            Text txt = tab.GetComponentInChildren<Text>(true);
+            if (txt != null)
+            {
+                txt.fontSize = 13;
+                txt.color = active ? Color.white : new Color(0.78f, 0.82f, 0.88f);
+            }
+        }
     }
 
     private void HideLegacyEquipmentSection()
@@ -1073,23 +1127,18 @@ public class UIManager : MonoBehaviour
         currentCategoryFilter = category;
         if (craftingStationTitleText != null)
         {
-            if (currentCategoryFilter == "GUIDE")
+            craftingStationTitleText.text = currentStation switch
             {
-                craftingStationTitleText.text = "📖 SURVIVAL GUIDE & CATALOG";
-            }
-            else
-            {
-                craftingStationTitleText.text = currentStation switch
-                {
-                    CraftingStationType.HandCrafting => "⚒️ BACKPACK CRAFTING",
-                    CraftingStationType.CraftingTable => "⚒️ BACKPACK CRAFTING",
-                    CraftingStationType.Furnace => "🔥 SMELTING FURNACE",
-                    CraftingStationType.PurificationStation => "⚗️ PURIFICATION",
-                    CraftingStationType.FuelProcessor => "⚡ FUEL PROCESSOR",
-                    _ => "⚒️ BACKPACK CRAFTING"
-                };
-            }
+                CraftingStationType.HandCrafting => "BACKPACK CRAFTING",
+                CraftingStationType.CraftingTable => "BACKPACK CRAFTING",
+                CraftingStationType.Campfire => "CAMPFIRE COOKING",
+                CraftingStationType.Furnace => "SMELTING FURNACE",
+                CraftingStationType.PurificationStation => "PURIFICATION",
+                CraftingStationType.FuelProcessor => "FUEL PROCESSOR",
+                _ => "BACKPACK CRAFTING"
+            };
         }
+        RefreshCategoryTabHighlights();
         RefreshRecipeList();
     }
 
@@ -1190,21 +1239,19 @@ public class UIManager : MonoBehaviour
 
             if (!isGuide && currentCategoryFilter != "ALL")
             {
-                bool matches = currentCategoryFilter switch
-                {
-                    "TOOLS" => recipe.resultItem.category == ItemCategory.Tool || recipe.resultItem.category == ItemCategory.Weapon,
-                    "SURVIVAL" => recipe.resultItem.category == ItemCategory.Consumable || recipe.resultItem.category == ItemCategory.Fuel || recipe.resultItem.category == ItemCategory.Armor,
-                    "BUILDING" => recipe.resultItem.category == ItemCategory.Building || recipe.resultItem.category == ItemCategory.Material,
-                    _ => true
-                };
+                bool matches = MatchesCraftingCategory(recipe, currentCategoryFilter);
                 if (!matches) continue;
             }
 
-            // Backpack Crafting accepts BOTH HandCrafting & CraftingTable recipes!
+            // Backpack Crafting accepts BOTH HandCrafting & CraftingTable recipes, plus Campfire recipes when near a lit Campfire!
+            bool nearLitCampfire = currentStation == CraftingStationType.HandCrafting
+                && PlayerStats.LocalPlayer != null
+                && Campfire.FindNearestLitCampfire(PlayerStats.LocalPlayer.transform.position, 5.5f) != null;
             bool isAtStation = !isGuide && (
                 recipe.requiredStation == currentStation ||
                 (currentStation == CraftingStationType.HandCrafting && recipe.requiredStation == CraftingStationType.CraftingTable) ||
-                (currentStation == CraftingStationType.CraftingTable && recipe.requiredStation == CraftingStationType.HandCrafting));
+                (currentStation == CraftingStationType.CraftingTable && recipe.requiredStation == CraftingStationType.HandCrafting) ||
+                (nearLitCampfire && recipe.requiredStation == CraftingStationType.Campfire));
             bool hasIngredients = (inv != null && recipe.CanCraft(inv));
             ordered.Add((recipe, isAtStation && hasIngredients));
         }
@@ -1223,7 +1270,7 @@ public class UIManager : MonoBehaviour
         row.transform.SetParent(listParent, false);
 
         RectTransform rt = row.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(456f, 54f);
+        rt.sizeDelta = new Vector2(468f, 60f);
 
         Image bg = row.GetComponent<Image>();
         bg.sprite = AshboundUITheme.GetRoundedCardSprite();
@@ -1257,24 +1304,24 @@ public class UIManager : MonoBehaviour
         nameObj.transform.SetParent(row.transform, false);
         Text nameText = nameObj.GetComponent<Text>();
         nameText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Font.CreateDynamicFontFromOSFont("Arial", 14);
-        nameText.fontSize = 13;
+        nameText.fontSize = 14;
         nameText.fontStyle = FontStyle.Bold;
         nameText.alignment = TextAnchor.MiddleLeft;
-        nameText.color = canCraft ? new Color(1f, 0.88f, 0.42f) : new Color(0.75f, 0.77f, 0.82f);
+        nameText.color = canCraft ? new Color(1f, 0.88f, 0.42f) : new Color(0.84f, 0.86f, 0.90f);
         nameText.text = recipe.resultAmount > 1 ? $"{recipe.recipeName} (x{recipe.resultAmount})" : recipe.recipeName;
         RectTransform nRt = nameObj.GetComponent<RectTransform>();
-        nRt.anchorMin = new Vector2(0f, 0f);
-        nRt.anchorMax = new Vector2(0.50f, 1f);
+        nRt.anchorMin = new Vector2(0f, 0.46f);
+        nRt.anchorMax = new Vector2(0.82f, 0.98f);
         nRt.offsetMin = new Vector2(54f, 0f);
         nRt.offsetMax = Vector2.zero;
 
-        // Requirements text
+        // Requirements text cleanly placed below recipe name (zero overlap or tight vertical wrap!)
         GameObject reqObj = new GameObject("Requirements", typeof(RectTransform), typeof(Text));
         reqObj.transform.SetParent(row.transform, false);
         Text reqText = reqObj.GetComponent<Text>();
         reqText.font = nameText.font;
-        reqText.fontSize = 11;
-        reqText.alignment = TextAnchor.MiddleRight;
+        reqText.fontSize = 12;
+        reqText.alignment = TextAnchor.MiddleLeft;
 
         string reqStr = "";
         Inventory inv = Inventory.Instance;
@@ -1284,16 +1331,16 @@ public class UIManager : MonoBehaviour
             {
                 int has = inv != null ? inv.GetItemCount(ing.item) : 0;
                 string check = has >= ing.amount ? "✓" : "✗";
-                reqStr += $"{ing.item.itemName} {has}/{ing.amount}{check} ";
+                reqStr += $"{ing.item.itemName} {has}/{ing.amount}{check}   ";
             }
         }
         reqText.text = reqStr.TrimEnd();
-        reqText.color = canCraft ? new Color(0.4f, 0.9f, 0.5f) : new Color(0.85f, 0.55f, 0.5f);
+        reqText.color = canCraft ? new Color(0.42f, 0.92f, 0.52f) : new Color(0.88f, 0.56f, 0.50f);
 
         RectTransform rRt = reqObj.GetComponent<RectTransform>();
-        rRt.anchorMin = new Vector2(0.46f, 0f);
-        rRt.anchorMax = new Vector2(0.83f, 1f);
-        rRt.offsetMin = Vector2.zero;
+        rRt.anchorMin = new Vector2(0f, 0.04f);
+        rRt.anchorMax = new Vector2(0.82f, 0.50f);
+        rRt.offsetMin = new Vector2(54f, 0f);
         rRt.offsetMax = Vector2.zero;
 
         // Craft button
@@ -1316,13 +1363,16 @@ public class UIManager : MonoBehaviour
         {
             if (CraftingManager.Instance != null && CraftingManager.Instance.TryCraft(recipe))
             {
+                var pc = PlayerStats.LocalPlayer != null ? PlayerStats.LocalPlayer.GetComponent<PlayerCharacterCustomizer>() : null;
+                pc?.TriggerAttackPose(true, 0.25f);
+                AshboundAudioManager.PlayBackpackSound(true);
                 RefreshRecipeList();
                 RefreshInventoryUI();
                 RefreshHotbarUI();
             }
             else
             {
-                ShowTemporaryPrompt("⚠️ Missing resources to craft!", 2f);
+                ShowTemporaryPrompt("Missing resources to craft!", 2f);
             }
         });
 
@@ -1346,6 +1396,32 @@ public class UIManager : MonoBehaviour
         blRt.anchorMax = Vector2.one;
         blRt.offsetMin = Vector2.zero;
         blRt.offsetMax = Vector2.zero;
+    }
+
+    private static bool MatchesCraftingCategory(CraftingRecipe recipe, string filter)
+    {
+        if (recipe == null || recipe.resultItem == null) return true;
+        string id = ((recipe.recipeId ?? "") + " " + (recipe.resultItem.itemId ?? "") + " " + (recipe.recipeName ?? "")).ToLowerInvariant();
+        ItemCategory cat = recipe.resultItem.category;
+
+        bool isToolOrWeapon = cat == ItemCategory.Tool || cat == ItemCategory.Weapon ||
+                              id.Contains("pickaxe") || id.Contains("axe") || id.Contains("shovel") ||
+                              id.Contains("sword") || id.Contains("spear") || id.Contains("bow") ||
+                              id.Contains("arrow") || id.Contains("club") || id.Contains("shield");
+
+        bool isBuilding = cat == ItemCategory.Building ||
+                          id.Contains("campfire") || id.Contains("table") || id.Contains("furnace") ||
+                          id.Contains("chest") || id.Contains("barricade") || id.Contains("purification") ||
+                          id.Contains("processor") || id.Contains("rack") || id.Contains("collector") ||
+                          id.Contains("shelter") || id.Contains("bridge");
+
+        return filter switch
+        {
+            "TOOLS" => isToolOrWeapon,
+            "BUILDING" => isBuilding && !isToolOrWeapon,
+            "SURVIVAL" => !isToolOrWeapon && !isBuilding,
+            _ => true
+        };
     }
 
     public void RefreshInventoryUI()
@@ -1792,13 +1868,13 @@ public class UIManager : MonoBehaviour
     {
         if (damageFlashImage == null) return;
         if (damageFlashCoroutine != null) StopCoroutine(damageFlashCoroutine);
-        damageFlashCoroutine = StartCoroutine(DamageFlashRoutine(intensity));
+        damageFlashCoroutine = StartCoroutine(DamageFlashRoutine(Mathf.Min(intensity, 0.24f)));
     }
 
     private System.Collections.IEnumerator DamageFlashRoutine(float peakAlpha)
     {
         float elapsed = 0f;
-        float duration = 0.35f;
+        float duration = 0.22f;
         Color c = damageFlashImage.color;
 
         while (elapsed < duration)
