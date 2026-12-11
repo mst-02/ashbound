@@ -316,8 +316,8 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         interactionTrigger = frontierInteractObj.GetComponent<BoxCollider>();
         if (interactionTrigger == null) interactionTrigger = frontierInteractObj.AddComponent<BoxCollider>();
         interactionTrigger.isTrigger = true;
-        interactionTrigger.center = new Vector3(0f, 1.0f, 0f);
-        interactionTrigger.size = new Vector3(bridgeWidth + 3.2f, 5.2f, segmentStep * 3.4f);
+        interactionTrigger.center = new Vector3(0f, 0.9f, 0f);
+        interactionTrigger.size = new Vector3(bridgeWidth + 2.0f, 4.2f, segmentStep * 1.45f);
     }
 
     private int GetNextSegmentIndexStart()
@@ -379,7 +379,8 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         int nextSeg = GetNextSegmentIndexStart();
         Vector3 builtEdgePos = GetSegmentPosition(Mathf.Max(0, nextSeg - 1));
         Vector3 nextPos = GetSegmentPosition(nextSeg);
-        Vector3 triggerPos = (builtEdgePos + nextPos) * 0.5f;
+        // Place trigger cleanly at the unbuilt frontier span in front of the player (not engulfing the player)
+        Vector3 triggerPos = Vector3.Lerp(builtEdgePos, nextPos, 0.72f);
 
         if (frontierInteractObj != null)
         {
@@ -388,7 +389,8 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         }
         if (interactionTrigger != null)
         {
-            interactionTrigger.center = new Vector3(0f, 1.0f, 0f);
+            interactionTrigger.center = new Vector3(0f, 0.9f, 0f);
+            interactionTrigger.size = new Vector3(bridgeWidth + 2.0f, 4.2f, segmentStep * 1.45f);
             interactionTrigger.enabled = true;
         }
 
@@ -402,8 +404,19 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
                 GameObject ghost = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 ghost.name = $"BlueprintGhost_{k}";
                 ghost.transform.SetParent(frontierPreviewObj.transform, false);
-                Collider c = ghost.GetComponent<Collider>();
-                if (c != null) SafeDestroy(c);
+                BoxCollider ghostCol = ghost.GetComponent<BoxCollider>();
+                if (ghostCol != null)
+                {
+                    if (k == 0)
+                    {
+                        ghostCol.isTrigger = true;
+                        ghostCol.size = new Vector3(1.1f, 3.5f, 1.2f);
+                    }
+                    else
+                    {
+                        SafeDestroy(ghostCol);
+                    }
+                }
                 Renderer r = ghost.GetComponent<Renderer>();
                 if (r != null && previewMaterial != null) r.sharedMaterial = previewMaterial;
             }

@@ -105,12 +105,12 @@ public class Island1Completer : MonoBehaviour
                 else DestroyImmediate(oldC);
             }
 
-            // Tight, plank-hugging hull colliders matching visible timber dimensions cleanly
+            // Tight, walkable hull colliders so players can jump onto, walk over, and cross the wreck freely
             AddHullBoxCollider(debris.transform, "HullCol_Floor", new Vector3(0f, 0.14f, -0.05f), new Vector3(1.18f, 0.22f, 3.10f));
-            AddHullBoxCollider(debris.transform, "HullCol_EntryRamp", new Vector3(0f, 0.06f, -2.05f), new Vector3(1.12f, 0.14f, 1.25f), new Vector3(14f, 0f, 0f));
-            AddHullBoxCollider(debris.transform, "HullCol_PortWall", new Vector3(-0.66f, 0.44f, -0.10f), new Vector3(0.14f, 0.56f, 2.85f));
-            AddHullBoxCollider(debris.transform, "HullCol_StarboardWall", new Vector3(0.66f, 0.44f, -0.10f), new Vector3(0.14f, 0.56f, 2.85f));
-            AddHullBoxCollider(debris.transform, "HullCol_BowProw", new Vector3(0f, 0.54f, 1.68f), new Vector3(0.68f, 0.72f, 0.68f));
+            AddHullBoxCollider(debris.transform, "HullCol_EntryRamp", new Vector3(0f, 0.04f, -1.95f), new Vector3(1.18f, 0.14f, 1.35f), new Vector3(12f, 0f, 0f));
+            AddHullBoxCollider(debris.transform, "HullCol_PortWall", new Vector3(-0.62f, 0.22f, -0.10f), new Vector3(0.14f, 0.22f, 2.85f));
+            AddHullBoxCollider(debris.transform, "HullCol_StarboardWall", new Vector3(0.62f, 0.22f, -0.10f), new Vector3(0.14f, 0.22f, 2.85f));
+            AddHullBoxCollider(debris.transform, "HullCol_BowProw", new Vector3(0f, 0.28f, 1.62f), new Vector3(0.68f, 0.34f, 0.68f));
         }
 
         // Openable Shipwreck Supply Chest beside the hull containing clickable Lighter #1 + clickable Survival Note

@@ -23,6 +23,13 @@ public class MouseLook : MonoBehaviour
         transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
     }
 
+    public void CompensateMountYaw(float deltaYaw)
+    {
+        if (Mathf.Abs(deltaYaw) < 0.0001f) return;
+        mountFreeYaw = Mathf.Repeat(mountFreeYaw - deltaYaw, 360f);
+        transform.localRotation = Quaternion.Euler(xRotation, mountFreeYaw, 0f);
+    }
+
     void Start()
     {
         AshboundInput.EnsureInitialized();

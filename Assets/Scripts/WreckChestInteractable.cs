@@ -91,7 +91,18 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
             insideNoteTransform = transform.Find("Chest_Visual/InsideNotePaper");
             Transform il = transform.Find("Chest_Visual/InsideLighterProp");
             if (il != null) lighterPickCol = il.GetComponent<BoxCollider>();
-            if (insideNoteTransform != null) noteReadCol = insideNoteTransform.GetComponent<BoxCollider>();
+            if (insideNoteTransform != null)
+            {
+                noteReadCol = insideNoteTransform.GetComponent<BoxCollider>();
+                TextMesh existingTm = insideNoteTransform.GetComponentInChildren<TextMesh>(true);
+                if (existingTm != null)
+                {
+                    existingTm.transform.localPosition = new Vector3(0f, 0f, -0.65f);
+                    existingTm.text = noteMessage;
+                    existingTm.characterSize = IslandLoreBoard.ComputeFittedCharacterSize(noteMessage, 0.34f, 0.26f);
+                    DiegeticStoryBoardReader.ApplyFrontOnlyTextMaterial(existingTm, existingTm.color);
+                }
+            }
 
             var sailorSync = FindAnyObjectByType<SailorIntroNote>();
             if (sailorSync != null && sailorSync.lighterClaimed && il != null)
@@ -140,13 +151,13 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
 
         GameObject txtGo = new GameObject("ChestNote_3DText");
         txtGo.transform.SetParent(noteObj.transform, false);
-        txtGo.transform.localPosition = new Vector3(0f, 0.04f, -0.65f);
+        txtGo.transform.localPosition = new Vector3(0f, 0f, -0.65f);
         txtGo.transform.localRotation = Quaternion.identity;
         txtGo.transform.localScale = new Vector3(0.042f / 0.42f, 0.042f / 0.34f, 1f);
         TextMesh tm = txtGo.AddComponent<TextMesh>();
         tm.text = noteMessage;
         tm.fontSize = 48;
-        tm.characterSize = IslandLoreBoard.ComputeFittedCharacterSize(noteMessage, 0.33f, 0.22f);
+        tm.characterSize = IslandLoreBoard.ComputeFittedCharacterSize(noteMessage, 0.34f, 0.26f);
         tm.anchor = TextAnchor.MiddleCenter;
         tm.alignment = TextAlignment.Center;
         tm.fontStyle = FontStyle.Bold;

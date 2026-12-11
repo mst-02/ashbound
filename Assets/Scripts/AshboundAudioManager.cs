@@ -69,6 +69,7 @@ public class AshboundAudioManager : MonoBehaviour
 
     // Multi-variation real CC0 SFX banks
     private AudioClip[] stepGrassClips, stepSandClips, stepSnowClips, stepWoodClips, stepWaterClips, stepStoneClips;
+    private AudioClip universalWalkClip;
     private AudioClip[] woodChopClips, rockMineClips, slashClips, fleshHitClips, buildThudClips;
     private AudioClip[] eatClips, drinkClips, monsterRoarClips;
     private AudioClip bowClip, emberWarnClip, fireLoopClip, igniteFireClip;
@@ -205,6 +206,7 @@ public class AshboundAudioManager : MonoBehaviour
         stepWoodClips = LoadClipSet("step_wood_0", "step_wood_1");
         stepWaterClips = LoadClipSet("step_water_0");
         stepStoneClips = LoadClipSet("step_stone_0", "step_stone_1");
+        universalWalkClip = LoadClip("step_walk") ?? LoadClip("walk");
 
         woodChopClips = LoadClipSet("chop_wood_0", "chop_wood_1", "chop_wood_2");
         rockMineClips = LoadClipSet("mine_rock_0", "mine_rock_1", "mine_rock_2");
@@ -561,6 +563,11 @@ public class AshboundAudioManager : MonoBehaviour
             PlayPooled(Instance.horseGallopClip, 0.72f, 0.92f, 1.08f);
             return;
         }
+        if (!mountedHoof && Instance.universalWalkClip != null)
+        {
+            PlayPooled(Instance.universalWalkClip, 0.48f, 0.94f, 1.06f);
+            return;
+        }
         AudioClip clip = surface switch
         {
             SurfaceAudioType.Sand => PickRandom(Instance.stepSandClips),
@@ -570,7 +577,7 @@ public class AshboundAudioManager : MonoBehaviour
             SurfaceAudioType.Stone => PickRandom(Instance.stepStoneClips),
             _ => PickRandom(Instance.stepGrassClips)
         };
-        PlayPooled(clip, mountedHoof ? 0.72f : 0.60f, mountedHoof ? 0.76f : 0.92f, mountedHoof ? 0.88f : 1.08f);
+        PlayPooled(clip, mountedHoof ? 0.72f : 0.36f, mountedHoof ? 0.76f : 0.92f, mountedHoof ? 0.88f : 1.08f);
     }
 
     public static void PlayToolImpact(ToolImpactKind kind)

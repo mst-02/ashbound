@@ -42,10 +42,20 @@ public class BridgeRepairNote : MonoBehaviour, IInteractable
 
     private void EnsureStandingDestinationSign()
     {
+        string targetUpper = string.IsNullOrEmpty(destinationName) ? "NEXT ISLAND" : destinationName.ToUpperInvariant();
+        string dirLabel = $"ROAD TO {targetUpper}\n(NEEDS REPAIR)";
+
         Transform existingPlaque = transform.Find("SignPost_Plaque");
         if (existingPlaque != null)
         {
             focusPlaque = existingPlaque;
+            TextMesh existingTm = existingPlaque.GetComponentInChildren<TextMesh>(true);
+            if (existingTm != null)
+            {
+                existingTm.text = dirLabel;
+                existingTm.characterSize = IslandLoreBoard.ComputeFittedCharacterSize(dirLabel, 1.36f, 0.54f);
+                DiegeticStoryBoardReader.ApplyFrontOnlyTextMaterial(existingTm, existingTm.color);
+            }
             return;
         }
 
@@ -82,9 +92,6 @@ public class BridgeRepairNote : MonoBehaviour, IInteractable
         DestroySafe(plaque.GetComponent<Collider>());
         plaque.GetComponent<Renderer>().sharedMaterial = boardMat;
         focusPlaque = plaque.transform;
-
-        string targetUpper = string.IsNullOrEmpty(destinationName) ? "NEXT ISLAND" : destinationName.ToUpperInvariant();
-        string dirLabel = $"ROAD TO {targetUpper}\n(NEEDS REPAIR)\n\nChop Trees & Split Logs into Half-Logs.\nCraft Rope & press [E] at the broken span.";
 
         // Crisp dark ink front-facing TextMesh (hardware Cull Back — completely invisible from behind!)
         GameObject txtGo = new GameObject("BridgeSign_3DText");

@@ -1187,8 +1187,9 @@ public class PlayerCombat : MonoBehaviour
             }
             else if (lowerId.Contains("shovel"))
             {
-                dropVis.transform.localPosition = new Vector3(0.02f, -0.18f, 0.08f);
-                dropVis.transform.localRotation = Quaternion.Euler(12f, 0f, -10f);
+                // Shovel OBJ has T-handle at +Y (0.78) and spade blade at Y=0: pitch -120° so T-handle sits in hand & spade points forward
+                dropVis.transform.localPosition = new Vector3(0.02f, 0.14f, 0.36f);
+                dropVis.transform.localRotation = Quaternion.Euler(-120f, 0f, -8f);
                 dropVis.transform.localScale = Vector3.one * 0.95f;
             }
             else

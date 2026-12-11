@@ -993,9 +993,38 @@ public class PlayerCharacterCustomizer : MonoBehaviour
         if (item != null && item.worldDropPrefab != null)
         {
             GameObject go = Instantiate(item.worldDropPrefab, rightHandSocket);
-            go.transform.localPosition = new Vector3(0.01f, -0.02f, 0.04f);
-            go.transform.localRotation = Quaternion.Euler(-78f, 0f, -6f);
-            go.transform.localScale = Vector3.one * 0.80f;
+            string lowId = heldItemId.ToLowerInvariant();
+            if (lowId.Contains("shovel"))
+            {
+                go.transform.localPosition = new Vector3(0f, -0.02f, 0.52f);
+                go.transform.localRotation = Quaternion.Euler(-102f, 0f, 0f);
+                go.transform.localScale = Vector3.one * 0.85f;
+            }
+            else if (lowId.Contains("axe") || lowId.Contains("pickaxe") || lowId.Contains("sword") ||
+                     lowId.Contains("spear") || lowId.Contains("torch"))
+            {
+                go.transform.localPosition = new Vector3(0f, -0.02f, -0.06f);
+                go.transform.localRotation = Quaternion.Euler(78f, 0f, 0f);
+                go.transform.localScale = Vector3.one * 0.85f;
+            }
+            else if (lowId.Contains("bow"))
+            {
+                go.transform.localPosition = new Vector3(0f, -0.04f, 0.04f);
+                go.transform.localRotation = Quaternion.Euler(10f, 0f, 0f);
+                go.transform.localScale = Vector3.one * 0.85f;
+            }
+            else if (lowId.Contains("shield"))
+            {
+                go.transform.localPosition = new Vector3(0.04f, -0.02f, 0.04f);
+                go.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                go.transform.localScale = Vector3.one * 0.78f;
+            }
+            else
+            {
+                go.transform.localPosition = new Vector3(0f, -0.02f, 0.04f);
+                go.transform.localRotation = Quaternion.Euler(15f, 0f, 0f);
+                go.transform.localScale = Vector3.one * 0.55f;
+            }
             StripNonVisuals(go);
         }
     }

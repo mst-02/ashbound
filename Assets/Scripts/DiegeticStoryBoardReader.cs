@@ -113,11 +113,11 @@ public class IslandLoreBoard : MonoBehaviour, IInteractable
         {
             if (lines[i].Length > maxCols) maxCols = lines[i].Length;
         }
-        // With fontSize=48 & worldScale=0.042, 1 line height ~= 0.2016 * characterSize meters
-        const float metersPerCharUnit = 0.2016f;
-        float byHeight = (plaqueHeightMeters * 0.80f / lineCount) / metersPerCharUnit;
-        float byWidth = (plaqueWidthMeters * 0.84f / (maxCols * 0.56f)) / metersPerCharUnit;
-        return Mathf.Clamp(Mathf.Min(byHeight, byWidth), 0.045f, 0.58f);
+        // With fontSize=48 & worldScale=0.042, 1 line height ~= 0.215 * characterSize meters
+        const float metersPerCharUnit = 0.215f;
+        float byHeight = (plaqueHeightMeters * 0.74f / lineCount) / metersPerCharUnit;
+        float byWidth = (plaqueWidthMeters * 0.76f / (maxCols * 0.72f)) / metersPerCharUnit;
+        return Mathf.Clamp(Mathf.Min(byHeight, byWidth), 0.022f, 0.58f);
     }
 
     private static string WrapSignText(string raw, int maxCols)

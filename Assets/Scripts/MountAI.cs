@@ -38,6 +38,7 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
     private Transform riderTransform;
     private PlayerStats riderStats;
     private CharacterController riderController;
+    private MouseLook riderMouseLook;
     private Vector3 saddleLocalOffset;
     private float mountVerticalVel = 0f;
     private bool mountGrounded = true;
@@ -159,25 +160,48 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         }
 
         Vector2 mv = AshboundInput.GetMoveVector();
-        Vector3 input = new Vector3(mv.x, 0f, mv.y);
-
         float spd = 0f;
         bool sprinting = false;
-        if (input.sqrMagnitude > 0.01f)
-        {
-            input.Normalize();
-            float yaw = Camera.main != null ? Camera.main.transform.eulerAngles.y : riderTransform.eulerAngles.y;
-            Vector3 worldDir = Quaternion.Euler(0f, yaw, 0f) * input;
-            worldDir.y = 0f;
-            worldDir.Normalize();
 
-            sprinting = AshboundInput.IsSprintActive(true);
-            spd = sprinting ? sprintSpeed : walkSpeed;
-            MoveMountStep(worldDir, spd, ignoreDangerCheck: false);
+        if (mv.y < -0.05f)
+        {
+            // Reverse cleanly without spinning horse & camera 180 degrees
+            if (Mathf.Abs(mv.x) > 0.05f)
+            {
+                float prevYaw = transform.eulerAngles.y;
+                transform.Rotate(0f, -mv.x * turnSpeed * 11f * Time.deltaTime, 0f);
+                float deltaYaw = Mathf.DeltaAngle(prevYaw, transform.eulerAngles.y);
+                riderMouseLook?.CompensateMountYaw(deltaYaw);
+            }
+            spd = walkSpeed * 0.62f * Mathf.Clamp01(Mathf.Abs(mv.y));
+            MoveMountStep(-transform.forward, spd, ignoreDangerCheck: false, rotateToDir: false);
+        }
+        else if (mv.sqrMagnitude > 0.01f)
+        {
+            Transform camTr = Camera.main != null ? Camera.main.transform : riderTransform;
+            Vector3 camFwd = camTr.forward;
+            camFwd.y = 0f;
+            if (camFwd.sqrMagnitude < 0.001f) camFwd = transform.forward;
+            camFwd.Normalize();
+
+            Vector3 camRight = camTr.right;
+            camRight.y = 0f;
+            if (camRight.sqrMagnitude < 0.001f) camRight = transform.right;
+            camRight.Normalize();
+
+            Vector3 worldDir = (camFwd * mv.y + camRight * mv.x);
+            worldDir.y = 0f;
+            if (worldDir.sqrMagnitude > 0.001f)
+            {
+                worldDir.Normalize();
+                sprinting = AshboundInput.IsSprintActive(true) && mv.y > 0.05f;
+                spd = sprinting ? sprintSpeed : walkSpeed;
+                MoveMountStep(worldDir, spd, ignoreDangerCheck: false, rotateToDir: true);
+            }
         }
         else if (!mountGrounded)
         {
-            MoveMountStep(transform.forward, 0f, ignoreDangerCheck: false);
+            MoveMountStep(transform.forward, 0f, ignoreDangerCheck: false, rotateToDir: false);
         }
 
         CurrentMountSpeed = spd;
@@ -211,11 +235,22 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         }
     }
 
-    private void MoveMountStep(Vector3 dir, float speed, bool ignoreDangerCheck)
+    private void MoveMountStep(Vector3 dir, float speed, bool ignoreDangerCheck, bool rotateToDir = true)
     {
         Vector3 step = speed > 0.01f ? dir * (speed * Time.deltaTime) : Vector3.zero;
         CapsuleCollider mountCol = GetComponent<CapsuleCollider>();
-        float castRadius = mountCol != null ? Mathf.Clamp(mountCol.radius * transform.localScale.x, 0.45f, 0.72f) : 0.56f;
+        float castRadius = mountCol != null ? Mathf.Clamp(mountCol.radius * transform.localScale.x, 0.42f, 0.65f) : 0.48f;
+        float footClearance = castRadius + 0.35f;
+
+        bool IsGroundLikeCollider(Collider c)
+        {
+            if (c is TerrainCollider) return true;
+            string lowName = c.gameObject.name.ToLowerInvariant();
+            return lowName.Contains("terrain") || lowName.Contains("map") || lowName.Contains("floor") ||
+                   lowName.Contains("bridge") || lowName.Contains("ramp") || lowName.Contains("ground") ||
+                   lowName.Contains("island") || lowName.Contains("beach") || lowName.Contains("sand") ||
+                   lowName.Contains("shore") || lowName.Contains("deck");
+        }
 
         bool IsObstacleCollider(Collider c)
         {
@@ -223,22 +258,23 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
             if (c.transform.root == transform.root) return false;
             if (riderTransform != null && c.transform.IsChildOf(riderTransform)) return false;
             if (WorldDropHelper.IsWaterCollider(c)) return false;
+            if (IsGroundLikeCollider(c)) return false;
             if (c.GetComponentInParent<WorldPickup>() != null || c.GetComponentInParent<ChickenAI>() != null) return false;
             return true;
         }
 
-        // Full vertical body-capsule sweep (0.36m ankle-up through 1.48m chest) with multi-hit slide across trees, bricks & walls!
+        // Body-capsule sweep kept cleanly above hoof/ground clearance (0.35m+) with multi-hit slide across trees & walls
         Vector3 remaining = step;
         Vector3 sweptOffset = Vector3.zero;
         for (int iter = 0; iter < 3 && remaining.sqrMagnitude > 0.000001f; iter++)
         {
             Vector3 probeBase = transform.position + sweptOffset;
-            Vector3 p1 = probeBase + Vector3.up * 0.36f;
-            Vector3 p2 = probeBase + Vector3.up * 1.48f;
+            Vector3 p1 = probeBase + Vector3.up * footClearance;
+            Vector3 p2 = probeBase + Vector3.up * 1.55f;
             float dist = remaining.magnitude;
             Vector3 moveDir = remaining / dist;
 
-            RaycastHit[] hits = Physics.CapsuleCastAll(p1, p2, castRadius, moveDir, dist + 0.06f, ~0, QueryTriggerInteraction.Ignore);
+            RaycastHit[] hits = Physics.CapsuleCastAll(p1, p2, castRadius, moveDir, dist + 0.05f, ~0, QueryTriggerInteraction.Ignore);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
             bool hitSolidWall = false;
@@ -246,9 +282,9 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
             {
                 var h = hits[i];
                 if (!IsObstacleCollider(h.collider)) continue;
-                if (h.normal.y >= 0.52f) continue; // Walkable hillside or ramp
+                if (h.normal.y >= 0.45f) continue; // Walkable hillside or ramp
 
-                float allowed = Mathf.Max(0f, h.distance - 0.04f);
+                float allowed = Mathf.Max(0f, h.distance - 0.03f);
                 sweptOffset += moveDir * allowed;
                 Vector3 leftover = remaining - moveDir * allowed;
                 Vector3 wallNormalFlat = new Vector3(h.normal.x, 0f, h.normal.z);
@@ -270,44 +306,44 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
 
         Vector3 next = transform.position + sweptOffset;
 
-        // OverlapCapsule horizontal depenetration guarantees zero phasing into brick corners or thick tree trunks
+        // OverlapCapsule horizontal depenetration (using a local test without mutating transform.position mid-frame)
         if (mountCol != null)
         {
-            Vector3 prevPos = transform.position;
-            transform.position = next;
-            Physics.SyncTransforms();
-            Collider[] overlaps = Physics.OverlapCapsule(next + Vector3.up * 0.36f, next + Vector3.up * 1.48f, castRadius, ~0, QueryTriggerInteraction.Ignore);
+            Collider[] overlaps = Physics.OverlapCapsule(next + Vector3.up * footClearance, next + Vector3.up * 1.55f, castRadius, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < overlaps.Length; i++)
             {
                 Collider other = overlaps[i];
                 if (!IsObstacleCollider(other)) continue;
-                string lowName = other.gameObject.name.ToLowerInvariant();
-                if (other is TerrainCollider || lowName.Contains("terrain") || lowName.Contains("map") || lowName.Contains("floor") || lowName.Contains("bridge") || lowName.Contains("ramp"))
-                    continue;
 
                 if (Physics.ComputePenetration(mountCol, next, transform.rotation, other, other.transform.position, other.transform.rotation, out Vector3 pushDir, out float pushDist))
                 {
                     Vector3 flatPush = new Vector3(pushDir.x, 0f, pushDir.z);
                     if (flatPush.sqrMagnitude > 0.001f)
                     {
-                        next += flatPush.normalized * (pushDist + 0.01f);
+                        next += flatPush.normalized * (Mathf.Min(pushDist, 0.35f) + 0.01f);
                     }
                 }
             }
-            transform.position = prevPos;
         }
+
+        float currentGroundY = transform.position.y;
+        WorldDropHelper.TrySampleAnimalGround(transform.position, transform, out currentGroundY);
 
         if (WorldDropHelper.TrySampleAnimalGround(next, transform, out float groundY))
         {
-            if (groundY < 0.35f)
+            // Only block walking DEEPER into deep water, never trap a horse that is already near the shore
+            if (groundY < 0.25f && groundY < currentGroundY - 0.01f)
             {
                 if (!ignoreDangerCheck)
                 {
                     if (!IsMounted) PickWanderTarget();
-                    return;
+                    next.x = transform.position.x;
+                    next.z = transform.position.z;
+                    groundY = currentGroundY;
                 }
             }
-            else if (!mountGrounded || mountVerticalVel > 0.1f)
+
+            if (!mountGrounded || mountVerticalVel > 0.1f)
             {
                 mountVerticalVel -= 18f * Time.deltaTime;
                 next.y = transform.position.y + mountVerticalVel * Time.deltaTime;
@@ -321,7 +357,7 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
             else
             {
                 mountGrounded = true;
-                next.y = Mathf.Lerp(transform.position.y, groundY, Time.deltaTime * 16f);
+                next.y = Mathf.Lerp(transform.position.y, groundY, Time.deltaTime * 18f);
             }
         }
         else if (!ignoreDangerCheck)
@@ -330,9 +366,15 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         }
 
         transform.position = next;
-        if (speed > 0.05f && dir.sqrMagnitude > 0.001f)
+        if (rotateToDir && speed > 0.05f && dir.sqrMagnitude > 0.001f)
         {
+            float prevYaw = transform.eulerAngles.y;
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * turnSpeed);
+            if (IsMounted)
+            {
+                float deltaYaw = Mathf.DeltaAngle(prevYaw, transform.eulerAngles.y);
+                riderMouseLook?.CompensateMountYaw(deltaYaw);
+            }
         }
     }
 
@@ -367,13 +409,14 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         riderTransform = pm.transform;
         riderStats = pm.GetComponent<PlayerStats>();
         riderController = pm.GetComponent<CharacterController>();
+        riderMouseLook = pm.GetComponentInChildren<MouseLook>(true);
 
         if (riderController != null) riderController.enabled = false;
 
         IsMounted = true;
         PlayerMovement.ActiveMount = this;
         riderTransform.rotation = transform.rotation;
-        pm.GetComponentInChildren<MouseLook>(true)?.ResetMountFreeYaw();
+        riderMouseLook?.ResetMountFreeYaw();
         SyncRiderOnSaddle();
 
         AshboundAudioManager.PlayMountNeighSound();
@@ -415,6 +458,7 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         riderTransform = null;
         riderStats = null;
         riderController = null;
+        riderMouseLook = null;
     }
 
     // IInteractable -> Mount / Dismount

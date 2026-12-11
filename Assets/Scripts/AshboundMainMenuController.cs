@@ -50,11 +50,18 @@ public class AshboundMainMenuController : MonoBehaviour
     private Text hairStyleLabel;
     private Text heldGearLabel;
     private int editHair, editHairCol, editEyeCol, editSkin, editOutfit, editGearIdx;
+    private int savedHair, savedHairCol, savedEyeCol, savedSkin, savedOutfit, savedGearIdx;
 
-    private readonly List<Button> hairSwatchBtns = new List<Button>();
-    private readonly List<Button> eyeSwatchBtns = new List<Button>();
-    private readonly List<Button> skinSwatchBtns = new List<Button>();
-    private readonly List<Button> outfitSwatchBtns = new List<Button>();
+    private Text hairColorLabel;
+    private Text eyeColorLabel;
+    private Text skinToneLabel;
+    private Text outfitColorLabel;
+    private GameObject unsavedConfirmPopup;
+
+    private static readonly string[] HairColorNames = { "Obsidian", "Chestnut", "Honey Blonde", "Auburn", "Silver", "Ash Brown" };
+    private static readonly string[] EyeColorNames = { "Deep Blue", "Emerald", "Amber", "Steel Grey", "Hazel", "Violet" };
+    private static readonly string[] SkinToneNames = { "Porcelain", "Warm Sand", "Olive", "Bronze", "Umber", "Espresso" };
+    private static readonly string[] OutfitColorNames = { "Mariner Blue", "Forest Green", "Crimson", "Ochre Gold", "Charcoal", "Slate" };
 
     private InputField joinInputField;
     private Text statusText;
@@ -140,12 +147,13 @@ public class AshboundMainMenuController : MonoBehaviour
 
         if (characterPanel != null && characterPanel.activeSelf && heroPreview != null)
         {
-            // Character stands enlarged cleanly on the RIGHT side while customizer sits cleanly on the LEFT
+            // Camera looks from +viewForward toward -viewForward, so +viewRight shifts the look target LEFT,
+            // placing the 3D Survivor cleanly in the center-right open space away from the left UI!
             Vector3 hp = heroPreview.transform.position;
             Vector3 viewForward = Quaternion.Euler(0f, 18f, 0f) * Vector3.forward;
             Vector3 viewRight = Quaternion.Euler(0f, 18f, 0f) * Vector3.right;
-            desiredPos = hp + viewForward * 2.38f - viewRight * 0.62f + Vector3.up * 1.24f;
-            desiredLook = hp - viewRight * 0.56f + Vector3.up * 1.04f;
+            desiredPos = hp + viewForward * 2.55f + viewRight * 0.52f + Vector3.up * 1.24f;
+            desiredLook = hp + viewRight * 0.48f + Vector3.up * 1.04f;
         }
         else
         {
@@ -286,13 +294,13 @@ public class AshboundMainMenuController : MonoBehaviour
         }
         BuildMenuFireFlames(decorRoot.transform, fireCenter, urpLit);
 
-        // 4. Authentic Island 1 Camp Props & Environment (strictly grounded flush to surface — zero sinking!)
-        SpawnCoveProp(decorRoot.transform, "Shipwreck_Debris_3D", fireCenter + new Vector3(5.0f, 0f, -3.5f), 218f, 1.08f, groundY: sampleDioramaY(fireCenter + new Vector3(5.0f, 0f, -3.5f)) - 0.04f);
+        // 4. Authentic Island 1 Camp Props & Environment (strictly grounded flush to surface — zero sinking or clipping!)
+        SpawnCoveProp(decorRoot.transform, "Shipwreck_Debris_3D", fireCenter + new Vector3(5.6f, 0f, -3.8f), 218f, 1.08f, groundY: sampleDioramaY(fireCenter + new Vector3(5.6f, 0f, -3.8f)) - 0.04f);
         SpawnCoveProp(decorRoot.transform, "Bridge_Lantern_3D", fireCenter + new Vector3(2.9f, 0f, -2.4f), 28f, 0.95f, groundY: sampleDioramaY(fireCenter + new Vector3(2.9f, 0f, -2.4f)));
-        SpawnCoveProp(decorRoot.transform, "Furnace_Station_Prefab", fireCenter + new Vector3(-3.0f, 0f, -3.4f), 32f, 0.65f, groundY: sampleDioramaY(fireCenter + new Vector3(-3.0f, 0f, -3.4f)));
-        SpawnCoveProp(decorRoot.transform, "Barrel_Prefab", fireCenter + new Vector3(3.1f, 0f, -1.6f), 14f, 0.78f, groundY: sampleDioramaY(fireCenter + new Vector3(3.1f, 0f, -1.6f)));
+        SpawnCoveProp(decorRoot.transform, "Furnace_Station_Prefab", fireCenter + new Vector3(-4.2f, 0f, -3.6f), 32f, 0.65f, groundY: sampleDioramaY(fireCenter + new Vector3(-4.2f, 0f, -3.6f)));
+        SpawnCoveProp(decorRoot.transform, "Barrel_Prefab", fireCenter + new Vector3(2.8f, 0f, -1.5f), 14f, 0.78f, groundY: sampleDioramaY(fireCenter + new Vector3(2.8f, 0f, -1.5f)));
         SpawnCoveProp(decorRoot.transform, "Storage_Chest_Prefab", fireCenter + new Vector3(3.8f, 0f, -0.4f), -52f, 0.50f, groundY: sampleDioramaY(fireCenter + new Vector3(3.8f, 0f, -0.4f)));
-        SpawnCoveProp(decorRoot.transform, "Drying_Rack_Prefab", fireCenter + new Vector3(-4.4f, 0f, -4.9f), 40f, 0.78f, groundY: sampleDioramaY(fireCenter + new Vector3(-4.4f, 0f, -4.9f)));
+        SpawnCoveProp(decorRoot.transform, "Drying_Rack_Prefab", fireCenter + new Vector3(-4.8f, 0f, -5.4f), 40f, 0.78f, groundY: sampleDioramaY(fireCenter + new Vector3(-4.8f, 0f, -5.4f)));
 
         // Actual Island 1 Oak & Pine Trees grounded flush on grass terrace, with apples tucked inside leaf canopy!
         SpawnCoveProp(decorRoot.transform, "Tree_Zone1_Prefab", fireCenter + new Vector3(-6.8f, 0f, -9.8f), 28f, 0.68f, stripApples: true, groundY: grassTopY);
@@ -321,12 +329,12 @@ public class AshboundMainMenuController : MonoBehaviour
             SpawnCoveProp(decorRoot.transform, grassKeys[i % grassKeys.Length], gp, i * 57f, 0.95f + (i % 3) * 0.12f, groundY: sampleDioramaY(gp));
         }
 
-        // Peaceful Island 1 Wildlife standing squarely ON TOP of ground (exact lowest-renderer bounds grounded!)
+        // Peaceful Island 1 Wildlife standing squarely ON TOP of ground (well-spaced from props & walls)
         Vector3 sheepPos = fireCenter + new Vector3(-3.1f, 0f, -6.5f);
         SpawnCoveWildlife(decorRoot.transform, "Creature_Sheep_3D", sheepPos, 125f, 0.86f, sampleDioramaY(sheepPos));
-        Vector3 chickenPos = fireCenter + new Vector3(0.4f, 0f, -1.9f);
+        Vector3 chickenPos = fireCenter + new Vector3(0.85f, 0f, -2.9f);
         SpawnCoveWildlife(decorRoot.transform, "Chicken_Prefab1", chickenPos, 220f, 1.0f, sampleDioramaY(chickenPos));
-        Vector3 rabbitPos = fireCenter + new Vector3(-1.3f, 0f, -4.3f);
+        Vector3 rabbitPos = fireCenter + new Vector3(-0.95f, 0f, -3.3f);
         SpawnCoveWildlife(decorRoot.transform, "Creature_Rabbit_3D", rabbitPos, 55f, 0.72f, sampleDioramaY(rabbitPos));
         Vector3 deerPos = fireCenter + new Vector3(4.0f, 0f, -8.2f);
         SpawnCoveWildlife(decorRoot.transform, "Creature_Deer_3D", deerPos, 205f, 0.92f, sampleDioramaY(deerPos));
@@ -410,6 +418,13 @@ public class AshboundMainMenuController : MonoBehaviour
             foreach (AppleInteractable apple in go.GetComponentsInChildren<AppleInteractable>(true))
             {
                 if (apple != null) apple.gameObject.SetActive(false);
+            }
+            foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
+            {
+                if (t != null && t != go.transform && t.name.ToLowerInvariant().Contains("apple"))
+                {
+                    t.gameObject.SetActive(false);
+                }
             }
         }
         if (groundY.HasValue) GroundObjectFlushToY(go, groundY.Value);
@@ -572,14 +587,20 @@ public class AshboundMainMenuController : MonoBehaviour
         statusText = CreateText("StatusText", leftNavRoot.transform, new Vector2(0f, -340f), new Vector2(440f, 48f),
             "Ready.", 14, FontStyle.Bold, AshboundUITheme.FrostCyan, TextAnchor.UpperLeft);
 
-        BuildHostPanel(canvasObj.transform);
-        BuildJoinPanel(canvasObj.transform);
-        BuildCharacterCustomizerPanel(canvasObj.transform);
+        BuildHostPanel(leftNavRoot.transform);
+        BuildJoinPanel(leftNavRoot.transform);
+        BuildCharacterCustomizerPanel(leftNavRoot.transform);
         BuildSettingsPanel(canvasObj.transform);
     }
 
     private void ShowPlayModeInline(bool showModes)
     {
+        if (showModes)
+        {
+            if (hostPanel != null) hostPanel.SetActive(false);
+            if (joinPanel != null) joinPanel.SetActive(false);
+            if (characterPanel != null) characterPanel.SetActive(false);
+        }
         if (mainNavButtonsGroup != null) mainNavButtonsGroup.SetActive(!showModes);
         if (playModeButtonsGroup != null) playModeButtonsGroup.SetActive(showModes);
     }
@@ -618,7 +639,7 @@ public class AshboundMainMenuController : MonoBehaviour
     public void OpenCharacterPanelForInspection()
     {
         ToggleSubPanel(characterPanel);
-        RefreshCharacterSwatchHighlights();
+        RefreshCharacterLabels();
         PositionMenuCamera(instant: true);
     }
 
@@ -684,55 +705,51 @@ public class AshboundMainMenuController : MonoBehaviour
 
     private void BuildCharacterCustomizerPanel(Transform parent)
     {
-        editHair = PlayerPrefs.GetInt(PlayerCharacterCustomizer.PrefHairStyle, 0);
-        editHairCol = PlayerPrefs.GetInt(PlayerCharacterCustomizer.PrefHairColor, 0);
-        editEyeCol = PlayerPrefs.GetInt(PlayerCharacterCustomizer.PrefEyeColor, 0);
-        editSkin = PlayerPrefs.GetInt(PlayerCharacterCustomizer.PrefSkinTone, 1);
-        editOutfit = PlayerPrefs.GetInt(PlayerCharacterCustomizer.PrefOutfitColor, 0);
-        editGearIdx = Mathf.Clamp(PlayerPrefs.GetInt(PrefHeldGear, 0), 0, ShowcaseGearIds.Length - 1);
+        LoadSavedCharacterValues();
 
-        // Anchor Character Customizer cleanly on the LEFT while Character stands enlarged on the RIGHT with 360° orbit!
-        characterPanel = CreatePanel("CharacterCustomizerPanel", parent, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-            new Vector2(290f, 0f), new Vector2(510f, 700f), AshboundUITheme.PanelGlass);
-        AshboundUITheme.StyleGlassPanel(characterPanel, new Color(0.04f, 0.05f, 0.07f, 0.92f), AshboundUITheme.BorderGold, 1.6f);
+        characterPanel = new GameObject("CharacterCustomizerGroup", typeof(RectTransform));
+        characterPanel.transform.SetParent(parent, false);
+        RectTransform cRt = characterPanel.GetComponent<RectTransform>();
+        cRt.anchorMin = Vector2.zero; cRt.anchorMax = Vector2.one;
+        cRt.offsetMin = Vector2.zero; cRt.offsetMax = Vector2.zero;
 
-        CreateText("CharTitle", characterPanel.transform, new Vector2(0f, 314f), new Vector2(460f, 38f),
-            "SURVIVOR APPEARANCE", 21, FontStyle.Bold, AshboundUITheme.EmberGold, TextAnchor.MiddleCenter);
+        CreateText("CharTitle", characterPanel.transform, new Vector2(0f, 258f), new Vector2(420f, 30f),
+            "CUSTOMIZE SURVIVOR", 15, FontStyle.Bold, AshboundUITheme.EmberGold, TextAnchor.MiddleLeft);
 
-        CreateText("HairLbl", characterPanel.transform, new Vector2(-135f, 256f), new Vector2(150f, 28f),
-            "Hair Style", 15, FontStyle.Bold, AshboundUITheme.TextPrimary, TextAnchor.MiddleLeft);
-        CreateMenuButton("HairPrev", characterPanel.transform, new Vector2(-18f, 256f), "<", new Color(0.16f, 0.19f, 0.24f),
-            () => { editHair = (editHair - 1 + PlayerCharacterCustomizer.HairStyleNames.Length) % PlayerCharacterCustomizer.HairStyleNames.Length; ApplyPreviewEdits(); }, 46f, 36f);
-        hairStyleLabel = CreateText("HairVal", characterPanel.transform, new Vector2(92f, 256f), new Vector2(150f, 32f),
-            PlayerCharacterCustomizer.HairStyleNames[Mathf.Clamp(editHair, 0, PlayerCharacterCustomizer.HairStyleNames.Length - 1)],
-            15, FontStyle.Bold, AshboundUITheme.FrostCyan, TextAnchor.MiddleCenter);
-        CreateMenuButton("HairNext", characterPanel.transform, new Vector2(202f, 256f), ">", new Color(0.16f, 0.19f, 0.24f),
-            () => { editHair = (editHair + 1) % PlayerCharacterCustomizer.HairStyleNames.Length; ApplyPreviewEdits(); }, 46f, 36f);
+        hairStyleLabel = BuildWordCycleRow(characterPanel.transform, "Hair Style", 206f,
+            () => { editHair = (editHair - 1 + PlayerCharacterCustomizer.HairStyleNames.Length) % PlayerCharacterCustomizer.HairStyleNames.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            () => { editHair = (editHair + 1) % PlayerCharacterCustomizer.HairStyleNames.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            AshboundUITheme.FrostCyan);
 
-        BuildSwatchRow(characterPanel.transform, "Hair Color", 188f, PlayerCharacterCustomizer.HairColors, hairSwatchBtns, i => { editHairCol = i; ApplyPreviewEdits(); });
-        BuildSwatchRow(characterPanel.transform, "Eye Color", 112f, PlayerCharacterCustomizer.EyeColors, eyeSwatchBtns, i => { editEyeCol = i; ApplyPreviewEdits(); });
-        BuildSwatchRow(characterPanel.transform, "Skin Tone", 36f, PlayerCharacterCustomizer.SkinTones, skinSwatchBtns, i => { editSkin = i; ApplyPreviewEdits(); });
-        BuildSwatchRow(characterPanel.transform, "Outfit Accent", -40f, PlayerCharacterCustomizer.OutfitColors, outfitSwatchBtns, i => { editOutfit = i; ApplyPreviewEdits(); });
+        hairColorLabel = BuildWordCycleRow(characterPanel.transform, "Hair Color", 148f,
+            () => { editHairCol = (editHairCol - 1 + PlayerCharacterCustomizer.HairColors.Length) % PlayerCharacterCustomizer.HairColors.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            () => { editHairCol = (editHairCol + 1) % PlayerCharacterCustomizer.HairColors.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            AshboundUITheme.TextPrimary);
 
-        // Showcase Held Tool Selector
-        CreateText("GearLbl", characterPanel.transform, new Vector2(-135f, -122f), new Vector2(150f, 28f),
-            "Field Gear", 15, FontStyle.Bold, AshboundUITheme.TextPrimary, TextAnchor.MiddleLeft);
-        CreateMenuButton("GearPrev", characterPanel.transform, new Vector2(-18f, -122f), "<", new Color(0.16f, 0.19f, 0.24f),
-            () => { editGearIdx = (editGearIdx - 1 + ShowcaseGearIds.Length) % ShowcaseGearIds.Length; ApplyPreviewEdits(); }, 46f, 36f);
-        heldGearLabel = CreateText("GearVal", characterPanel.transform, new Vector2(92f, -122f), new Vector2(150f, 32f),
-            ShowcaseGearNames[editGearIdx], 14, FontStyle.Bold, AshboundUITheme.EmberGold, TextAnchor.MiddleCenter);
-        CreateMenuButton("GearNext", characterPanel.transform, new Vector2(202f, -122f), ">", new Color(0.16f, 0.19f, 0.24f),
-            () => { editGearIdx = (editGearIdx + 1) % ShowcaseGearIds.Length; ApplyPreviewEdits(); }, 46f, 36f);
+        eyeColorLabel = BuildWordCycleRow(characterPanel.transform, "Eye Color", 90f,
+            () => { editEyeCol = (editEyeCol - 1 + PlayerCharacterCustomizer.EyeColors.Length) % PlayerCharacterCustomizer.EyeColors.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            () => { editEyeCol = (editEyeCol + 1) % PlayerCharacterCustomizer.EyeColors.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            AshboundUITheme.TextPrimary);
 
-        // 360-degree Turn Controls (+ Drag anywhere on the right 3D Survivor!)
-        CreateMenuButton("RotateHeroL", characterPanel.transform, new Vector2(-132f, -182f), "< Turn Left", new Color(0.14f, 0.18f, 0.24f),
-            () => { heroManualYawOffset -= 45f; }, 140f, 34f, pill: true);
-        CreateText("TurnHint", characterPanel.transform, new Vector2(0f, -182f), new Vector2(118f, 30f),
-            "Drag 360°", 12, FontStyle.Italic, AshboundUITheme.TextMuted, TextAnchor.MiddleCenter);
-        CreateMenuButton("RotateHeroR", characterPanel.transform, new Vector2(132f, -182f), "Turn Right >", new Color(0.14f, 0.18f, 0.24f),
-            () => { heroManualYawOffset += 45f; }, 140f, 34f, pill: true);
+        skinToneLabel = BuildWordCycleRow(characterPanel.transform, "Skin Tone", 32f,
+            () => { editSkin = (editSkin - 1 + PlayerCharacterCustomizer.SkinTones.Length) % PlayerCharacterCustomizer.SkinTones.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            () => { editSkin = (editSkin + 1) % PlayerCharacterCustomizer.SkinTones.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            AshboundUITheme.TextPrimary);
 
-        CreateTacticalButton("RandomHeroBtn", characterPanel.transform, new Vector2(-108f, -264f), "Random",
+        outfitColorLabel = BuildWordCycleRow(characterPanel.transform, "Outfit", -26f,
+            () => { editOutfit = (editOutfit - 1 + PlayerCharacterCustomizer.OutfitColors.Length) % PlayerCharacterCustomizer.OutfitColors.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            () => { editOutfit = (editOutfit + 1) % PlayerCharacterCustomizer.OutfitColors.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            AshboundUITheme.TextPrimary);
+
+        heldGearLabel = BuildWordCycleRow(characterPanel.transform, "Field Gear", -84f,
+            () => { editGearIdx = (editGearIdx - 1 + ShowcaseGearIds.Length) % ShowcaseGearIds.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            () => { editGearIdx = (editGearIdx + 1) % ShowcaseGearIds.Length; ApplyPreviewEdits(saveToPrefs: false); },
+            AshboundUITheme.EmberGold);
+
+        CreateText("DragHint", characterPanel.transform, new Vector2(0f, -132f), new Vector2(420f, 24f),
+            "Drag on character to rotate 360°", 12, FontStyle.Italic, AshboundUITheme.TextMuted, TextAnchor.MiddleLeft);
+
+        CreateTacticalButton("RandomHeroBtn", characterPanel.transform, new Vector2(-115f, -182f), "Random",
             AshboundUITheme.FrostCyan, () =>
             {
                 editHair = Random.Range(0, PlayerCharacterCustomizer.HairStyleNames.Length);
@@ -741,121 +758,187 @@ public class AshboundMainMenuController : MonoBehaviour
                 editSkin = Random.Range(0, PlayerCharacterCustomizer.SkinTones.Length);
                 editOutfit = Random.Range(0, PlayerCharacterCustomizer.OutfitColors.Length);
                 editGearIdx = Random.Range(0, ShowcaseGearIds.Length);
-                ApplyPreviewEdits();
-            }, 204f, 50f);
+                ApplyPreviewEdits(saveToPrefs: false);
+            }, 126f, 42f);
 
-        CreateTacticalButton("SaveHeroBtn", characterPanel.transform, new Vector2(114f, -264f), "Back / Save",
-            AshboundUITheme.EmeraldOk, () => { ApplyPreviewEdits(); ToggleSubPanel(null); }, 214f, 50f);
+        CreateTacticalButton("SaveHeroBtn", characterPanel.transform, new Vector2(22f, -182f), "Save",
+            AshboundUITheme.EmeraldOk, () =>
+            {
+                ApplyPreviewEdits(saveToPrefs: true);
+                SetStatus("Character saved.");
+            }, 126f, 42f);
 
-        RefreshCharacterSwatchHighlights();
+        CreateTacticalButton("BackHeroBtn", characterPanel.transform, new Vector2(158f, -182f), "Back",
+            AshboundUITheme.TextMuted, OnCharacterBackClicked, 122f, 42f);
+
+        // Unsaved Changes Confirmation Popup
+        unsavedConfirmPopup = CreatePanel("UnsavedChangesPopup", parent.parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            Vector2.zero, new Vector2(460f, 210f), new Color(0.05f, 0.06f, 0.08f, 0.96f));
+        AshboundUITheme.StyleGlassPanel(unsavedConfirmPopup, new Color(0.05f, 0.06f, 0.08f, 0.96f), AshboundUITheme.BorderGold, 1.8f);
+        CreateText("UnsavedTitle", unsavedConfirmPopup.transform, new Vector2(0f, 60f), new Vector2(410f, 34f),
+            "UNSAVED CHANGES", 19, FontStyle.Bold, AshboundUITheme.EmberGold, TextAnchor.MiddleCenter);
+        CreateText("UnsavedMsg", unsavedConfirmPopup.transform, new Vector2(0f, 12f), new Vector2(400f, 48f),
+            "You haven't saved your changes.\nDiscard changes and go back?", 14, FontStyle.Normal, AshboundUITheme.TextPrimary, TextAnchor.MiddleCenter);
+        CreateTacticalButton("DiscardYesBtn", unsavedConfirmPopup.transform, new Vector2(-95f, -58f), "Yes (Discard)",
+            AshboundUITheme.CrimsonDanger, () =>
+            {
+                DiscardUnsavedCharacterEdits();
+                unsavedConfirmPopup.SetActive(false);
+                ToggleSubPanel(null);
+            }, 170f, 44f);
+        CreateTacticalButton("DiscardNoBtn", unsavedConfirmPopup.transform, new Vector2(95f, -58f), "No (Keep Editing)",
+            AshboundUITheme.EmeraldOk, () =>
+            {
+                unsavedConfirmPopup.SetActive(false);
+            }, 170f, 44f);
+        unsavedConfirmPopup.SetActive(false);
+
+        RefreshCharacterLabels();
         characterPanel.SetActive(false);
     }
 
-    private void BuildSwatchRow(Transform parent, string title, float y, Color[] palette, List<Button> list, System.Action<int> onPick)
+    private void LoadSavedCharacterValues()
     {
-        list.Clear();
-        CreateText(title + "_Lbl", parent, new Vector2(0f, y + 25f), new Vector2(440f, 24f),
-            title, 14, FontStyle.Bold, AshboundUITheme.TextMuted, TextAnchor.MiddleLeft);
-        float startX = -182f;
-        float step = 62f;
-        for (int i = 0; i < palette.Length; i++)
+        savedHair = editHair = PlayerPrefs.GetInt(PlayerCharacterCustomizer.PrefHairStyle, 0);
+        savedHairCol = editHairCol = PlayerPrefs.GetInt(PlayerCharacterCustomizer.PrefHairColor, 0);
+        savedEyeCol = editEyeCol = PlayerPrefs.GetInt(PlayerCharacterCustomizer.PrefEyeColor, 0);
+        savedSkin = editSkin = PlayerPrefs.GetInt(PlayerCharacterCustomizer.PrefSkinTone, 1);
+        savedOutfit = editOutfit = PlayerPrefs.GetInt(PlayerCharacterCustomizer.PrefOutfitColor, 0);
+        savedGearIdx = editGearIdx = Mathf.Clamp(PlayerPrefs.GetInt(PrefHeldGear, 0), 0, ShowcaseGearIds.Length - 1);
+    }
+
+    private bool HasUnsavedCharacterChanges()
+    {
+        return editHair != savedHair || editHairCol != savedHairCol || editEyeCol != savedEyeCol ||
+               editSkin != savedSkin || editOutfit != savedOutfit || editGearIdx != savedGearIdx;
+    }
+
+    private void OnCharacterBackClicked()
+    {
+        if (HasUnsavedCharacterChanges())
         {
-            int captured = i;
-            Button btn = CreateMenuButton($"{title}_Sw{i}", parent, new Vector2(startX + i * step, y - 7f), "",
-                palette[i], () => onPick(captured), 48f, 34f, pill: true);
-            list.Add(btn);
+            if (unsavedConfirmPopup != null) unsavedConfirmPopup.SetActive(true);
+            return;
         }
+        ToggleSubPanel(null);
     }
 
-    private void RefreshCharacterSwatchHighlights()
+    private void DiscardUnsavedCharacterEdits()
     {
-        HighlightSwatchList(hairSwatchBtns, editHairCol);
-        HighlightSwatchList(eyeSwatchBtns, editEyeCol);
-        HighlightSwatchList(skinSwatchBtns, editSkin);
-        HighlightSwatchList(outfitSwatchBtns, editOutfit);
+        editHair = savedHair;
+        editHairCol = savedHairCol;
+        editEyeCol = savedEyeCol;
+        editSkin = savedSkin;
+        editOutfit = savedOutfit;
+        editGearIdx = savedGearIdx;
+        ApplyPreviewEdits(saveToPrefs: false);
     }
 
-    private static void HighlightSwatchList(List<Button> btns, int selectedIdx)
+    private Text BuildWordCycleRow(Transform parent, string title, float y, System.Action onPrev, System.Action onNext, Color valueColor)
     {
-        for (int i = 0; i < btns.Count; i++)
-        {
-            if (btns[i] == null) continue;
-            Outline ol = btns[i].GetComponent<Outline>();
-            if (ol == null) ol = btns[i].gameObject.AddComponent<Outline>();
-            bool active = (i == selectedIdx);
-            ol.effectColor = active ? AshboundUITheme.EmberGold : new Color(0.22f, 0.24f, 0.26f, 0.55f);
-            ol.effectDistance = active ? new Vector2(2.6f, -2.6f) : new Vector2(1f, -1f);
-        }
+        CreateText(title + "_Lbl", parent, new Vector2(-132f, y), new Vector2(146f, 32f),
+            title, 15, FontStyle.Bold, AshboundUITheme.TextPrimary, TextAnchor.MiddleLeft);
+        CreateMenuButton(title + "_Prev", parent, new Vector2(-28f, y), "<", new Color(0.14f, 0.17f, 0.22f, 0.88f), onPrev, 38f, 34f);
+        Text valTxt = CreateText(title + "_Val", parent, new Vector2(72f, y), new Vector2(148f, 32f),
+            "", 14, FontStyle.Bold, valueColor, TextAnchor.MiddleCenter);
+        CreateMenuButton(title + "_Next", parent, new Vector2(172f, y), ">", new Color(0.14f, 0.17f, 0.22f, 0.88f), onNext, 38f, 34f);
+        return valTxt;
     }
 
-    private void ApplyPreviewEdits()
+    private void RefreshCharacterLabels()
     {
-        PlayerCharacterCustomizer.SaveLocalPreferences(editHair, editHairCol, editEyeCol, editSkin, editOutfit);
-        PlayerPrefs.SetInt(PrefHeldGear, editGearIdx);
-        PlayerPrefs.Save();
-
         if (hairStyleLabel != null)
-        {
-            hairStyleLabel.text = PlayerCharacterCustomizer.HairStyleNames[editHair];
-        }
+            hairStyleLabel.text = PlayerCharacterCustomizer.HairStyleNames[Mathf.Clamp(editHair, 0, PlayerCharacterCustomizer.HairStyleNames.Length - 1)];
+        if (hairColorLabel != null)
+            hairColorLabel.text = HairColorNames[Mathf.Clamp(editHairCol, 0, HairColorNames.Length - 1)];
+        if (eyeColorLabel != null)
+            eyeColorLabel.text = EyeColorNames[Mathf.Clamp(editEyeCol, 0, EyeColorNames.Length - 1)];
+        if (skinToneLabel != null)
+            skinToneLabel.text = SkinToneNames[Mathf.Clamp(editSkin, 0, SkinToneNames.Length - 1)];
+        if (outfitColorLabel != null)
+            outfitColorLabel.text = OutfitColorNames[Mathf.Clamp(editOutfit, 0, OutfitColorNames.Length - 1)];
         if (heldGearLabel != null)
+            heldGearLabel.text = ShowcaseGearNames[Mathf.Clamp(editGearIdx, 0, ShowcaseGearIds.Length - 1)];
+    }
+
+    private void ApplyPreviewEdits(bool saveToPrefs)
+    {
+        if (saveToPrefs)
         {
-            heldGearLabel.text = ShowcaseGearNames[editGearIdx];
+            PlayerCharacterCustomizer.SaveLocalPreferences(editHair, editHairCol, editEyeCol, editSkin, editOutfit);
+            PlayerPrefs.SetInt(PrefHeldGear, editGearIdx);
+            PlayerPrefs.Save();
+            savedHair = editHair;
+            savedHairCol = editHairCol;
+            savedEyeCol = editEyeCol;
+            savedSkin = editSkin;
+            savedOutfit = editOutfit;
+            savedGearIdx = editGearIdx;
         }
+
+        RefreshCharacterLabels();
         if (heroPreview != null)
         {
+            heroPreview.hairStyle = editHair;
+            heroPreview.hairColorIdx = editHairCol;
+            heroPreview.eyeColorIdx = editEyeCol;
+            heroPreview.skinToneIdx = editSkin;
+            heroPreview.outfitColorIdx = editOutfit;
             heroPreview.heldItemId = ShowcaseGearIds[editGearIdx];
-            heroPreview.RefreshFromPlayerPrefs();
+            heroPreview.BuildOrRefreshVisuals(forceRebuild: true);
         }
-        RefreshCharacterSwatchHighlights();
-        SetStatus("Survivor appearance updated & saved.");
+        SetStatus(saveToPrefs ? "Survivor appearance saved." : "Previewing changes (press Save to keep).");
     }
 
     private void BuildHostPanel(Transform parent)
     {
-        hostPanel = CreatePanel("HostCoopPanel", parent, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-            new Vector2(-330f, 0f), new Vector2(490f, 390f), AshboundUITheme.PanelGlass);
-        AshboundUITheme.StyleGlassPanel(hostPanel, new Color(0.04f, 0.05f, 0.07f, 0.92f), AshboundUITheme.BorderGold, 1.6f);
+        hostPanel = new GameObject("HostCoopGroup", typeof(RectTransform));
+        hostPanel.transform.SetParent(parent, false);
+        RectTransform hRt = hostPanel.GetComponent<RectTransform>();
+        hRt.anchorMin = Vector2.zero; hRt.anchorMax = Vector2.one;
+        hRt.offsetMin = Vector2.zero; hRt.offsetMax = Vector2.zero;
 
-        CreateText("HostTitle", hostPanel.transform, new Vector2(0f, 148f), new Vector2(430f, 38f),
-            "HOST CO-OP SESSION (MAX 4)", 20, FontStyle.Bold, AshboundUITheme.EmberGold, TextAnchor.MiddleCenter);
+        CreateText("HostTitle", hostPanel.transform, new Vector2(0f, 242f), new Vector2(420f, 30f),
+            "HOST CO-OP (MAX 4)", 15, FontStyle.Bold, AshboundUITheme.FrostCyan, TextAnchor.MiddleLeft);
 
-        hostModeLabel = CreateText("HostModeVal", hostPanel.transform, new Vector2(-65f, 96f), new Vector2(250f, 30f),
-            $"Mode: {AshboundGameModeManager.ModeDisplayName}", 15, FontStyle.Bold, AshboundUITheme.FrostCyan, TextAnchor.MiddleLeft);
-        CreateTacticalButton("CycleHostModeBtn", hostPanel.transform, new Vector2(130f, 96f), "SWITCH",
-            AshboundUITheme.EmberGold, () =>
+        hostModeLabel = CreateText("HostModeVal", hostPanel.transform, new Vector2(-60f, 190f), new Vector2(260f, 32f),
+            $"Mode: {AshboundGameModeManager.ModeDisplayName}", 15, FontStyle.Bold, AshboundUITheme.EmberGold, TextAnchor.MiddleLeft);
+        CreateMenuButton("CycleHostModeBtn", hostPanel.transform, new Vector2(145f, 190f), "Switch",
+            new Color(0.16f, 0.20f, 0.26f, 0.90f), () =>
             {
                 int next = ((int)AshboundGameModeManager.CurrentMode + 1) % 3;
                 SelectMode((AshboundGameMode)next);
-            }, 130f, 36f);
+            }, 110f, 34f);
 
-        CreateTacticalButton("HostLanBtn", hostPanel.transform, new Vector2(0f, 24f), "HOST LAN (PORT 7777)",
-            AshboundUITheme.FrostCyan, OnHostLanClicked, 400f, 52f);
-        CreateTacticalButton("HostRelayBtn", hostPanel.transform, new Vector2(0f, -44f), "HOST ONLINE RELAY",
-            AshboundUITheme.EmeraldOk, OnHostRelayClicked, 400f, 52f);
-        CreateTacticalButton("CloseHostBtn", hostPanel.transform, new Vector2(0f, -128f), "BACK",
-            AshboundUITheme.TextMuted, () => ToggleSubPanel(null), 185f, 44f);
+        CreateSeamlessNavButton("HostLanBtn", hostPanel.transform, new Vector2(0f, 118f), "Host LAN (Port 7777)",
+            AshboundUITheme.FrostCyan, OnHostLanClicked);
+        CreateSeamlessNavButton("HostRelayBtn", hostPanel.transform, new Vector2(0f, 48f), "Host Online Relay",
+            AshboundUITheme.EmeraldOk, OnHostRelayClicked);
+        CreateSeamlessNavButton("CloseHostBtn", hostPanel.transform, new Vector2(0f, -34f), "Back",
+            AshboundUITheme.TextMuted, () => ToggleSubPanel(null));
 
         hostPanel.SetActive(false);
     }
 
     private void BuildJoinPanel(Transform parent)
     {
-        joinPanel = CreatePanel("JoinRoomPanel", parent, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-            new Vector2(-330f, 0f), new Vector2(490f, 360f), AshboundUITheme.PanelGlass);
-        AshboundUITheme.StyleGlassPanel(joinPanel, new Color(0.04f, 0.05f, 0.07f, 0.92f), AshboundUITheme.BorderGold, 1.6f);
+        joinPanel = new GameObject("JoinRoomGroup", typeof(RectTransform));
+        joinPanel.transform.SetParent(parent, false);
+        RectTransform jRt = joinPanel.GetComponent<RectTransform>();
+        jRt.anchorMin = Vector2.zero; jRt.anchorMax = Vector2.one;
+        jRt.offsetMin = Vector2.zero; jRt.offsetMax = Vector2.zero;
 
-        CreateText("JoinTitle", joinPanel.transform, new Vector2(0f, 134f), new Vector2(430f, 38f),
-            "JOIN CO-OP SESSION", 20, FontStyle.Bold, AshboundUITheme.EmeraldOk, TextAnchor.MiddleCenter);
+        CreateText("JoinTitle", joinPanel.transform, new Vector2(0f, 242f), new Vector2(420f, 30f),
+            "JOIN CO-OP", 15, FontStyle.Bold, AshboundUITheme.EmeraldOk, TextAnchor.MiddleLeft);
 
-        joinInputField = CreateInputField(joinPanel.transform, new Vector2(0f, 60f), "Enter Join Code or LAN IP (127.0.0.1)");
+        joinInputField = CreateInputField(joinPanel.transform, new Vector2(-20f, 174f), "Join Code or LAN IP (127.0.0.1)");
 
-        CreateTacticalButton("JoinLanBtn", joinPanel.transform, new Vector2(0f, -12f), "JOIN LAN IP",
-            AshboundUITheme.FrostCyan, OnJoinLanClicked, 400f, 50f);
-        CreateTacticalButton("JoinRelayBtn", joinPanel.transform, new Vector2(0f, -78f), "JOIN BY RELAY CODE",
-            AshboundUITheme.EmeraldOk, OnJoinRelayClicked, 400f, 50f);
-        CreateTacticalButton("CloseJoinBtn", joinPanel.transform, new Vector2(0f, -140f), "BACK",
-            AshboundUITheme.TextMuted, () => ToggleSubPanel(null), 185f, 40f);
+        CreateSeamlessNavButton("JoinLanBtn", joinPanel.transform, new Vector2(0f, 102f), "Join LAN IP",
+            AshboundUITheme.FrostCyan, OnJoinLanClicked);
+        CreateSeamlessNavButton("JoinRelayBtn", joinPanel.transform, new Vector2(0f, 32f), "Join by Relay Code",
+            AshboundUITheme.EmeraldOk, OnJoinRelayClicked);
+        CreateSeamlessNavButton("CloseJoinBtn", joinPanel.transform, new Vector2(0f, -48f), "Back",
+            AshboundUITheme.TextMuted, () => ToggleSubPanel(null));
 
         joinPanel.SetActive(false);
     }
@@ -874,15 +957,29 @@ public class AshboundMainMenuController : MonoBehaviour
         if (joinPanel != null) joinPanel.SetActive(false);
         if (characterPanel != null) characterPanel.SetActive(false);
         if (settingsPanel != null) settingsPanel.SetActive(false);
+        if (unsavedConfirmPopup != null) unsavedConfirmPopup.SetActive(false);
+        if (playModeButtonsGroup != null) playModeButtonsGroup.SetActive(false);
+
         if (target != null && willOpen)
         {
+            if (target == characterPanel)
+            {
+                LoadSavedCharacterValues();
+                ApplyPreviewEdits(saveToPrefs: false);
+            }
             target.SetActive(true);
             heroManualYawOffset = 0f;
         }
 
-        // Hide left navigation list whenever a left-anchored panel (Character / Settings / Host / Join) is open
-        bool hideLeftNav = (characterPanel != null && characterPanel.activeSelf) ||
-                           (settingsPanel != null && settingsPanel.activeSelf);
+        bool isInlineLeftGroup = (hostPanel != null && hostPanel.activeSelf) ||
+                                 (joinPanel != null && joinPanel.activeSelf) ||
+                                 (characterPanel != null && characterPanel.activeSelf) ||
+                                 (playModeButtonsGroup != null && playModeButtonsGroup.activeSelf);
+
+        if (mainNavButtonsGroup != null) mainNavButtonsGroup.SetActive(!isInlineLeftGroup);
+
+        // Only hide leftNavRoot completely when the separate Settings panel opens
+        bool hideLeftNav = (settingsPanel != null && settingsPanel.activeSelf);
         if (leftNavRoot != null) leftNavRoot.SetActive(!hideLeftNav);
     }
 
