@@ -59,6 +59,77 @@ public class WaterHazard : MonoBehaviour
             playerObj = playerStats.gameObject;
             playerMovement = playerObj.GetComponent<PlayerMovement>();
         }
+
+        EnsureVisibleOceanSurface();
+    }
+
+    private void EnsureVisibleOceanSurface()
+    {
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MainMenu") return;
+
+        // Find river material so ocean shares the exact same water color & transparency
+        Material riverMat = null;
+        foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
+        {
+            if (r == null || r.sharedMaterial == null) continue;
+            string n = r.gameObject.name.ToLowerInvariant();
+            if ((n.Contains("river") || n.Contains("stream")) && !n.Contains("bed") && !n.Contains("bank"))
+            {
+                riverMat = r.sharedMaterial;
+                break;
+            }
+        }
+
+        // Fix sunken Ocean_DeepWater_Hazard plane if it sits below waterSurfaceY (-3.24m)
+        GameObject deepWater = GameObject.Find("Ocean_DeepWater_Hazard");
+        if (deepWater != null)
+        {
+            Vector3 p = deepWater.transform.position;
+            if (p.y < waterSurfaceY - 0.1f)
+            {
+                deepWater.transform.position = new Vector3(p.x, waterSurfaceY, p.z);
+            }
+            Renderer dr = deepWater.GetComponent<Renderer>();
+            if (dr != null)
+            {
+                dr.enabled = true;
+                if (riverMat != null) dr.sharedMaterial = riverMat;
+            }
+        }
+
+        // Ensure a wide archipelago-spanning visible ocean surface at waterSurfaceY
+        if (GameObject.Find("Archipelago_Ocean_Surface") == null)
+        {
+            GameObject ocean = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ocean.name = "Archipelago_Ocean_Surface";
+            ocean.transform.position = new Vector3(80f, waterSurfaceY - 0.02f, 80f);
+            ocean.transform.localScale = new Vector3(140f, 1f, 140f); // 1400m x 1400m across all islands
+            Collider col = ocean.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+
+            Renderer mr = ocean.GetComponent<Renderer>();
+            if (mr != null)
+            {
+                if (riverMat != null)
+                {
+                    mr.sharedMaterial = riverMat;
+                }
+                else
+                {
+                    Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                    Material mat = new Material(sh);
+                    mat.color = new Color(0.08f, 0.36f, 0.52f, 0.86f);
+                    mat.SetFloat("_Surface", 1f);
+                    mat.SetFloat("_Smoothness", 0.85f);
+                    mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                    mat.SetFloat("_ZWrite", 0f);
+                    mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    mat.renderQueue = 3000;
+                    mr.sharedMaterial = mat;
+                }
+            }
+        }
     }
 
     void Update()

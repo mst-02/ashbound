@@ -62,10 +62,10 @@ public class WildPredatorAI : MonoBehaviour
         BuildVisual();
         float predScale = species switch
         {
-            PredatorSpecies.Wolf => 0.76f,
-            PredatorSpecies.Bear => 0.96f,
-            PredatorSpecies.DesertLion => 1.02f,
-            _ => 0.90f
+            PredatorSpecies.Wolf => 0.88f,
+            PredatorSpecies.Bear => 1.38f,
+            PredatorSpecies.DesertLion => 1.18f,
+            _ => 0.94f
         };
         transform.localScale = Vector3.one * predScale;
         rig = AshboundRigUtils.AttachRig(gameObject, animateTransformBody: false);

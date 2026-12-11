@@ -54,6 +54,7 @@ public class Fish : MonoBehaviour, IInteractable
     private Transform modelChild;
     private float floatingSurfaceY = 0f;
     private NightMutationController nightMutation;
+    private float nightBiteCooldown = 0f;
 
     public void Initialize(FishSpawner owner, ItemData item)
     {
@@ -110,6 +111,26 @@ public class Fish : MonoBehaviour, IInteractable
         }
 
         float distToPlayer = Vector3.Distance(transform.position, player.position);
+
+        if (nightBiteCooldown > 0f) nightBiteCooldown -= Time.deltaTime;
+
+        bool mutatedNight = nightMutation != null && nightMutation.isNightMutated && player != null;
+        bool playerInWater = WaterHazard.Instance != null && (WaterHazard.Instance.IsSwimming || WaterHazard.Instance.IsInShallowWater);
+        if (mutatedNight && playerInWater && distToPlayer < 14f)
+        {
+            isFleeing = false;
+            targetPosition = new Vector3(player.position.x, Mathf.Min(player.position.y + 0.25f, WaterHazard.Instance.ActiveWaterSurfaceY - 0.18f), player.position.z);
+            if (distToPlayer < 1.5f && nightBiteCooldown <= 0f)
+            {
+                nightBiteCooldown = 1.8f;
+                PlayerStats ps = player.GetComponent<PlayerStats>();
+                if (ps != null && ps.lifeState != PlayerLifeState.Dead)
+                {
+                    ps.TakeDamage(7f, (player.position - transform.position).normalized, "Cursed River Fish");
+                }
+            }
+            return;
+        }
 
         // Player walked close to the fish: trigger intelligent flee
         if (distToPlayer < 3.2f && !isFleeing)

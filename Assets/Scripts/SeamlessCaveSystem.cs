@@ -463,14 +463,16 @@ public class SeamlessCaveSystem : MonoBehaviour
         if (descendingBurrow)
         {
             // Steep 27.2-degree enclosed underground descent shaft burying MainHall roof -5.4m deep under the Island hills
-            CreateSlab(root.transform, "Cave_Floor_DescentRamp", new Vector3(0f, -7.39f, 10.70f), new Vector3(7.2f, 2.4f, 26.2f), Quaternion.Euler(27.17f, 0f, 0f), floorMat);
+            CreateSlab(root.transform, "Cave_Floor_DescentRamp", new Vector3(0f, -7.39f, 10.70f), new Vector3(7.6f, 2.4f, 26.8f), Quaternion.Euler(27.17f, 0f, 0f), floorMat);
             CreateSlab(root.transform, "Cave_MouthApron_L", new Vector3(-3.8f, -2.15f, 1.4f), new Vector3(2.8f, 2.2f, 3.6f), Quaternion.Euler(14f, 12f, 0f), stoneMat);
             CreateSlab(root.transform, "Cave_MouthApron_R", new Vector3(3.8f, -2.15f, 1.4f), new Vector3(2.8f, 2.2f, 3.6f), Quaternion.Euler(14f, -12f, 0f), stoneMat);
-            CreateSlab(root.transform, "Cave_MouthApron_Sill", new Vector3(0f, -1.60f, 0.2f), new Vector3(6.8f, 2.0f, 4.4f), Quaternion.identity, floorMat);
+            CreateSlab(root.transform, "Cave_MouthApron_Sill", new Vector3(0f, -1.35f, 0.0f), new Vector3(9.5f, 2.4f, 7.6f), Quaternion.identity, floorMat);
+            CreateSlab(root.transform, "Cave_Exterior_Threshold", new Vector3(0f, -0.95f, -3.4f), new Vector3(9.5f, 2.4f, 6.2f), Quaternion.Euler(-5f, 0f, 0f), floorMat);
         }
         else
         {
-            CreateSlab(root.transform, "Cave_Floor_Ramp", new Vector3(0f, -1.25f, -2.0f), new Vector3(8.5f, 2.6f, 5.5f), Quaternion.Euler(-7f, 0f, 0f), floorMat);
+            CreateSlab(root.transform, "Cave_Floor_Ramp", new Vector3(0f, -1.25f, -2.0f), new Vector3(9.2f, 2.6f, 6.5f), Quaternion.Euler(-7f, 0f, 0f), floorMat);
+            CreateSlab(root.transform, "Cave_Exterior_Threshold", new Vector3(0f, -1.05f, -4.5f), new Vector3(9.5f, 2.6f, 5.5f), Quaternion.Euler(-4f, 0f, 0f), floorMat);
             CreateSlab(root.transform, "Cave_Floor_Tunnel", new Vector3(0f, -1.6f, 8.8f), new Vector3(14.5f, 3.0f, 21.0f), Quaternion.Euler(3.5f, 0f, 0f), floorMat);
             CreateSlab(root.transform, "Cave_MouthApron_L", new Vector3(-7.4f, -0.8f, 1.8f), new Vector3(8.2f, 4.8f, 10.5f), Quaternion.Euler(4f, 14f, 0f), stoneMat);
             CreateSlab(root.transform, "Cave_MouthApron_R", new Vector3(7.4f, -0.8f, 1.8f), new Vector3(8.2f, 4.8f, 10.5f), Quaternion.Euler(4f, -14f, 0f), stoneMat);

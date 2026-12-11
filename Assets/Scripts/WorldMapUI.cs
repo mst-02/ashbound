@@ -376,7 +376,7 @@ public class WorldMapUI : MonoBehaviour
 
         fogPixels = new Color32[TexW * TexH];
         exploredMask = new bool[TexW * TexH];
-        Color32 shroud = new Color32(18, 22, 30, 245);
+        Color32 shroud = new Color32(0, 0, 0, 255);
         for (int i = 0; i < fogPixels.Length; i++)
         {
             fogPixels[i] = shroud;
@@ -412,7 +412,7 @@ public class WorldMapUI : MonoBehaviour
                 if (d > 1.0f) continue;
 
                 int idx = py * TexW + px;
-                byte targetA = d <= 0.72f ? (byte)0 : (byte)Mathf.RoundToInt(Mathf.SmoothStep(0f, 245f, (d - 0.72f) / 0.28f));
+                byte targetA = d <= 0.72f ? (byte)0 : (byte)Mathf.RoundToInt(Mathf.SmoothStep(0f, 255f, (d - 0.72f) / 0.28f));
                 if (targetA < fogPixels[idx].a)
                 {
                     fogPixels[idx].a = targetA;
@@ -442,15 +442,8 @@ public class WorldMapUI : MonoBehaviour
     {
         fogGatedPins.Clear();
 
-        // Connecting Bridges (drawn accurately from live BuildableBridgeSite if present)
-        foreach (var site in BuildableBridgeSite.AllBridges)
-        {
-            if (site == null) continue;
-            DrawBridgeLine(site.gameObject.name + "_Line",
-                new Vector2(site.startPoint.x, site.startPoint.z),
-                new Vector2(site.endPoint.x, site.endPoint.z),
-                new Color(0.66f, 0.46f, 0.24f, 0.92f));
-        }
+        // Connecting Bridges (drawn progressively — only built bays appear on the map!)
+        RefreshBridgeLines();
 
         // Cave markers (hidden inside Fog of War until player discovers them!)
         DrawCaveMarker("Cave1Marker", new Vector2(46f, -40f), "TWIN-PEAK CAVERN");
@@ -507,6 +500,40 @@ public class WorldMapUI : MonoBehaviour
             label, 13, FontStyle.Bold, new Color(0.08f, 0.09f, 0.10f, 0.92f), TextAnchor.MiddleCenter);
     }
 
+    private readonly List<GameObject> dynamicBridgeLines = new List<GameObject>();
+
+    private void RefreshBridgeLines()
+    {
+        for (int i = 0; i < dynamicBridgeLines.Count; i++)
+        {
+            if (dynamicBridgeLines[i] != null) Destroy(dynamicBridgeLines[i]);
+        }
+        dynamicBridgeLines.Clear();
+
+        Color builtCol = new Color(0.72f, 0.50f, 0.25f, 0.96f);
+        foreach (var site in BuildableBridgeSite.AllBridges)
+        {
+            if (site == null) continue;
+            Vector2 sXZ = new Vector2(site.startPoint.x, site.startPoint.z);
+            Vector2 eXZ = new Vector2(site.endPoint.x, site.endPoint.z);
+
+            if (site.isCompleted || (site.totalBays > 0 && site.completedBays >= site.totalBays))
+            {
+                DrawBridgeLine(site.gameObject.name + "_Line", sXZ, eXZ, builtCol);
+            }
+            else
+            {
+                // Draw only the shore abutment stubs + built bays so far!
+                float stubFrac = site.totalSegments > 0 ? Mathf.Clamp((float)site.shoreStubSegments / site.totalSegments, 0.08f, 0.16f) : 0.10f;
+                float bayFrac = (site.totalBays > 0) ? ((float)site.completedBays / site.totalBays) * (1f - stubFrac * 2f) : 0f;
+                Vector2 builtEnd = Vector2.Lerp(sXZ, eXZ, Mathf.Clamp01(stubFrac + bayFrac));
+                Vector2 farStubStart = Vector2.Lerp(eXZ, sXZ, stubFrac);
+                DrawBridgeLine(site.gameObject.name + "_StartBuilt", sXZ, builtEnd, builtCol);
+                DrawBridgeLine(site.gameObject.name + "_EndStub", eXZ, farStubStart, builtCol);
+            }
+        }
+    }
+
     private void DrawBridgeLine(string name, Vector2 startXZ, Vector2 endXZ, Color color)
     {
         Vector2 p1 = WorldToMap(startXZ);
@@ -514,6 +541,10 @@ public class WorldMapUI : MonoBehaviour
         Vector2 diff = p2 - p1;
 
         GameObject obj = CreateUIObject(name, mapViewport);
+        if (fogOverlayImage != null)
+        {
+            obj.transform.SetSiblingIndex(Mathf.Max(0, fogOverlayImage.transform.GetSiblingIndex()));
+        }
         RectTransform rt = obj.GetComponent<RectTransform>();
         rt.anchoredPosition = (p1 + p2) * 0.5f;
         rt.sizeDelta = new Vector2(diff.magnitude, 8f);
@@ -522,10 +553,13 @@ public class WorldMapUI : MonoBehaviour
         Image img = obj.AddComponent<Image>();
         img.sprite = squareSprite;
         img.color = color;
+        dynamicBridgeLines.Add(obj);
     }
 
     private void RefreshDynamicPins()
     {
+        RefreshBridgeLines();
+
         // Reveal Fog around player even on manual refresh + gate landmarks cleanly by exploration
         Transform localTf = ResolveLocalPlayerTransform();
         if (localTf != null)

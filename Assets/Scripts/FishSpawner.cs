@@ -15,10 +15,10 @@ public class FishSpawner : MonoBehaviour
     public ItemData fishItemData;
 
     [Header("Spawner Tuning")]
-    [Tooltip("Target active fish in the river (6 to 9).")]
-    public int targetFishCount = 7;
+    [Tooltip("Target active fish in the river (8 to 12).")]
+    public int targetFishCount = 10;
     [Tooltip("Maximum active fish simultaneously.")]
-    public int maxFish = 9;
+    public int maxFish = 12;
     [Tooltip("Interval between respawns in seconds (90s).")]
     public float respawnInterval = 90f;
 

@@ -43,6 +43,7 @@ public class BiomeBirdAI : MonoBehaviour
     private Transform wingR;
     private Transform cachedPlayer;
     private NightMutationController nightMutation;
+    private float nightAttackCooldown = 0f;
 
     private void OnEnable()
     {
@@ -120,6 +121,32 @@ public class BiomeBirdAI : MonoBehaviour
         if (cachedPlayer == null && PlayerStats.LocalPlayer != null)
         {
             cachedPlayer = PlayerStats.LocalPlayer.transform;
+        }
+
+        if (nightAttackCooldown > 0f) nightAttackCooldown -= Time.deltaTime;
+
+        bool mutatedNight = nightMutation != null && nightMutation.isNightMutated && cachedPlayer != null;
+        if (mutatedNight && Vector3.Distance(transform.position, cachedPlayer.position) < 24f)
+        {
+            Vector3 swoopTarget = cachedPlayer.position + Vector3.up * 1.45f;
+            float dist = Vector3.Distance(transform.position, swoopTarget);
+            Vector3 dir = (swoopTarget - transform.position).normalized;
+            transform.position = Vector3.MoveTowards(transform.position, swoopTarget, flightSpeed * 1.45f * Time.deltaTime);
+            if (dir.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 8f);
+            }
+            if (dist < 1.65f && nightAttackCooldown <= 0f)
+            {
+                nightAttackCooldown = 2.2f;
+                PlayerStats ps = cachedPlayer.GetComponent<PlayerStats>();
+                if (ps != null && ps.lifeState != PlayerLifeState.Dead)
+                {
+                    ps.TakeDamage(6f, dir, $"Cursed {species}");
+                }
+            }
+            AnimateWings();
+            return;
         }
 
         if (fleeBoostTimer > 0f) fleeBoostTimer -= Time.deltaTime;
@@ -233,6 +260,7 @@ public class BiomeBirdAI : MonoBehaviour
                 if (Application.isPlaying) Destroy(inst); else DestroyImmediate(inst);
                 wingL = vm.Find("WingL");
                 wingR = vm.Find("WingR");
+                EnsureBirdEyes(vm);
                 return;
             }
             if (Application.isPlaying) Destroy(inst); else DestroyImmediate(inst);
@@ -273,6 +301,8 @@ public class BiomeBirdAI : MonoBehaviour
         CreatePart(root.transform, "Body", new Vector3(0f, 0f, 0f), new Vector3(0.24f, 0.20f, 0.55f), bodyCol);
         CreatePart(root.transform, "Head", new Vector3(0f, 0.08f, 0.30f), new Vector3(0.18f, 0.18f, 0.20f), bodyCol);
         CreatePart(root.transform, "Beak", new Vector3(0f, 0.06f, 0.44f), new Vector3(0.06f, 0.06f, 0.14f), new Color(0.92f, 0.68f, 0.16f));
+        CreatePart(root.transform, "EyeL", new Vector3(-0.075f, 0.11f, 0.36f), new Vector3(0.036f, 0.036f, 0.036f), new Color(0.05f, 0.05f, 0.06f));
+        CreatePart(root.transform, "EyeR", new Vector3(0.075f, 0.11f, 0.36f), new Vector3(0.036f, 0.036f, 0.036f), new Color(0.05f, 0.05f, 0.06f));
 
         GameObject leftPivot = new GameObject("WingL");
         leftPivot.transform.SetParent(root.transform, false);
@@ -285,6 +315,16 @@ public class BiomeBirdAI : MonoBehaviour
         rightPivot.transform.localPosition = new Vector3(0.12f, 0.04f, 0f);
         CreatePart(rightPivot.transform, "WingMeshR", new Vector3(0.34f, 0f, -0.02f), new Vector3(0.68f, 0.04f, 0.28f), wingCol);
         wingR = rightPivot.transform;
+    }
+
+    private static void EnsureBirdEyes(Transform vm)
+    {
+        if (vm == null) return;
+        Transform head = vm.Find("Head") ?? vm;
+        if (head.Find("EyeL") != null || vm.Find("EyeL") != null) return;
+        Color eyeCol = new Color(0.05f, 0.05f, 0.06f);
+        CreatePart(head, "EyeL", new Vector3(-0.07f, 0.03f, 0.06f), new Vector3(0.035f, 0.035f, 0.035f), eyeCol);
+        CreatePart(head, "EyeR", new Vector3(0.07f, 0.03f, 0.06f), new Vector3(0.035f, 0.035f, 0.035f), eyeCol);
     }
 
     private static void CreatePart(Transform parent, string name, Vector3 pos, Vector3 scale, Color color)
