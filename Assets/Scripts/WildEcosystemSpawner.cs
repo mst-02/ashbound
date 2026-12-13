@@ -215,7 +215,24 @@ public class WildEcosystemSpawner : MonoBehaviour
                 !Fish.SampleRiverVoid(new Vector3(xz.x, gy, xz.y), out _, out _))
             {
                 if (xz.x < 185f && xz.y < 185f && gy > 16.5f) continue;
-                point = new Vector3(probe.x, gy, probe.z);
+                Vector3 candidate = new Vector3(probe.x, gy, probe.z);
+                bool crowded = false;
+                for (int k = 0; k < WildPredatorAI.AllPredators.Count; k++)
+                {
+                    var p = WildPredatorAI.AllPredators[k];
+                    if (p != null && !p.isDead && Vector3.Distance(candidate, p.transform.position) < 16f) { crowded = true; break; }
+                }
+                if (!crowded)
+                {
+                    for (int k = 0; k < MountAI.AllMounts.Count; k++)
+                    {
+                        var m = MountAI.AllMounts[k];
+                        if (m != null && Vector3.Distance(candidate, m.transform.position) < 14f) { crowded = true; break; }
+                    }
+                }
+                if (crowded && attempt < 28) continue;
+
+                point = candidate;
                 return true;
             }
         }

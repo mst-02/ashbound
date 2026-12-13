@@ -147,7 +147,13 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         bool endpointsAligned = existingSite != null
             && Vector3.Distance(existingSite.startPoint, start) < 2.2f
             && Vector3.Distance(existingSite.endPoint, end) < 2.2f;
-        if (existingSite != null && hasRamp && endpointsAligned) return;
+        if (existingSite != null && hasRamp && endpointsAligned)
+        {
+            existingSite.EnsureDirectionBasis();
+            existingSite.SetupInteractionTrigger();
+            existingSite.UpdateFrontierMarker();
+            return;
+        }
 
         // Capture existing materials from baked scene children before clearing legacy full-span meshes
         Material woodMat = existingSite != null ? existingSite.woodMaterial : null;
@@ -183,6 +189,13 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
     private void Awake()
     {
         EnsureDirectionBasis();
+    }
+
+    private void Start()
+    {
+        EnsureDirectionBasis();
+        SetupInteractionTrigger();
+        UpdateFrontierMarker();
     }
 
     private void OnEnable()
@@ -437,6 +450,12 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
             child.position = GetSegmentPosition(segIdx);
             child.rotation = bridgeRot;
             child.localScale = new Vector3(bridgeWidth, 0.24f, segmentStep * 0.94f);
+            if (i == 0)
+            {
+                BoxCollider ghostCol = child.GetComponent<BoxCollider>() ?? child.gameObject.AddComponent<BoxCollider>();
+                ghostCol.isTrigger = true;
+                ghostCol.size = new Vector3(1.1f, 3.5f, 1.2f);
+            }
             Renderer r = child.GetComponent<Renderer>();
             if (r != null && previewMaterial != null) r.sharedMaterial = previewMaterial;
         }
@@ -503,7 +522,7 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
         if (!deliveredSomething)
         {
             UIManager.Instance?.ShowTemporaryPrompt(
-                $"Need Half-Logs (or Wood) {deliveredHalfLogs}/{halfLogsPerBay} & Rope {deliveredRope}/{ropePerBay} to build this span.", 2.4f);
+                $"Need Half-Logs (or Wood) {deliveredHalfLogs}/{halfLogsPerBay} & Rope (2 Fiber + 1 Wood in [I]) {deliveredRope}/{ropePerBay}.", 3.0f);
             return;
         }
 

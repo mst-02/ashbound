@@ -156,7 +156,8 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
 
         if (buildData == null) return;
 
-        bool allMet = true;
+        bool deliveredAnything = false;
+        string missingNames = "";
 
         if (buildData.requirements != null)
         {
@@ -169,20 +170,35 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
 
                 if (delivered >= needed) continue; // Already fulfilled
 
-                allMet = false;
-
                 // Check entire inventory (Hotbar + Bag)
                 int totalAvailable = GetTotalItemCount(req.item);
+                ItemData deliverItem = req.item;
+
+                // Allow Wood Logs as fallback when Half-Log is requested
+                if (totalAvailable <= 0 && string.Equals(req.item.itemId, "half_log", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    ItemData woodFallback = AshboundAssetRegistry.GetItem("wood");
+                    if (woodFallback != null)
+                    {
+                        int woodCount = GetTotalItemCount(woodFallback);
+                        if (woodCount > 0)
+                        {
+                            totalAvailable = woodCount;
+                            deliverItem = woodFallback;
+                        }
+                    }
+                }
+
                 if (totalAvailable > 0)
                 {
                     int toDeliver = Mathf.Min(totalAvailable, needed - delivered);
+                    int actuallyRemoved = RemoveFromTotalInventory(deliverItem, toDeliver);
+                    if (actuallyRemoved <= 0) continue;
 
-                    // Remove from hotbar first, then backpack slots
-                    RemoveFromTotalInventory(req.item, toDeliver);
+                    deliveredResources[req.item.itemId] = delivered + actuallyRemoved;
+                    deliveredAnything = true;
 
-                    deliveredResources[req.item.itemId] = delivered + toDeliver;
-
-                    Debug.Log($"[BuildableStructure] Delivered {toDeliver}x {req.item.itemName} ({delivered + toDeliver}/{needed})");
+                    Debug.Log($"[BuildableStructure] Delivered {actuallyRemoved}x {deliverItem.itemName} for {req.item.itemName} ({delivered + actuallyRemoved}/{needed})");
                     AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
                     AshboundVfxAndAnim.PlayPulseBounce(this, transform, 1.07f, 0.18f);
                     AshboundVfxAndAnim.SpawnImpactBurst(transform.position + Vector3.up * 0.7f, Vector3.up,
@@ -191,29 +207,27 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
                     if (UIManager.Instance != null)
                     {
                         UIManager.Instance.ShowTemporaryPrompt(
-                            $"📦 Delivered {toDeliver}x {req.item.itemName} ({delivered + toDeliver}/{needed})", 2f);
+                            $"📦 Delivered {actuallyRemoved}x {deliverItem.itemName} ({delivered + actuallyRemoved}/{needed})", 2f);
                     }
 
-                    break; // Deliver one type per interaction for clarity
+                    break; // Deliver one resource batch per press for crisp feedback
                 }
                 else
                 {
-                    if (UIManager.Instance != null)
-                    {
-                        UIManager.Instance.ShowTemporaryPrompt(
-                            $"❌ Need {req.item.itemName} in your inventory!", 2.5f);
-                    }
-                    return;
+                    if (!string.IsNullOrEmpty(missingNames)) missingNames += ", ";
+                    missingNames += $"{req.item.itemName} ({delivered}/{needed})";
                 }
             }
         }
 
         // Check if ALL requirements met after delivery
-        allMet = CheckAllRequirementsMet();
-
-        if (allMet)
+        if (CheckAllRequirementsMet())
         {
             CompleteBuild();
+        }
+        else if (!deliveredAnything && !string.IsNullOrEmpty(missingNames))
+        {
+            UIManager.Instance?.ShowTemporaryPrompt($"❌ Need in inventory: {missingNames}", 2.6f);
         }
     }
 

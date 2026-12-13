@@ -79,6 +79,9 @@ public static class AshboundInput
     private const string PrefQualityTier = "Ashbound_QualityTier";
     private const string PrefFullscreen = "Ashbound_Fullscreen";
     private const string PrefVSync = "Ashbound_VSync";
+    private const string PrefTargetFps = "Ashbound_TargetFps";
+    private const string PrefSimRadius = "Ashbound_SimRadius";
+    private const string PrefDetailLevel = "Ashbound_DetailLevel";
 
     private static readonly Dictionary<GameAction, KeyCode> bindings = new Dictionary<GameAction, KeyCode>();
     private static bool initialized = false;
@@ -102,7 +105,10 @@ public static class AshboundInput
     // Video properties
     public static int QualityTier { get; private set; } = 2;
     public static bool Fullscreen { get; private set; } = true;
-    public static bool VSyncEnabled { get; private set; } = true;
+    public static bool VSyncEnabled { get; private set; } = false;
+    public static int TargetFps { get; private set; } = 60;
+    public static float ActiveBubbleRadius { get; private set; } = 85f;
+    public static int DetailLevel { get; private set; } = 1; // 0=Simple, 1=Standard, 2=High
 
     // Live Hold/Click runtime state
     private static bool crouchToggleState = false;
@@ -144,7 +150,10 @@ public static class AshboundInput
 
         QualityTier = Mathf.Clamp(PlayerPrefs.GetInt(PrefQualityTier, 2), 0, 3);
         Fullscreen = PlayerPrefs.GetInt(PrefFullscreen, Screen.fullScreen ? 1 : 0) == 1;
-        VSyncEnabled = PlayerPrefs.GetInt(PrefVSync, 1) == 1;
+        VSyncEnabled = PlayerPrefs.GetInt(PrefVSync, 0) == 1;
+        TargetFps = PlayerPrefs.GetInt(PrefTargetFps, 60);
+        ActiveBubbleRadius = Mathf.Clamp(PlayerPrefs.GetFloat(PrefSimRadius, 85f), 45f, 150f);
+        DetailLevel = Mathf.Clamp(PlayerPrefs.GetInt(PrefDetailLevel, 1), 0, 2);
 
         ApplyAudioAndVideoRuntime();
     }
@@ -403,6 +412,38 @@ public static class AshboundInput
         OnSettingsChanged?.Invoke();
     }
 
+    public static void SetTargetFps(int fps)
+    {
+        EnsureInitialized();
+        TargetFps = fps;
+        if (fps > 0) VSyncEnabled = false;
+        PlayerPrefs.SetInt(PrefTargetFps, TargetFps);
+        PlayerPrefs.SetInt(PrefVSync, VSyncEnabled ? 1 : 0);
+        PlayerPrefs.Save();
+        ApplyAudioAndVideoRuntime();
+        OnSettingsChanged?.Invoke();
+    }
+
+    public static void SetActiveBubbleRadius(float radius)
+    {
+        EnsureInitialized();
+        ActiveBubbleRadius = Mathf.Clamp(radius, 45f, 150f);
+        PlayerPrefs.SetFloat(PrefSimRadius, ActiveBubbleRadius);
+        PlayerPrefs.Save();
+        ApplyAudioAndVideoRuntime();
+        OnSettingsChanged?.Invoke();
+    }
+
+    public static void SetDetailLevel(int detail)
+    {
+        EnsureInitialized();
+        DetailLevel = Mathf.Clamp(detail, 0, 2);
+        PlayerPrefs.SetInt(PrefDetailLevel, DetailLevel);
+        PlayerPrefs.Save();
+        ApplyAudioAndVideoRuntime();
+        OnSettingsChanged?.Invoke();
+    }
+
     public static void ApplyAudioAndVideoRuntime()
     {
         AudioListener.volume = Muted ? 0f : MasterVolume;
@@ -418,9 +459,63 @@ public static class AshboundInput
             if (QualitySettings.GetQualityLevel() != mapped)
                 QualitySettings.SetQualityLevel(mapped, applyExpensiveChanges: true);
         }
-        QualitySettings.vSyncCount = VSyncEnabled ? 1 : 0;
+
+        // Enforce FPS Cap + VSync cleanly
+        if (VSyncEnabled)
+        {
+            QualitySettings.vSyncCount = 1;
+            Application.targetFrameRate = -1;
+        }
+        else
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = TargetFps > 0 ? TargetFps : -1;
+        }
+
+        // Apply lightweight graphics scaling for mid/low-spec PCs
+        if (QualityTier == 0 || DetailLevel == 0)
+        {
+            QualitySettings.shadows = ShadowQuality.Disable;
+            QualitySettings.shadowDistance = 22f;
+            QualitySettings.lodBias = 0.50f;
+            QualitySettings.globalTextureMipmapLimit = 1;
+            QualitySettings.pixelLightCount = 1;
+        }
+        else if (QualityTier == 1 || DetailLevel == 1)
+        {
+            QualitySettings.shadows = ShadowQuality.HardOnly;
+            QualitySettings.shadowDistance = 48f;
+            QualitySettings.lodBias = 0.80f;
+            QualitySettings.globalTextureMipmapLimit = 0;
+            QualitySettings.pixelLightCount = 2;
+        }
+        else if (QualityTier == 2)
+        {
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowDistance = 78f;
+            QualitySettings.lodBias = 1.0f;
+            QualitySettings.globalTextureMipmapLimit = 0;
+            QualitySettings.pixelLightCount = 4;
+        }
+        else
+        {
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowDistance = 120f;
+            QualitySettings.lodBias = 1.4f;
+            QualitySettings.globalTextureMipmapLimit = 0;
+            QualitySettings.pixelLightCount = 6;
+        }
+
+        Camera mainCam = Camera.main;
+        if (mainCam != null)
+        {
+            mainCam.farClipPlane = ActiveBubbleRadius <= 60f ? 210f : (ActiveBubbleRadius <= 95f ? 340f : 560f);
+        }
+
         if (Screen.fullScreen != Fullscreen)
             Screen.fullScreen = Fullscreen;
+
+        AshboundPerformanceOptimizer.NotifySettingsUpdated();
     }
 
     public static void ResetAllToDefaults()

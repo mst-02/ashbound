@@ -129,6 +129,7 @@ public class WildPredatorAI : MonoBehaviour
     private void Update()
     {
         if (isDead) return;
+        if (AshboundPerformanceOptimizer.IsOutsideActiveBubble(transform.position)) return;
 
         if (cachedPlayer == null && PlayerStats.LocalPlayer != null)
         {
@@ -195,17 +196,22 @@ public class WildPredatorAI : MonoBehaviour
             }
         }
 
-        // Predators naturally chase nearby wild prey (Deer/Sheep/Boar) outside camp so wolves stay true to pack ecosystems
+        // Predators only hunt nearby wild prey when the player is within visual range (<= 42m),
+        // keeping faraway wildlife peaceful until the player enters the area
+        bool playerInSightRange = cachedPlayer != null && Vector3.Distance(transform.position, cachedPlayer.position) <= 42f;
         FarmAnimalAI nearestPrey = null;
         float bestPreyDist = 11f;
-        for (int i = 0; i < FarmAnimalAI.AllLivestock.Count; i++)
+        if (playerInSightRange)
         {
-            var prey = FarmAnimalAI.AllLivestock[i];
-            if (prey == null || prey.isDead) continue;
-            if (prey.species == FarmAnimalSpecies.Deer || prey.species == FarmAnimalSpecies.Sheep || prey.species == FarmAnimalSpecies.Pig)
+            for (int i = 0; i < FarmAnimalAI.AllLivestock.Count; i++)
             {
-                float d = Vector3.Distance(transform.position, prey.transform.position);
-                if (d < bestPreyDist) { bestPreyDist = d; nearestPrey = prey; }
+                var prey = FarmAnimalAI.AllLivestock[i];
+                if (prey == null || prey.isDead) continue;
+                if (prey.species == FarmAnimalSpecies.Deer || prey.species == FarmAnimalSpecies.Sheep || prey.species == FarmAnimalSpecies.Pig)
+                {
+                    float d = Vector3.Distance(transform.position, prey.transform.position);
+                    if (d < bestPreyDist) { bestPreyDist = d; nearestPrey = prey; }
+                }
             }
         }
         if (nearestPrey != null)

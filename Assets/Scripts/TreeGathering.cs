@@ -397,28 +397,9 @@ public class TreeGathering : MonoBehaviour
             Shader urp = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             r.sharedMaterial = new Material(urp) { color = new Color(0.32f, 0.20f, 0.11f) };
         }
-        StartCoroutine(TumbleAndFadeRoutine(chip, (outDir + Vector3.up * 0.9f + Random.insideUnitSphere * 0.45f) * 3.1f));
-    }
-
-    private System.Collections.IEnumerator TumbleAndFadeRoutine(GameObject chip, Vector3 vel)
-    {
-        float t = 0f;
+        Vector3 vel = (outDir + Vector3.up * 0.9f + Random.insideUnitSphere * 0.45f) * 3.1f;
         Vector3 spin = new Vector3(Random.Range(180f, 420f), Random.Range(120f, 340f), Random.Range(140f, 360f));
-        while (t < 1.1f && chip != null)
-        {
-            float dt = Time.deltaTime;
-            t += dt;
-            vel.y -= 11f * dt;
-            chip.transform.position += vel * dt;
-            chip.transform.Rotate(spin * dt);
-            if (t > 0.7f)
-            {
-                float s = Mathf.Max(0f, 1f - (t - 0.7f) / 0.4f);
-                chip.transform.localScale *= (1f - dt * 2.2f);
-            }
-            yield return null;
-        }
-        if (chip != null) Destroy(chip);
+        AshboundVfxAndAnim.AttachChipFall(chip, vel, spin, 0.85f);
     }
 
     void ChopDown(Vector3 fallDir)

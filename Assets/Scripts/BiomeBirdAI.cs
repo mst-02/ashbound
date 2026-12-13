@@ -117,6 +117,7 @@ public class BiomeBirdAI : MonoBehaviour
     private void Update()
     {
         if (isDead) return;
+        if (AshboundPerformanceOptimizer.IsOutsideActiveBubble(transform.position)) return;
 
         if (cachedPlayer == null && PlayerStats.LocalPlayer != null)
         {

@@ -108,7 +108,6 @@ public static class AshboundPhase4SleepSetup
         if (timber != null) reqs.Add(new ResourceRequirement { item = timber, amount = 4 });
         else if (wood != null) reqs.Add(new ResourceRequirement { item = wood, amount = 4 });
         if (wool != null) reqs.Add(new ResourceRequirement { item = wool, amount = 3 });
-        if (leather != null) reqs.Add(new ResourceRequirement { item = leather, amount = 1 });
         bd.requirements = reqs.ToArray();
 
         EditorUtility.SetDirty(bd);

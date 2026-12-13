@@ -58,6 +58,46 @@ public class DayNightCycle : MonoBehaviour
     public float NormalizedTime => totalCycleSeconds > 0 ? currentTimeInCycle / totalCycleSeconds : 0f;
     public bool CanSleepNow => currentPhase == TimePhase.Sunset || currentPhase == TimePhase.DarkNight || currentPhase == TimePhase.Sunrise;
 
+    public bool IsSleepingTransition { get; private set; } = false;
+
+    public void BeginAnimatedSleepToMorning(float durationSeconds = 4.5f, System.Action<float, string> onProgress = null, System.Action onFinished = null)
+    {
+        if (!NetworkGameBridge.IsAuthority || IsSleepingTransition) return;
+        StartCoroutine(AnimatedSleepRoutine(Mathf.Max(1.5f, durationSeconds), onProgress, onFinished));
+    }
+
+    private System.Collections.IEnumerator AnimatedSleepRoutine(float durationSeconds, System.Action<float, string> onProgress, System.Action onFinished)
+    {
+        IsSleepingTransition = true;
+        float startCycle = currentTimeInCycle;
+        float endCycle = totalCycleSeconds > 0f ? totalCycleSeconds : 1440f;
+        if (startCycle >= endCycle) startCycle = endCycle * 0.5f;
+
+        float elapsed = 0f;
+        while (elapsed < durationSeconds)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / durationSeconds);
+            float eased = Mathf.SmoothStep(0f, 1f, t);
+            currentTimeInCycle = Mathf.Lerp(startCycle, endCycle, eased);
+
+            float normalized = totalCycleSeconds > 0f ? currentTimeInCycle / totalCycleSeconds : 0f;
+            float virtualHours = (6f + normalized * 24f) % 24f;
+            int hours = Mathf.FloorToInt(virtualHours);
+            int minutes = Mathf.FloorToInt((virtualHours - hours) * 60f);
+            string formattedTime = string.Format("{0:00}:{1:00}", hours, minutes);
+
+            UpdateLighting();
+            OnTimeUpdated?.Invoke(normalized, formattedTime);
+            onProgress?.Invoke(t, formattedTime);
+            yield return null;
+        }
+
+        IsSleepingTransition = false;
+        AdvanceToMorning();
+        onFinished?.Invoke();
+    }
+
     public void AdvanceToMorning()
     {
         if (!NetworkGameBridge.IsAuthority) return;

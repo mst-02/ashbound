@@ -165,6 +165,14 @@ public class ChickenSpawner : MonoBehaviour
         Vector3 spawnPoint = new Vector3(xz.x, gy, xz.y);
         if (Fish.SampleRiverVoid(spawnPoint, out _, out _)) return false;
 
+        for (int i = 0; i < activeChickens.Count; i++)
+        {
+            if (activeChickens[i] != null && Vector3.Distance(spawnPoint, activeChickens[i].transform.position) < 9f)
+            {
+                return false;
+            }
+        }
+
         // Try load prefab first
         string prefabKey = useChicken2 ? "Chicken_Prefab2" : "Chicken_Prefab1";
         GameObject prefabObj = AshboundAssetRegistry.GetPrefab(prefabKey);

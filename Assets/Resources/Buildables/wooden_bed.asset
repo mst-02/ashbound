@@ -23,8 +23,6 @@ MonoBehaviour:
     amount: 4
   - item: {fileID: 11400000, guid: 2aad3e44df8d7a54eb24eef88c9b6288, type: 2}
     amount: 3
-  - item: {fileID: 11400000, guid: 84cb6ef3c38b67d4e9c7f4868baa10b1, type: 2}
-    amount: 1
   builtPrefab: {fileID: 154684572277495572, guid: ae383279396ce6348980ad4e25a18620, type: 3}
   ghostPrefab: {fileID: 0}
   placementOffset: {x: 0, y: 0, z: 0}

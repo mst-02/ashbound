@@ -203,7 +203,7 @@ public class GuideBookUI : MonoBehaviour
     private int GetHotbarItemCount(ItemData item)
     {
         if (Inventory.Instance == null) return 0;
-        return Inventory.Instance.GetHotbarItemCount(item);
+        return Inventory.Instance.GetTotalItemCount(item);
     }
 
     private void OnBuildPressed()

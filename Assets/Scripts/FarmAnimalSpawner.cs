@@ -139,7 +139,20 @@ public class FarmAnimalSpawner : MonoBehaviour
             if (WorldDropHelper.TrySampleAnimalGround(probe, null, out float gy) && gy >= 1.15f && gy <= 16.0f &&
                 !Fish.SampleRiverVoid(new Vector3(xz.x, gy, xz.y), out _, out _))
             {
-                point = new Vector3(probe.x, gy, probe.z);
+                Vector3 candidate = new Vector3(probe.x, gy, probe.z);
+                bool tooCloseToOther = false;
+                for (int k = 0; k < FarmAnimalAI.AllLivestock.Count; k++)
+                {
+                    var other = FarmAnimalAI.AllLivestock[k];
+                    if (other != null && !other.isDead && Vector3.Distance(candidate, other.transform.position) < 14f)
+                    {
+                        tooCloseToOther = true;
+                        break;
+                    }
+                }
+                if (tooCloseToOther && attempt < 28) continue;
+
+                point = candidate;
                 return true;
             }
         }

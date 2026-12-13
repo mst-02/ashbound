@@ -93,6 +93,7 @@ public class Fish : MonoBehaviour, IInteractable
             HandleDeadFloating();
             return;
         }
+        if (AshboundPerformanceOptimizer.IsOutsideActiveBubble(transform.position)) return;
 
         HandlePlayerProximity();
         HandleSwimming();
@@ -119,7 +120,8 @@ public class Fish : MonoBehaviour, IInteractable
         if (mutatedNight && playerInWater && distToPlayer < 14f)
         {
             isFleeing = false;
-            targetPosition = new Vector3(player.position.x, Mathf.Min(player.position.y + 0.25f, WaterHazard.Instance.ActiveWaterSurfaceY - 0.18f), player.position.z);
+            hasValidTarget = true;
+            currentTarget = new Vector3(player.position.x, Mathf.Min(player.position.y + 0.25f, WaterHazard.Instance.ActiveWaterSurfaceY - 0.18f), player.position.z);
             if (distToPlayer < 1.5f && nightBiteCooldown <= 0f)
             {
                 nightBiteCooldown = 1.8f;

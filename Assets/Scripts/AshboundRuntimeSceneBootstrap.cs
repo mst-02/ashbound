@@ -57,6 +57,7 @@ public static class AshboundRuntimeSceneBootstrap
         BiomeAtmosphereAndSurvival.EnsureCreatedRuntime();
         WorldMapUI.EnsureExists();
         AshboundHUDPolish.EnsureCreatedRuntime();
+        AshboundPerformanceOptimizer.EnsureCreatedRuntime();
         AshboundSaveSystem.BootstrapOnSceneLoaded();
     }
 }

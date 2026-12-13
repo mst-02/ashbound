@@ -31,7 +31,17 @@ public static class AshboundVfxAndAnim
         }
     }
 
-    private class FlyingChunkBehaviour : MonoBehaviour
+    public static void AttachChipFall(GameObject chip, Vector3 vel, Vector3 spin, float life = 0.75f)
+    {
+        if (chip == null) return;
+        FlyingChunkBehaviour fc = chip.GetComponent<FlyingChunkBehaviour>() ?? chip.AddComponent<FlyingChunkBehaviour>();
+        fc.velocity = vel;
+        fc.angularVel = spin;
+        fc.lifetime = life;
+        fc.startScale = chip.transform.localScale;
+    }
+
+    public class FlyingChunkBehaviour : MonoBehaviour
     {
         public Vector3 velocity;
         public Vector3 angularVel;

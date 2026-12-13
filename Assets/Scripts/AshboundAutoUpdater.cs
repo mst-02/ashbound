@@ -494,10 +494,20 @@ public class AshboundAutoUpdater : MonoBehaviour
         DownloadProgress = 0f;
         SetState(UpdateState.Downloading, $"Preparing {UpdateModeLabel} update v{RemoteVersion}...");
 
-        string updateDir = Path.Combine(Path.GetTempPath(), "AshboundUpdater");
+        string baseUpdateRoot = Path.Combine(Path.GetTempPath(), "AshboundUpdater");
+        string verFolder = string.IsNullOrEmpty(RemoteVersion) ? "latest" : $"v{RemoteVersion}";
+        string updateDir = Path.Combine(baseUpdateRoot, verFolder);
         try
         {
-            if (Directory.Exists(updateDir)) Directory.Delete(updateDir, true);
+            Directory.CreateDirectory(baseUpdateRoot);
+            // Clean up older version caches while preserving current version cache so retries never re-download
+            foreach (string sub in Directory.GetDirectories(baseUpdateRoot))
+            {
+                if (!string.Equals(Path.GetFileName(sub), verFolder, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { Directory.Delete(sub, true); } catch { }
+                }
+            }
             Directory.CreateDirectory(updateDir);
         }
         catch (Exception ex)
@@ -531,6 +541,21 @@ public class AshboundAutoUpdater : MonoBehaviour
             bool downloadedOk = false;
             string lastErr = "";
 
+            // Reuse already-downloaded valid package if size matches (prevents re-downloading same MBs on retry)
+            if (File.Exists(zipPath) && IsValidZipHeader(zipPath))
+            {
+                long existingLen = new FileInfo(zipPath).Length;
+                if (target.expectedBytes <= 0 || existingLen == target.expectedBytes)
+                {
+                    downloadedOk = true;
+                    completedBytesSoFar += existingLen;
+                    DownloadProgress = Mathf.Clamp01((float)(i + 1) / plannedDownloads.Count);
+                    SetState(UpdateState.Downloading, $"Verified cached {target.assetName} ({existingLen / (1024.0 * 1024.0):F1} MB)...");
+                    yield return null;
+                }
+            }
+
+            if (!downloadedOk)
             using (UnityWebRequest dl = UnityWebRequest.Get(target.url))
             {
                 dl.SetRequestHeader("User-Agent", "Ashbound-Game-Updater");
@@ -608,77 +633,109 @@ public class AshboundAutoUpdater : MonoBehaviour
             string psScript =
 @"param([int]$TargetPid, [string]$ZipListFile, [string]$ManifestFile, [string]$ExtractDir, [string]$GameDir, [string]$ExePath)
 $ErrorActionPreference = 'Stop'
-Wait-Process -Id $TargetPid -Timeout 30 -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 650
-if (Test-Path $ExtractDir) { Remove-Item $ExtractDir -Recurse -Force }
-New-Item -ItemType Directory -Path $ExtractDir | Out-Null
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zips = Get-Content -Path $ZipListFile | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
-foreach ($zf in $zips) {
-    if (Test-Path $zf) {
-        $arc = [System.IO.Compression.ZipFile]::OpenRead($zf)
-        try {
-            foreach ($entry in $arc.Entries) {
-                if ([string]::IsNullOrEmpty($entry.Name)) { continue }
-                $relEntry = $entry.FullName -replace '/','\'
-                $destFile = Join-Path $ExtractDir $relEntry
-                $destParent = Split-Path -Parent $destFile
-                if ($destParent -and -not (Test-Path $destParent)) {
-                    New-Item -ItemType Directory -Path $destParent -Force | Out-Null
+$Host.UI.RawUI.WindowTitle = 'Ashbound Update Installer'
+$logPath = Join-Path (Split-Path -Parent $ExtractDir) 'update_log.txt'
+function Log($msg) {
+    $line = ""[$(Get-Date -Format 'HH:mm:ss')] $msg""
+    Write-Host $line
+    Add-Content -Path $logPath -Value $line -ErrorAction SilentlyContinue
+}
+try {
+    Log 'Closing Ashbound and waiting for file locks to clear...'
+    Wait-Process -Id $TargetPid -Timeout 30 -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    for ($w = 0; $w -lt 20; $w++) {
+        $locked = $false
+        if (Test-Path $ExePath) {
+            try { $fs = [System.IO.File]::Open($ExePath, 'Open', 'ReadWrite', 'None'); $fs.Close() } catch { $locked = $true }
+        }
+        if (-not $locked) { break }
+        Start-Sleep -Milliseconds 400
+    }
+    Log 'Extracting update packages...'
+    if (Test-Path $ExtractDir) { Remove-Item $ExtractDir -Recurse -Force }
+    New-Item -ItemType Directory -Path $ExtractDir | Out-Null
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zips = Get-Content -Path $ZipListFile | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    foreach ($zf in $zips) {
+        if (Test-Path $zf) {
+            $arc = [System.IO.Compression.ZipFile]::OpenRead($zf)
+            try {
+                foreach ($entry in $arc.Entries) {
+                    if ([string]::IsNullOrEmpty($entry.Name)) { continue }
+                    $relEntry = $entry.FullName -replace '/','\'
+                    $destFile = Join-Path $ExtractDir $relEntry
+                    $destParent = Split-Path -Parent $destFile
+                    if ($destParent -and -not (Test-Path $destParent)) {
+                        New-Item -ItemType Directory -Path $destParent -Force | Out-Null
+                    }
+                    [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destFile, $true)
                 }
-                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destFile, $true)
             }
-        }
-        finally {
-            $arc.Dispose()
-        }
-    }
-}
-$srcRoot = $ExtractDir
-$nestedExe = Get-ChildItem -Path $ExtractDir -Filter 'Ashbound.exe' -File | Select-Object -First 1
-if (-not $nestedExe) {
-    $nestedDir = Get-ChildItem -Path $ExtractDir -Filter 'Ashbound_Data' -Directory -Recurse | Select-Object -First 1
-    if ($nestedDir) { $srcRoot = $nestedDir.Parent.FullName }
-}
-if ($ManifestFile -and (Test-Path $ManifestFile)) {
-    $mf = Get-Content -Path $ManifestFile -Raw | ConvertFrom-Json
-    $hashLookup = @{}
-    foreach ($fe in $mf.files) { $hashLookup[($fe.path -replace '\\','/').ToLowerInvariant()] = $fe.sha256.ToUpperInvariant() }
-    $stagedFiles = Get-ChildItem -Path $srcRoot -Recurse -File | Where-Object { $_.Name -ne 'patch_delete_list.json' }
-    foreach ($sf in $stagedFiles) {
-        $rel = $sf.FullName.Substring($srcRoot.Length).TrimStart('\','/') -replace '\\','/'
-        $key = $rel.ToLowerInvariant()
-        if ($hashLookup.ContainsKey($key)) {
-            $actualHash = (Get-FileHash -Path $sf.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
-            if ($actualHash -ne $hashLookup[$key]) {
-                throw ""Integrity verification failed for $rel""
+            finally {
+                $arc.Dispose()
             }
         }
     }
-}
-$delListPath = Join-Path $srcRoot 'patch_delete_list.json'
-if (Test-Path $delListPath) {
-    $delObj = Get-Content -Path $delListPath -Raw | ConvertFrom-Json
-    foreach ($dp in $delObj.deletedFiles) {
-        if (-not [string]::IsNullOrWhiteSpace($dp) -and -not $dp.Contains('..')) {
-            $targetDel = Join-Path $GameDir ($dp -replace '/','\')
-            if (Test-Path $targetDel) { Remove-Item $targetDel -Force -ErrorAction SilentlyContinue }
+    $srcRoot = $ExtractDir
+    $nestedExe = Get-ChildItem -Path $ExtractDir -Filter 'Ashbound.exe' -File | Select-Object -First 1
+    if (-not $nestedExe) {
+        $nestedDir = Get-ChildItem -Path $ExtractDir -Filter 'Ashbound_Data' -Directory -Recurse | Select-Object -First 1
+        if ($nestedDir) { $srcRoot = $nestedDir.Parent.FullName }
+    }
+    if ($ManifestFile -and (Test-Path $ManifestFile)) {
+        Log 'Verifying SHA-256 file integrity...'
+        $mf = Get-Content -Path $ManifestFile -Raw | ConvertFrom-Json
+        $hashLookup = @{}
+        foreach ($fe in $mf.files) { $hashLookup[($fe.path -replace '\\','/').ToLowerInvariant()] = $fe.sha256.ToUpperInvariant() }
+        $stagedFiles = Get-ChildItem -Path $srcRoot -Recurse -File | Where-Object { $_.Name -ne 'patch_delete_list.json' }
+        foreach ($sf in $stagedFiles) {
+            $rel = $sf.FullName.Substring($srcRoot.Length).TrimStart('\','/') -replace '\\','/'
+            $key = $rel.ToLowerInvariant()
+            if ($hashLookup.ContainsKey($key)) {
+                $actualHash = (Get-FileHash -Path $sf.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+                if ($actualHash -ne $hashLookup[$key]) {
+                    throw ""Integrity verification failed for $rel""
+                }
+            }
         }
     }
-    Remove-Item $delListPath -Force -ErrorAction SilentlyContinue
+    $delListPath = Join-Path $srcRoot 'patch_delete_list.json'
+    if (Test-Path $delListPath) {
+        $delObj = Get-Content -Path $delListPath -Raw | ConvertFrom-Json
+        foreach ($dp in $delObj.deletedFiles) {
+            if (-not [string]::IsNullOrWhiteSpace($dp) -and -not $dp.Contains('..')) {
+                $targetDel = Join-Path $GameDir ($dp -replace '/','\')
+                if (Test-Path $targetDel) { Remove-Item $targetDel -Force -ErrorAction SilentlyContinue }
+            }
+        }
+        Remove-Item $delListPath -Force -ErrorAction SilentlyContinue
+    }
+    Log ""Installing files to $GameDir ...""
+    robocopy ""$srcRoot"" ""$GameDir"" /E /IS /IT /R:6 /W:1 /NFL /NDL /NJH /NJS | Out-Null
+    if ($LASTEXITCODE -ge 8) {
+        throw ""File copy failed (robocopy exit code $LASTEXITCODE). Check folder write permissions.""
+    }
+    foreach ($zf in $zips) { Remove-Item $zf -Force -ErrorAction SilentlyContinue }
+    Log 'Update installed! Relaunching Ashbound...'
+    Start-Sleep -Milliseconds 500
+    if (Test-Path $ExePath) { Start-Process -FilePath $ExePath -WorkingDirectory $GameDir }
 }
-robocopy ""$srcRoot"" ""$GameDir"" /E /IS /IT /R:5 /W:1 /NFL /NDL /NJH /NJS | Out-Null
-foreach ($zf in $zips) { Remove-Item $zf -Force -ErrorAction SilentlyContinue }
-if (Test-Path $ExePath) { Start-Process -FilePath $ExePath -WorkingDirectory $GameDir }
+catch {
+    Log ""ERROR: $_""
+    Write-Host ''
+    Write-Host ""Update failed: $_"" -ForegroundColor Red
+    Write-Host ""Log saved at: $logPath""
+    Read-Host 'Press Enter to close'
+}
 ";
             File.WriteAllText(scriptPath, psScript);
 
             var psi = new ProcessStartInfo
             {
                 FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\" -TargetPid {pid} -ZipListFile \"{zipListFile}\" -ManifestFile \"{manifestFilePath}\" -ExtractDir \"{extractDir}\" -GameDir \"{gameDir}\" -ExePath \"{exePath}\"",
-                UseShellExecute = false,
-                CreateNoWindow = true
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Normal -File \"{scriptPath}\" -TargetPid {pid} -ZipListFile \"{zipListFile}\" -ManifestFile \"{manifestFilePath}\" -ExtractDir \"{extractDir}\" -GameDir \"{gameDir}\" -ExePath \"{exePath}\"",
+                UseShellExecute = true
             };
             Process.Start(psi);
             Application.Quit();

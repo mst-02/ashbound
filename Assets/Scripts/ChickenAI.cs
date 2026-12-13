@@ -191,6 +191,7 @@ public class ChickenAI : MonoBehaviour, IInteractable
     void Update()
     {
         if (isDead) return;
+        if (AshboundPerformanceOptimizer.IsOutsideActiveBubble(transform.position)) return;
 
         UpdatePerception();
         UpdateAIStateMachine();

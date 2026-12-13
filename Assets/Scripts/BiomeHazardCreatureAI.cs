@@ -104,6 +104,7 @@ public class BiomeHazardCreatureAI : MonoBehaviour
     private void Update()
     {
         if (isDead) return;
+        if (AshboundPerformanceOptimizer.IsOutsideActiveBubble(transform.position)) return;
 
         // Enforce strict cross-biome rule: creatures never thrive outside native biome
         IslandBiome currentBiome = BiomeAtmosphereAndSurvival.DetermineBiome(transform.position);

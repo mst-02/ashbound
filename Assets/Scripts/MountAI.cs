@@ -132,6 +132,7 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         }
         else
         {
+            if (AshboundPerformanceOptimizer.IsOutsideActiveBubble(transform.position)) return;
             UpdateIdleWandering();
         }
     }

@@ -184,6 +184,7 @@ public class CaveMonsterAI : MonoBehaviour
     private void Update()
     {
         if (isDead) return;
+        if (AshboundPerformanceOptimizer.IsOutsideActiveBubble(transform.position)) return;
 
         // Hard anti-sky safety guard: never allow subterranean monsters to launch above ceiling or outside cave vertical bounds
         if (!isBat && (transform.position.y > homeOrigin.y + 1.85f || transform.position.y < homeOrigin.y - 3.5f))

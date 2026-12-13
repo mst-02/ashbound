@@ -320,11 +320,12 @@ public class Inventory : MonoBehaviour
 
         int remaining = amount;
 
-        // Draw from backpack first
+        // Draw from backpack first (match by reference OR itemId)
         for (int i = 0; i < slots.Count && remaining > 0; i++)
         {
             var slot = slots[i];
-            if (slot != null && slot.item == item && slot.quantity > 0)
+            if (slot != null && slot.item != null && slot.quantity > 0 &&
+                (slot.item == item || (!string.IsNullOrEmpty(item.itemId) && slot.item.itemId == item.itemId)))
             {
                 int canRemove = Mathf.Min(remaining, slot.quantity);
                 slot.quantity -= canRemove;
@@ -337,11 +338,12 @@ public class Inventory : MonoBehaviour
             }
         }
 
-        // If more needed, draw from hotbar
+        // If more needed, draw from hotbar (match by reference OR itemId)
         for (int i = 0; i < hotbarSlots.Length && remaining > 0; i++)
         {
             var slot = hotbarSlots[i];
-            if (slot != null && slot.item == item && slot.quantity > 0)
+            if (slot != null && slot.item != null && slot.quantity > 0 &&
+                (slot.item == item || (!string.IsNullOrEmpty(item.itemId) && slot.item.itemId == item.itemId)))
             {
                 int canRemove = Mathf.Min(remaining, slot.quantity);
                 slot.quantity -= canRemove;
@@ -388,6 +390,7 @@ public class Inventory : MonoBehaviour
     public int GetItemCount(ItemData item)
     {
         if (item == null) return 0;
+        if (!string.IsNullOrEmpty(item.itemId)) return GetItemCountById(item.itemId);
         int total = 0;
         for (int i = 0; i < slots.Count; i++)
         {
@@ -916,22 +919,31 @@ public class Inventory : MonoBehaviour
     public int GetTotalItemCount(ItemData item)
     {
         if (item == null) return 0;
-        return GetHotbarItemCount(item) + GetItemCount(item);
+        return GetItemCount(item);
     }
 
     /// <summary>
-    /// Removes a specified amount of an item across the whole inventory, drawing from hotbar first, then backpack slots.
+    /// Removes up to 'amount' of an item across hotbar and backpack, returning the exact quantity removed.
     /// </summary>
     public int RemoveFromTotalInventory(ItemData item, int amount)
     {
         if (item == null || amount <= 0) return 0;
         int removedFromHotbar = RemoveFromHotbar(item, amount);
         int remainingNeeded = amount - removedFromHotbar;
+        int removedFromBackpack = 0;
         if (remainingNeeded > 0)
         {
-            RemoveItem(item, remainingNeeded);
+            int beforeCount = GetItemCount(item);
+            if (beforeCount > 0)
+            {
+                int toTake = Mathf.Min(beforeCount, remainingNeeded);
+                if (RemoveItem(item, toTake))
+                {
+                    removedFromBackpack = toTake;
+                }
+            }
         }
-        return amount;
+        return removedFromHotbar + removedFromBackpack;
     }
 
     // =========================================================================

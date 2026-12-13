@@ -15,6 +15,10 @@ public class AshboundSettingsPanelUI : MonoBehaviour
 {
     private static readonly KeyCode[] CapturableKeys = (KeyCode[])Enum.GetValues(typeof(KeyCode));
     private static readonly string[] QualityLabels = { "Low", "Medium", "High", "Ultra" };
+    private static readonly int[] FpsOptions = { 30, 60, 90, 120, 0 };
+    private static readonly string[] DetailLabels = { "Simple", "Standard", "High" };
+    private static readonly float[] BubbleOptions = { 55f, 85f, 125f };
+    private static readonly string[] BubbleLabels = { "55m (Eco)", "85m (Med)", "125m (Far)" };
 
     private Font uiFont;
     private Action onCloseClicked;
@@ -49,6 +53,9 @@ public class AshboundSettingsPanelUI : MonoBehaviour
 
     // Video UI controls
     private readonly Button[] qualityBtns = new Button[4];
+    private Button fpsLimitBtn;
+    private Button detailLevelBtn;
+    private Button activeBubbleBtn;
     private Button fullscreenBtn;
     private Button vsyncBtn;
 
@@ -522,14 +529,14 @@ public class AshboundSettingsPanelUI : MonoBehaviour
     {
         GameObject panel = CreateSimpleTabContainer("TabPanel_Video", parent);
 
-        CreateLabel("QualityTitle", panel.transform, new Vector2(-175f, 142f), new Vector2(190f, 30f),
+        CreateLabel("QualityTitle", panel.transform, new Vector2(-175f, 148f), new Vector2(190f, 30f),
             "Quality", 15, FontStyle.Bold, AshboundUITheme.TextPrimary, TextAnchor.MiddleLeft);
 
         for (int q = 0; q < QualityLabels.Length; q++)
         {
             int tier = q;
             qualityBtns[q] = CreatePillButton($"QualityBtn_{q}", panel.transform,
-                new Vector2(-28f + q * 88f, 142f), new Vector2(82f, 34f),
+                new Vector2(-28f + q * 88f, 148f), new Vector2(82f, 34f),
                 QualityLabels[q], new Color(0.15f, 0.17f, 0.22f, 0.96f), () =>
                 {
                     AshboundInput.SetVideoSettings(tier, AshboundInput.Fullscreen, AshboundInput.VSyncEnabled);
@@ -537,13 +544,41 @@ public class AshboundSettingsPanelUI : MonoBehaviour
                 }, pill: true);
         }
 
-        fullscreenBtn = CreateOptionCycleRow(panel.transform, 80f, "Fullscreen", () =>
+        fpsLimitBtn = CreateOptionCycleRow(panel.transform, 94f, "FPS Limit", () =>
+        {
+            int idx = System.Array.IndexOf(FpsOptions, AshboundInput.TargetFps);
+            int next = FpsOptions[(idx + 1 + FpsOptions.Length) % FpsOptions.Length];
+            AshboundInput.SetTargetFps(next);
+            RefreshAllValues();
+        });
+
+        detailLevelBtn = CreateOptionCycleRow(panel.transform, 40f, "Model & Shadows", () =>
+        {
+            int next = (AshboundInput.DetailLevel + 1) % DetailLabels.Length;
+            AshboundInput.SetDetailLevel(next);
+            RefreshAllValues();
+        });
+
+        activeBubbleBtn = CreateOptionCycleRow(panel.transform, -14f, "Active World Bubble", () =>
+        {
+            int bestIdx = 1;
+            float bestDiff = float.MaxValue;
+            for (int i = 0; i < BubbleOptions.Length; i++)
+            {
+                float d = Mathf.Abs(AshboundInput.ActiveBubbleRadius - BubbleOptions[i]);
+                if (d < bestDiff) { bestDiff = d; bestIdx = i; }
+            }
+            AshboundInput.SetActiveBubbleRadius(BubbleOptions[(bestIdx + 1) % BubbleOptions.Length]);
+            RefreshAllValues();
+        });
+
+        fullscreenBtn = CreateOptionCycleRow(panel.transform, -68f, "Fullscreen", () =>
         {
             AshboundInput.SetVideoSettings(AshboundInput.QualityTier, !AshboundInput.Fullscreen, AshboundInput.VSyncEnabled);
             RefreshAllValues();
         });
 
-        vsyncBtn = CreateOptionCycleRow(panel.transform, 24f, "VSync", () =>
+        vsyncBtn = CreateOptionCycleRow(panel.transform, -122f, "VSync", () =>
         {
             AshboundInput.SetVideoSettings(AshboundInput.QualityTier, AshboundInput.Fullscreen, !AshboundInput.VSyncEnabled);
             RefreshAllValues();
@@ -598,6 +633,24 @@ public class AshboundSettingsPanelUI : MonoBehaviour
                 selected ? AshboundUITheme.EmberFlame : new Color(0.14f, 0.16f, 0.21f),
                 selected ? AshboundUITheme.EmberGold : AshboundUITheme.BorderSubtle);
         }
+
+        string fpsTxt = AshboundInput.VSyncEnabled ? "VSync" : (AshboundInput.TargetFps > 0 ? $"{AshboundInput.TargetFps} FPS" : "Max FPS");
+        SetButtonTextAndColor(fpsLimitBtn, fpsTxt,
+            AshboundInput.TargetFps > 0 && !AshboundInput.VSyncEnabled ? AshboundUITheme.FrostCyan : AshboundUITheme.EmberGold);
+
+        int dIdx = Mathf.Clamp(AshboundInput.DetailLevel, 0, DetailLabels.Length - 1);
+        SetButtonTextAndColor(detailLevelBtn, DetailLabels[dIdx],
+            dIdx == 0 ? AshboundUITheme.EmeraldOk : (dIdx == 1 ? AshboundUITheme.FrostCyan : AshboundUITheme.EmberFlame));
+
+        int bIdx = 1;
+        float bDiff = float.MaxValue;
+        for (int i = 0; i < BubbleOptions.Length; i++)
+        {
+            float d = Mathf.Abs(AshboundInput.ActiveBubbleRadius - BubbleOptions[i]);
+            if (d < bDiff) { bDiff = d; bIdx = i; }
+        }
+        SetButtonTextAndColor(activeBubbleBtn, BubbleLabels[bIdx],
+            bIdx == 0 ? AshboundUITheme.EmeraldOk : (bIdx == 1 ? AshboundUITheme.FrostCyan : AshboundUITheme.EmberFlame));
 
         SetButtonTextAndColor(fullscreenBtn, AshboundInput.Fullscreen ? "On" : "Off",
             AshboundInput.Fullscreen ? AshboundUITheme.EmeraldOk : new Color(0.20f, 0.22f, 0.27f));

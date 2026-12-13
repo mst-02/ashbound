@@ -420,50 +420,69 @@ public class StoneGathering : MonoBehaviour
             }
         }
 
-        // Procedural smooth 2-step hop: pops out, takes two steps, and rests firmly on the ground
-        StartCoroutine(DropPopHopRoutine(drop, origin, targetPos));
+        // Procedural smooth 2-step hop hosted on the drop itself so boulder destruction never strands drops mid-air
+        var hopper = drop.AddComponent<DropPopHopAnimator>();
+        hopper.Begin(origin, targetPos);
 
         return drop;
     }
 
-    private System.Collections.IEnumerator DropPopHopRoutine(GameObject drop, Vector3 startPos, Vector3 targetPos)
+    private class DropPopHopAnimator : MonoBehaviour
     {
-        if (drop == null) yield break;
+        private Vector3 startPos;
+        private Vector3 targetPos;
+        private Vector3 bounceTarget;
+        private float elapsed;
+        private int phase;
+        private const float Duration1 = 0.35f;
+        private const float Duration2 = 0.18f;
 
-        // Step 1: Main pop out and scatter arc
-        float elapsed = 0f;
-        float duration1 = 0.35f;
-        while (elapsed < duration1)
+        public void Begin(Vector3 start, Vector3 target)
         {
-            if (drop == null) yield break;
-            elapsed += Time.deltaTime;
-            float t = elapsed / duration1;
-            Vector3 horizontal = Vector3.Lerp(startPos, targetPos, t);
-            float arc = 4f * t * (1f - t) * 0.50f;
-            drop.transform.position = new Vector3(horizontal.x, horizontal.y + arc, horizontal.z);
-            yield return null;
+            startPos = start;
+            targetPos = target;
+            Vector3 flatDelta = target - start;
+            flatDelta.y = 0f;
+            bounceTarget = target + (flatDelta.sqrMagnitude > 0.001f ? flatDelta.normalized * 0.20f : Vector3.zero);
+            if (Physics.Raycast(bounceTarget + Vector3.up * 4f, Vector3.down, out RaycastHit hit, 12f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                bounceTarget.y = hit.point.y + 0.08f;
+            }
+            elapsed = 0f;
+            phase = 1;
         }
 
-        // Step 2: Small natural bounce (two steps, then stops solid!)
-        elapsed = 0f;
-        float duration2 = 0.18f;
-        Vector3 bounceTarget = targetPos + (targetPos - startPos).normalized * 0.20f;
-        while (elapsed < duration2)
+        private void Update()
         {
-            if (drop == null) yield break;
+            if (phase == 0) return;
             elapsed += Time.deltaTime;
-            float t = elapsed / duration2;
-            Vector3 horizontal = Vector3.Lerp(targetPos, bounceTarget, t);
-            float arc = 4f * t * (1f - t) * 0.12f;
-            drop.transform.position = new Vector3(horizontal.x, horizontal.y + arc, horizontal.z);
-            yield return null;
-        }
-
-        if (drop != null)
-        {
-            drop.transform.position = bounceTarget;
-            WorldPickup wp = drop.GetComponent<WorldPickup>();
-            if (wp != null) wp.SnapToGround();
+            if (phase == 1)
+            {
+                float t = Mathf.Clamp01(elapsed / Duration1);
+                Vector3 horizontal = Vector3.Lerp(startPos, targetPos, t);
+                float arc = 4f * t * (1f - t) * 0.50f;
+                transform.position = new Vector3(horizontal.x, horizontal.y + arc, horizontal.z);
+                if (t >= 1f)
+                {
+                    elapsed = 0f;
+                    phase = 2;
+                }
+            }
+            else if (phase == 2)
+            {
+                float t = Mathf.Clamp01(elapsed / Duration2);
+                Vector3 horizontal = Vector3.Lerp(targetPos, bounceTarget, t);
+                float arc = 4f * t * (1f - t) * 0.12f;
+                transform.position = new Vector3(horizontal.x, horizontal.y + arc, horizontal.z);
+                if (t >= 1f)
+                {
+                    transform.position = bounceTarget;
+                    WorldPickup wp = GetComponent<WorldPickup>();
+                    if (wp != null) wp.SnapToGround();
+                    phase = 0;
+                    Destroy(this);
+                }
+            }
         }
     }
 }

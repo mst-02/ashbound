@@ -834,7 +834,7 @@ public class AshboundMainMenuController : MonoBehaviour
         ApplyPreviewEdits(saveToPrefs: false);
     }
 
-    private Text BuildWordCycleRow(Transform parent, string title, float y, System.Action onPrev, System.Action onNext, Color valueColor)
+    private Text BuildWordCycleRow(Transform parent, string title, float y, UnityEngine.Events.UnityAction onPrev, UnityEngine.Events.UnityAction onNext, Color valueColor)
     {
         CreateText(title + "_Lbl", parent, new Vector2(-132f, y), new Vector2(146f, 32f),
             title, 15, FontStyle.Bold, AshboundUITheme.TextPrimary, TextAnchor.MiddleLeft);

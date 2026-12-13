@@ -122,6 +122,7 @@ public class MonsterAI : MonoBehaviour
     void Update()
     {
         if (currentState == CreatureBehaviorState.Dead) return;
+        if (AshboundPerformanceOptimizer.IsOutsideActiveBubble(transform.position)) return;
 
         CheckCampfireRepel();
 
