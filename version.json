@@ -1,8 +1,8 @@
 ﻿{
-    "version":  "1.2.0",
-    "tag":  "v1.2.0",
+    "version":  "1.3.0",
+    "tag":  "v1.3.0",
     "assetName":  "Ashbound_Standalone_Win64.zip",
-    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.2.0/Ashbound_Standalone_Win64.zip",
-    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.2.0/build_manifest.json",
-    "notes":  "Ashbound v1.2.0 - Remastered Audio Bank \u0026 SFX, True Studio 3D Icons \u0026 Red Apple Model, Held Visual \u0026 Direct Campfire Cooking Fixes, Auto-Oriented Desert Bridge \u0026 Mount Camera/Mesh Fixes"
+    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.3.0/Ashbound_Standalone_Win64.zip",
+    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.3.0/build_manifest.json",
+    "notes":  "Ashbound v1.3.0 - Horse Physics \u0026 Camera Sync, Bridge/Bed/Chest/Ship Fixes, 1st/3rd Person Tool Grips, Main Menu UI \u0026 Customizer Overhaul, Ocean Water \u0026 Map Fog, Night Monster Forms, FPS Limiter + Active World Bubble \u0026 Video Settings, Visible Auto-Updater"
 }
