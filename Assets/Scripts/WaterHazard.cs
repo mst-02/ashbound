@@ -63,6 +63,11 @@ public class WaterHazard : MonoBehaviour
         EnsureVisibleOceanSurface();
     }
 
+    public void RebuildOceanSurfaceForCaves()
+    {
+        EnsureVisibleOceanSurface();
+    }
+
     private void EnsureVisibleOceanSurface()
     {
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MainMenu") return;
@@ -101,27 +106,24 @@ public class WaterHazard : MonoBehaviour
         oceanMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         oceanMat.renderQueue = 3000;
 
-        // Opaque deep-teal seabed beneath the ocean so transparency NEVER reveals the muddy brown skybox lower hemisphere!
-        if (GameObject.Find("Archipelago_Ocean_Floor") == null)
+        // Opaque deep-teal seabed beneath the ocean — subdivided & excludes dry subterranean caves so caves NEVER show seabed planes!
+        Material floorMat = new Material(sh) { name = "Ashbound_OceanSeabed_Mat" };
+        Color deepBlueBed = new Color(0.05f, 0.28f, 0.44f, 1f);
+        floorMat.color = deepBlueBed;
+        if (floorMat.HasProperty("_BaseColor")) floorMat.SetColor("_BaseColor", deepBlueBed);
+        floorMat.SetFloat("_Smoothness", 0.05f);
+
+        GameObject seabed = GameObject.Find("Archipelago_Ocean_Floor");
+        if (seabed == null)
         {
-            GameObject seabed = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            seabed.name = "Archipelago_Ocean_Floor";
+            seabed = new GameObject("Archipelago_Ocean_Floor", typeof(MeshFilter), typeof(MeshRenderer));
             seabed.transform.position = new Vector3(80f, waterSurfaceY - 4.5f, 80f);
-            seabed.transform.localScale = new Vector3(145f, 1f, 145f);
-            Collider sc = seabed.GetComponent<Collider>();
-            if (sc != null) Destroy(sc);
-            Renderer sr = seabed.GetComponent<Renderer>();
-            if (sr != null)
-            {
-                Material floorMat = new Material(sh) { name = "Ashbound_OceanSeabed_Mat" };
-                Color deepBlueBed = new Color(0.05f, 0.28f, 0.44f, 1f);
-                floorMat.color = deepBlueBed;
-                if (floorMat.HasProperty("_BaseColor")) floorMat.SetColor("_BaseColor", deepBlueBed);
-                floorMat.SetFloat("_Smoothness", 0.05f);
-                sr.sharedMaterial = floorMat;
-                sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
         }
+        MeshFilter sbmf = seabed.GetComponent<MeshFilter>() ?? seabed.AddComponent<MeshFilter>();
+        sbmf.sharedMesh = BuildCaveCutoutOceanMesh(1450f, 120, new Vector2(80f, 80f));
+        Renderer sr = seabed.GetComponent<Renderer>() ?? seabed.AddComponent<MeshRenderer>();
+        sr.sharedMaterial = floorMat;
+        sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
         // Fix sunken Ocean_DeepWater_Hazard plane if it sits below waterSurfaceY (-3.24m)
         GameObject deepWater = GameObject.Find("Ocean_DeepWater_Hazard");
@@ -139,34 +141,75 @@ public class WaterHazard : MonoBehaviour
             }
         }
 
-        // Ensure a wide archipelago-spanning visible ocean surface matching River_Mat at waterSurfaceY
+        // Ensure a wide archipelago-spanning visible ocean surface matching River_Mat — strictly excluded inside dry inland caves!
         GameObject existingOcean = GameObject.Find("Archipelago_Ocean_Surface");
         if (existingOcean == null)
         {
-            GameObject ocean = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ocean.name = "Archipelago_Ocean_Surface";
-            ocean.transform.position = new Vector3(80f, waterSurfaceY - 0.02f, 80f);
-            ocean.transform.localScale = new Vector3(140f, 1f, 140f); // 1400m x 1400m across all islands
-            Collider col = ocean.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-            Renderer mr = ocean.GetComponent<Renderer>();
-            if (mr != null)
-            {
-                mr.sharedMaterial = oceanMat;
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                mr.receiveShadows = false;
-            }
+            existingOcean = new GameObject("Archipelago_Ocean_Surface", typeof(MeshFilter), typeof(MeshRenderer));
+            existingOcean.transform.position = new Vector3(80f, waterSurfaceY - 0.02f, 80f);
         }
         else
         {
-            Renderer mr = existingOcean.GetComponent<Renderer>();
-            if (mr != null)
+            Collider col = existingOcean.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+            existingOcean.transform.localScale = Vector3.one;
+            existingOcean.transform.position = new Vector3(80f, waterSurfaceY - 0.02f, 80f);
+        }
+        MeshFilter omf = existingOcean.GetComponent<MeshFilter>() ?? existingOcean.AddComponent<MeshFilter>();
+        omf.sharedMesh = BuildCaveCutoutOceanMesh(1400f, 120, new Vector2(80f, 80f));
+        Renderer mr = existingOcean.GetComponent<Renderer>() ?? existingOcean.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = oceanMat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+    }
+
+    private static Mesh BuildCaveCutoutOceanMesh(float totalSize, int gridCells, Vector2 centerXZ)
+    {
+        float half = totalSize * 0.5f;
+        float step = totalSize / gridCells;
+        int stride = gridCells + 1;
+        var verts = new Vector3[stride * stride];
+        var uvs = new Vector2[stride * stride];
+        var tris = new System.Collections.Generic.List<int>(gridCells * gridCells * 6);
+
+        for (int z = 0; z <= gridCells; z++)
+        {
+            float lz = -half + z * step;
+            for (int x = 0; x <= gridCells; x++)
             {
-                mr.sharedMaterial = oceanMat;
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                mr.receiveShadows = false;
+                float lx = -half + x * step;
+                int idx = z * stride + x;
+                verts[idx] = new Vector3(lx, 0f, lz);
+                uvs[idx] = new Vector2((float)x / gridCells, (float)z / gridCells);
             }
         }
+
+        for (int z = 0; z < gridCells; z++)
+        {
+            float wz = centerXZ.y - half + (z + 0.5f) * step;
+            for (int x = 0; x < gridCells; x++)
+            {
+                float wx = centerXZ.x - half + (x + 0.5f) * step;
+                if (SeamlessCaveSystem.IsPointUnderCaveFootprintXZ(wx, wz, step * 0.48f))
+                    continue;
+
+                int i0 = z * stride + x;
+                int i1 = i0 + 1;
+                int i2 = i0 + stride;
+                int i3 = i2 + 1;
+                tris.Add(i0); tris.Add(i2); tris.Add(i1);
+                tris.Add(i1); tris.Add(i2); tris.Add(i3);
+            }
+        }
+
+        Mesh m = new Mesh { name = "Ashbound_OceanCutoutMesh" };
+        if (verts.Length > 65535) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+        m.vertices = verts;
+        m.uv = uvs;
+        m.triangles = tris.ToArray();
+        m.RecalculateNormals();
+        m.RecalculateBounds();
+        return m;
     }
 
     void Update()
@@ -215,6 +258,16 @@ public class WaterHazard : MonoBehaviour
         float playerFeetY = playerObj.transform.position.y;
         float surfaceY = SampleWaterSurfaceHeightAt(playerObj.transform.position);
         ActiveWaterSurfaceY = surfaceY;
+
+        // Inside a sealed dry subterranean cave (never flooded!)
+        if (SeamlessCaveSystem.IsInsideSubterraneanCave(playerObj.transform.position))
+        {
+            if (isPlayerSwimming || isPlayerInShallowWater || isPlayerInDeepWater)
+            {
+                ExitWater();
+            }
+            return;
+        }
 
         // Standing on dry land, bridge, ship, cave, or safely wading in shallow shore water
         if (IsPlayerOnSafeGroundOrShallowShore(playerObj.transform.position, surfaceY, out float seabedDepth))

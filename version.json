@@ -1,8 +1,8 @@
 {
-    "version":  "1.6.0",
-    "tag":  "v1.6.0",
+    "version":  "1.7.0",
+    "tag":  "v1.7.0",
     "assetName":  "Ashbound_Standalone_Win64.zip",
-    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.6.0/Ashbound_Standalone_Win64.zip",
-    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.6.0/build_manifest.json",
-    "notes":  "Story \u0026 Gameplay Completion: 4-Core Escape Ship + Cave 4 Obsidian Core, 7-Crop Farming + Rain Integration, Hammer Upgrades + Iron Nails, Fish Trap \u0026 Bird Net, Fruits/Coconut/Milk Recipes, Shore Crabs, Mountain Goats \u0026 Magma Lizards"
+    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.7.0/Ashbound_Standalone_Win64.zip",
+    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.7.0/build_manifest.json",
+    "notes":  "Cave V8 Geometry Fix: Dry underground Shovel Cave (no water leak, no surface slab), smooth continuous descent ramps, wider inner crouch/crevice passages, and plugged Pickaxe hill opening"
 }
