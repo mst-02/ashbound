@@ -30,6 +30,16 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
 
     [Header("State")]
     public bool isCompleted = false;
+    public float maxHealth = 100f;
+    public float currentHealth = 100f;
+
+    public void Repair(float amount)
+    {
+        if (currentHealth >= maxHealth) return;
+        currentHealth = Mathf.Min(maxHealth, currentHealth + Mathf.Max(1f, amount));
+        AshboundVfxAndAnim.PlayPulseBounce(this, transform, 1.06f, 0.18f);
+        UIManager.Instance?.ShowTemporaryPrompt($"🔨 Repaired {buildData?.buildableName ?? "Structure"} ({Mathf.RoundToInt(currentHealth)}/{Mathf.RoundToInt(maxHealth)} HP)", 1.8f);
+    }
 
     // Track delivered resources
     private Dictionary<string, int> deliveredResources = new Dictionary<string, int>();
@@ -46,6 +56,9 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
     {
         buildData = data;
         isCompleted = false;
+        string bid = (data?.buildableId ?? "").ToLowerInvariant();
+        maxHealth = bid.StartsWith("iron_") ? 520f : (bid.StartsWith("stone_") ? 280f : 100f);
+        currentHealth = maxHealth;
         deliveredResources.Clear();
 
         // Cache original materials before any frame tint is applied
@@ -255,6 +268,13 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
         {
             if (l != null) l.enabled = true;
         }
+        // Attach functional Feeding Trough behavior once completed
+        if (buildData != null && string.Equals(buildData.buildableId, "feeding_trough", System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (GetComponent<FeedingTroughInteractable>() == null)
+                gameObject.AddComponent<FeedingTroughInteractable>();
+        }
+
         FarmEnclosure.NotifyStructureChanged();
         AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
         AshboundVfxAndAnim.PlayPulseBounce(this, transform, 1.16f, 0.30f);
@@ -343,7 +363,14 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
             {
                 if (l != null) l.enabled = true;
             }
-            FarmEnclosure.NotifyStructureChanged();
+            // Attach functional Feeding Trough behavior once completed
+        if (buildData != null && string.Equals(buildData.buildableId, "feeding_trough", System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (GetComponent<FeedingTroughInteractable>() == null)
+                gameObject.AddComponent<FeedingTroughInteractable>();
+        }
+
+        FarmEnclosure.NotifyStructureChanged();
         }
     }
 

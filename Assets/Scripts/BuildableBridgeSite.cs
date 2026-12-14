@@ -464,7 +464,7 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
     public string GetInteractionPrompt()
     {
         if (isCompleted) return "";
-        return $"[E] Build {bridgeLabel} Span ({completedBays}/{totalBays})  |  Half-Log/Wood: {deliveredHalfLogs}/{halfLogsPerBay}  Rope: {deliveredRope}/{ropePerBay}";
+        return $"[E] Build {bridgeLabel} ({completedBays}/{totalBays}) | Half-Log (Log+Axe): {deliveredHalfLogs}/{halfLogsPerBay} | Rope (Fiber->Rope [I]): {deliveredRope}/{ropePerBay}";
     }
 
     public void OnInteract(GameObject interactor)

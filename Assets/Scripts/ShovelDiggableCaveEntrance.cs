@@ -104,7 +104,9 @@ public class ShovelDiggableCaveEntrance : MonoBehaviour, IInteractable
     {
         if (isCleared) return;
         EnsureSetup();
-        currentDigs++;
+        ItemData active = Inventory.Instance != null ? Inventory.Instance.GetActiveHotbarItem() : null;
+        bool hasIronShovel = active != null && active.itemId != null && active.itemId.ToLowerInvariant().Contains("iron_shovel");
+        currentDigs = Mathf.Min(digsRequired, currentDigs + (hasIronShovel ? 2 : 1));
 
         Vector3 splashPos = transform.position + Vector3.up * 1.1f;
         Vector3 outDir = (diggerPos - transform.position);

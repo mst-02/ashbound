@@ -253,6 +253,7 @@ public class Inventory : MonoBehaviour
 
         if (added > 0)
         {
+            AshboundDiscoveryManager.RegisterItemAcquired(item);
             OnItemAdded?.Invoke(item, added);
             OnInventoryUpdated?.Invoke();
             OnHotbarChanged?.Invoke();

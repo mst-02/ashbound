@@ -112,6 +112,8 @@ public class DiegeticBookController : MonoBehaviour
         if (WorldMapUI.Instance != null && WorldMapUI.Instance.IsOpen) WorldMapUI.Instance.CloseMap();
 
         LoadData();
+        AshboundDiscoveryManager.SeedFromInventory(Inventory.Instance);
+        AshboundDiscoveryManager.ClearUnreadBadge();
         EnsureBookRig(cam.transform);
 
         isOpen = true;
@@ -178,8 +180,14 @@ public class DiegeticBookController : MonoBehaviour
     private void LoadData()
     {
         allBuildables.Clear();
+        AshboundV150ContentBootstrap.EnsureInitialized();
         BuildableData[] loaded = Resources.LoadAll<BuildableData>("Buildables");
         if (loaded != null) allBuildables.AddRange(loaded.Where(b => b != null));
+        foreach (var ex in AshboundV150ContentBootstrap.ExtraBuildables)
+        {
+            if (ex != null && !allBuildables.Any(b => b.buildableId == ex.buildableId))
+                allBuildables.Add(ex);
+        }
 
         allRecipes.Clear();
         if (CraftingManager.Instance != null)
@@ -232,9 +240,9 @@ public class DiegeticBookController : MonoBehaviour
     {
         currentBuildCat = cat;
         spreadIndex = 0;
-        filteredBuildables = allBuildables.Where(b => b.category == cat).ToList();
-        if (filteredBuildables.Count == 0 && allBuildables.Count > 0)
-            filteredBuildables = new List<BuildableData>(allBuildables);
+        filteredBuildables = allBuildables.Where(b => b.category == cat && AshboundDiscoveryManager.IsBuildableUnlocked(b)).ToList();
+        if (filteredBuildables.Count == 0)
+            filteredBuildables = allBuildables.Where(b => b.category == cat).Take(1).ToList();
 
         BuildableCategory[] order =
         {
@@ -256,9 +264,9 @@ public class DiegeticBookController : MonoBehaviour
     {
         currentInfoCat = cat;
         spreadIndex = 0;
-        filteredInfoItems = allItems.Where(it => MatchesInfoCategory(it, cat)).ToList();
-        if (filteredInfoItems.Count == 0 && allItems.Count > 0)
-            filteredInfoItems = new List<ItemData>(allItems);
+        filteredInfoItems = allItems.Where(it => MatchesInfoCategory(it, cat) && AshboundDiscoveryManager.IsInfoItemUnlocked(it, allRecipes)).ToList();
+        if (filteredInfoItems.Count == 0)
+            filteredInfoItems = allItems.Where(it => MatchesInfoCategory(it, cat)).Take(1).ToList();
 
         for (int i = 0; i < infoMarginBtns.Count; i++)
         {
@@ -443,6 +451,11 @@ public class DiegeticBookController : MonoBehaviour
                 lines.Add($"• Makes: <b>{r.recipeName}</b>");
                 usedInCount++;
             }
+        }
+        string keyTip = AshboundDiscoveryManager.GetDiscoveryTip((item.itemId ?? "").ToLowerInvariant(), item.itemName);
+        if (!string.IsNullOrEmpty(keyTip) && (item.itemId == "fiber" || item.itemId == "wood" || item.itemId == "half_log" || item.itemId == "rope" || item.itemId == "hay"))
+        {
+            lines.Add($"<color=#7B3F00><b>Tip:</b> {keyTip}</color>");
         }
         if (lines.Count == 0)
         {

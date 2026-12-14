@@ -421,7 +421,21 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
             dir = (dir + sepForce * 1.4f).normalized;
         }
 
+        // Draw calm livestock gently toward any filled Feeding Trough within 18m
+        if (currentState == AnimalState.Wandering)
+        {
+            FeedingTroughInteractable trough = FeedingTroughInteractable.FindNearestFilledTrough(transform.position, 18f);
+            if (trough != null)
+            {
+                Vector3 toTrough = trough.transform.position - transform.position;
+                toTrough.y = 0f;
+                if (toTrough.magnitude > 2.6f)
+                    dir = toTrough.normalized;
+            }
+        }
+
         Vector3 nextPos = transform.position + dir * (targetSpeed * Time.deltaTime);
+        nextPos = WorldDropHelper.ResolveAnimalObstacleSlide(transform.position, nextPos, 0.52f, transform.root);
         if (IsUnsafeStep(nextPos))
         {
             PickNewWanderTarget();

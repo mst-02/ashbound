@@ -194,20 +194,11 @@ public class NightMutationController : MonoBehaviour
             float hx = Mathf.Clamp(Mathf.Abs(hb.extents.x), 0.08f, 0.22f);
             float hy = Mathf.Clamp(Mathf.Abs(hb.extents.y), 0.08f, 0.24f);
 
-            SpawnHorn("NightHorn_L", head, new Vector3(-hx * 0.72f, hy * 0.95f, -hz * 0.1f), new Vector3(-22f, 0f, 24f), new Vector3(0.055f, 0.24f, 0.055f), hornMat);
-            SpawnHorn("NightHorn_R", head, new Vector3(hx * 0.72f, hy * 0.95f, -hz * 0.1f), new Vector3(-22f, 0f, -24f), new Vector3(0.055f, 0.24f, 0.055f), hornMat);
-
+            // Clean silhouette for night mutation (sleek glowing crimson eyes only — NO messy red box horns/scribbles!)
             if (head.Find("EyeL") == null && vm.Find("EyeL") == null)
             {
-                SpawnHorn("NightEyeGlow_L", head, new Vector3(-hx * 0.58f, hy * 0.20f, hz * 0.85f), Vector3.zero, Vector3.one * 0.055f, eyeGlowMat);
-                SpawnHorn("NightEyeGlow_R", head, new Vector3(hx * 0.58f, hy * 0.20f, hz * 0.85f), Vector3.zero, Vector3.one * 0.055f, eyeGlowMat);
-            }
-
-            // Jagged cursed dorsal spines down the back
-            for (int s = 0; s < 3; s++)
-            {
-                float zOff = 0.22f - s * 0.24f;
-                SpawnHorn($"NightSpine_{s}", body, new Vector3(0f, 0.34f, zOff), new Vector3(-28f, 0f, 0f), new Vector3(0.05f, 0.20f - s * 0.02f, 0.09f), hornMat);
+                SpawnHorn("NightEyeGlow_L", head, new Vector3(-hx * 0.58f, hy * 0.20f, hz * 0.85f), Vector3.zero, Vector3.one * 0.048f, eyeGlowMat);
+                SpawnHorn("NightEyeGlow_R", head, new Vector3(hx * 0.58f, hy * 0.20f, hz * 0.85f), Vector3.zero, Vector3.one * 0.048f, eyeGlowMat);
             }
         }
 

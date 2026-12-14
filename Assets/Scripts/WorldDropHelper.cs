@@ -90,6 +90,48 @@ public static class WorldDropHelper
         return false;
     }
 
+    /// <summary>
+    /// Shared solid obstacle blocking & wall-slide for all island animals (prevents passing through boulders, trees, walls, or cliffs).
+    /// </summary>
+    public static Vector3 ResolveAnimalObstacleSlide(Vector3 currentPos, Vector3 desiredPos, float radius, Transform selfRoot)
+    {
+        Vector3 delta = desiredPos - currentPos;
+        delta.y = 0f;
+        float dist = delta.magnitude;
+        if (dist < 0.001f) return desiredPos;
+        Vector3 moveDir = delta / dist;
+
+        Vector3 probeCenter = currentPos + Vector3.up * Mathf.Max(0.55f, radius * 0.9f);
+        RaycastHit[] hits = Physics.SphereCastAll(probeCenter, Mathf.Max(0.28f, radius * 0.85f), moveDir, dist + 0.12f, ~0, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider c = hits[i].collider;
+            if (c == null || c.isTrigger) continue;
+            if (selfRoot != null && c.transform.root == selfRoot) continue;
+            if (IsWaterCollider(c) || c is TerrainCollider) continue;
+            if (hits[i].normal.y >= 0.55f) continue; // Walkable slope/terrain
+            if (c.GetComponentInParent<ChickenAI>() != null || c.GetComponentInParent<FarmAnimalAI>() != null ||
+                c.GetComponentInParent<WildPredatorAI>() != null || c.GetComponentInParent<MountAI>() != null ||
+                c.GetComponentInParent<WorldPickup>() != null || c.GetComponentInParent<PlayerMovement>() != null) continue;
+
+            string n = c.gameObject.name.ToLowerInvariant();
+            if (n.Contains("terrain") || n.Contains("landscape") || n.Contains("ground") || n.Contains("floor") || n.Contains("island")) continue;
+
+            float allowed = Mathf.Max(0f, hits[i].distance - 0.05f);
+            Vector3 flatNormal = new Vector3(hits[i].normal.x, 0f, hits[i].normal.z);
+            if (flatNormal.sqrMagnitude > 0.001f)
+            {
+                flatNormal.Normalize();
+                Vector3 slide = Vector3.ProjectOnPlane(delta - moveDir * allowed, flatNormal);
+                return new Vector3(currentPos.x + moveDir.x * allowed + slide.x, desiredPos.y, currentPos.z + moveDir.z * allowed + slide.z);
+            }
+            return new Vector3(currentPos.x + moveDir.x * allowed, desiredPos.y, currentPos.z + moveDir.z * allowed);
+        }
+        return desiredPos;
+    }
+
     public static bool TrySampleSolidGround(Vector3 xzOrigin, Transform selfRoot, out Vector3 groundPoint)
     {
         groundPoint = xzOrigin;

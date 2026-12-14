@@ -197,8 +197,9 @@ public class TreeBiomeManager : MonoBehaviour
         }
         else
         {
-            // Prune any existing overlapping trees to guarantee clean, non-intersecting foliage
+            // Prune any existing overlapping trees, rock/berry overlaps, and upper-half mountain props
             PruneOverlappingTrees(minTreeDistance);
+            PruneOverlappingAndHighMountainProps();
 
             // 2. If trees already exist but grass is missing, spawn rich interactive grass!
             if (grassContainer == null || grassContainer.childCount == 0)
@@ -401,7 +402,7 @@ public class TreeBiomeManager : MonoBehaviour
         {
             return false;
         }
-        if (surfacePoint.x < 185f && surfacePoint.z < 185f && (surfacePoint.y > 16.0f || hit.normal.y < 0.78f))
+        if (surfacePoint.x < 185f && surfacePoint.z < 185f && (surfacePoint.y > 14.2f || hit.normal.y < 0.78f))
         {
             return false;
         }
@@ -630,6 +631,70 @@ public class TreeBiomeManager : MonoBehaviour
     public void PruneOverlappingTreesContextMenu()
     {
         PruneOverlappingTrees(minTreeDistance);
+    }
+
+    private static bool IsPointTooCloseToBerryBush(Vector3 pt, float minDist)
+    {
+        float dSq = minDist * minDist;
+        foreach (BerryBush b in FindObjectsByType<BerryBush>(FindObjectsInactive.Exclude))
+        {
+            if (b == null) continue;
+            float dx = b.transform.position.x - pt.x;
+            float dz = b.transform.position.z - pt.z;
+            if (dx * dx + dz * dz < dSq) return true;
+        }
+        return false;
+    }
+
+    private void PruneOverlappingAndHighMountainProps()
+    {
+        int removedHigh = 0;
+        var boulderPositions = new List<Vector3>();
+        foreach (var st in FindObjectsByType<StoneGathering>(FindObjectsInactive.Exclude))
+        {
+            if (st == null) continue;
+            Vector3 p = st.transform.position;
+            if (p.x < 185f && p.z < 185f && p.y > 14.2f)
+            {
+                SafeDestroy(st.gameObject);
+                removedHigh++;
+            }
+            else
+            {
+                boulderPositions.Add(p);
+            }
+        }
+        foreach (var tr in FindObjectsByType<TreeGathering>(FindObjectsInactive.Exclude))
+        {
+            if (tr == null) continue;
+            Vector3 p = tr.transform.position;
+            if (p.x < 185f && p.z < 185f && p.y > 14.2f)
+            {
+                SafeDestroy(tr.gameObject);
+                removedHigh++;
+            }
+        }
+        int removedBushes = 0;
+        foreach (var bush in FindObjectsByType<BerryBush>(FindObjectsInactive.Exclude))
+        {
+            if (bush == null) continue;
+            Vector3 bp = bush.transform.position;
+            bool high = bp.x < 185f && bp.z < 185f && bp.y > 14.2f;
+            bool insideRock = false;
+            for (int i = 0; i < boulderPositions.Count; i++)
+            {
+                float dx = bp.x - boulderPositions[i].x;
+                float dz = bp.z - boulderPositions[i].z;
+                if (dx * dx + dz * dz < 3.0f * 3.0f) { insideRock = true; break; }
+            }
+            if (high || insideRock)
+            {
+                SafeDestroy(bush.gameObject);
+                removedBushes++;
+            }
+        }
+        if (removedHigh > 0 || removedBushes > 0)
+            Debug.Log($"[TreeBiomeManager] Pruned {removedHigh} upper-mountain props and {removedBushes} overlapping berry bushes.");
     }
 
     public void PruneOverlappingTrees(float minDistance = 14.0f)
@@ -1059,7 +1124,10 @@ public class TreeBiomeManager : MonoBehaviour
                 if (RaycastTerrain(ray, out RaycastHit hit))
                 {
                     if (hit.point.y < waterLevelThreshold) continue;
+                    // Keep upper half of Island 1 mountains completely clear of boulders
+                    if (hit.point.x < 185f && hit.point.z < 185f && hit.point.y > 14.2f) continue;
                     if (IsPointInRiver(hit.point)) continue;
+                    if (IsPointTooCloseToBerryBush(hit.point, 3.2f)) continue;
 
                     bool tooClose = false;
                     foreach (Vector3 p in placedBoulderPoints)
@@ -1107,7 +1175,10 @@ public class TreeBiomeManager : MonoBehaviour
                 if (RaycastTerrain(ray, out RaycastHit hit))
                 {
                     if (hit.point.y < waterLevelThreshold) continue;
+                    // Keep upper half of Island 1 mountains completely clear of boulders
+                    if (hit.point.x < 185f && hit.point.z < 185f && hit.point.y > 14.2f) continue;
                     if (IsPointInRiver(hit.point)) continue;
+                    if (IsPointTooCloseToBerryBush(hit.point, 3.2f)) continue;
 
                     bool tooClose = false;
                     foreach (Vector3 p in placedPickupPoints)
@@ -1174,9 +1245,11 @@ public class TreeBiomeManager : MonoBehaviour
                 if (RaycastTerrain(ray, out RaycastHit hit))
                 {
                     if (hit.point.y < waterLevelThreshold) continue;
+                    if (hit.point.x < 185f && hit.point.z < 185f && hit.point.y > 14.2f) continue;
                     if (hit.normal.y < 0.70f) continue;
                     if (IsPointInRiver(hit.point)) continue;
                     if (IsPointNearPlayerStructure(hit.point, buildingExclusionRadius)) continue;
+                    if (IsTooCloseToBoulders(hit.point, 3.4f)) continue;
 
                     Vector3 spawnPos = hit.point + Vector3.down * 0.02f;
                     Quaternion rot = Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
@@ -1204,9 +1277,11 @@ public class TreeBiomeManager : MonoBehaviour
                 if (RaycastTerrain(ray, out RaycastHit hit))
                 {
                     if (hit.point.y < waterLevelThreshold) continue;
+                    if (hit.point.x < 185f && hit.point.z < 185f && hit.point.y > 14.2f) continue;
                     if (hit.normal.y < 0.75f) continue;
                     if (IsPointInRiver(hit.point)) continue;
                     if (IsPointNearPlayerStructure(hit.point, buildingExclusionRadius)) continue;
+                    if (IsTooCloseToBoulders(hit.point, 3.2f)) continue;
 
                     Vector3 spawnPos = hit.point + Vector3.down * 0.04f;
                     Quaternion rot = Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);

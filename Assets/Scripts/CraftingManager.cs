@@ -49,6 +49,11 @@ public class CraftingManager : MonoBehaviour
                 if (r != null && IsValidRecipe(r) && !allRecipes.Contains(r)) allRecipes.Add(r);
             }
         }
+
+        foreach (var ex in AshboundV150ContentBootstrap.ExtraRecipes)
+        {
+            if (ex != null && !allRecipes.Contains(ex)) allRecipes.Add(ex);
+        }
     }
 
     private bool IsValidRecipe(CraftingRecipe r)

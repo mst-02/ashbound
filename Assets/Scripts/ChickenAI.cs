@@ -519,7 +519,8 @@ public class ChickenAI : MonoBehaviour, IInteractable
         if (flatForward.sqrMagnitude > 0.001f)
         {
             flatForward.Normalize();
-            transform.position += flatForward * currentSpeed * Time.deltaTime;
+            Vector3 desired = transform.position + flatForward * currentSpeed * Time.deltaTime;
+            transform.position = WorldDropHelper.ResolveAnimalObstacleSlide(transform.position, desired, 0.34f, transform.root);
         }
     }
 

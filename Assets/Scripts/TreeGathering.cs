@@ -189,6 +189,10 @@ public class TreeGathering : MonoBehaviour
             }
         }
 
+        // Ensure wood bark chips always fly on every hit regardless of FBX mesh Read/Write import setting
+        Vector3 chipOrigin = new Vector3(transform.position.x, hitWorldY, transform.position.z) + faceDir * 0.32f;
+        for (int c = 0; c < 3; c++) SpawnTumblingBarkChip(chipOrigin + Random.insideUnitSphere * 0.12f, faceDir);
+
         if (trunkFilter != null && trunkFilter.sharedMesh != null && trunkFilter.sharedMesh.isReadable)
         {
             if (runtimeTreeMesh == null)

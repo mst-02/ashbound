@@ -1086,8 +1086,10 @@ public class SeamlessCaveSystem : MonoBehaviour
         Light l = lo.AddComponent<Light>();
         l.type = LightType.Point;
         l.color = color;
-        l.range = range;
-        l.intensity = intensity;
+        // Keep interior caves genuinely pitch-dark like night (tiny eerie crystal glints only — requires Torch!)
+        bool isRune = name.Contains("RuneLight");
+        l.range = isRune ? range : Mathf.Min(range * 0.34f, 10.5f);
+        l.intensity = isRune ? intensity : Mathf.Min(intensity * 0.16f, 0.38f);
         return l;
     }
 

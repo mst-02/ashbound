@@ -94,10 +94,11 @@ public class WildPredatorAI : MonoBehaviour
                 col.center = new Vector3(0f, 0.58f, 0f);
                 break;
             case PredatorSpecies.Bear:
-                maxHealth = 135f;
-                attackDamage = 24f;
-                patrolSpeed = 1.8f;
-                chaseSpeed = 5.6f;
+                maxHealth = 170f;
+                attackDamage = 32f;
+                patrolSpeed = 1.6f;
+                chaseSpeed = 4.6f;
+                attackCooldown = 2.0f;
                 dayAggroRange = 9.5f;
                 col.radius = 0.78f;
                 col.height = 1.7f;
@@ -162,6 +163,20 @@ public class WildPredatorAI : MonoBehaviour
 
             if (playerAlive && withinChase)
             {
+                // Wolf Pack Rally: alert nearby packmates within 24m to converge and hunt together
+                if (species == PredatorSpecies.Wolf)
+                {
+                    for (int i = 0; i < AllPredators.Count; i++)
+                    {
+                        var mate = AllPredators[i];
+                        if (mate != null && mate != this && !mate.isDead && mate.species == PredatorSpecies.Wolf && !mate.provoked)
+                        {
+                            if (Vector3.Distance(transform.position, mate.transform.position) <= 24f)
+                                mate.provoked = true;
+                        }
+                    }
+                }
+
                 // Handheld torch deters slower predators (Bears), while fast predators (>= 5.5) lunge through
                 bool playerHoldingLitTorch = PlayerCombat.IsLocalPlayerHoldingLitTorch;
                 if (playerHoldingLitTorch && chaseSpeed < 5.5f && distToPlayer < 6.5f)
@@ -259,6 +274,8 @@ public class WildPredatorAI : MonoBehaviour
     {
         if (flatDir.sqrMagnitude < 0.001f) return;
         Vector3 next = transform.position + flatDir * (speed * Time.deltaTime);
+        float colR = species == PredatorSpecies.Bear ? 0.78f : 0.50f;
+        next = WorldDropHelper.ResolveAnimalObstacleSlide(transform.position, next, colR, transform.root);
 
         if (WorldDropHelper.TrySampleAnimalGround(next, transform, out float gy))
         {

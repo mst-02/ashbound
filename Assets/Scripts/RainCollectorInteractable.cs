@@ -23,7 +23,9 @@ public class RainCollectorInteractable : MonoBehaviour, IInteractable
     {
         if (waterCharges >= maxCharges) return;
         float speedMult = 1f;
-        if (DayNightCycle.Instance != null && !DayNightCycle.Instance.isDaytime)
+        if (WeatherManager.IsRaining)
+            speedMult = 3.5f;
+        else if (DayNightCycle.Instance != null && !DayNightCycle.Instance.isDaytime)
             speedMult = 1.4f;
         fillTimer += Time.deltaTime * speedMult;
         if (fillTimer >= fillIntervalSeconds)

@@ -18,6 +18,8 @@ public class PlayerCombat : MonoBehaviour
     private float lastEatTime;
     private PlayerStats stats;
     private bool lastHeldTorchLitState = false;
+    private float torchIgniteHoldTimer = 0f;
+    private Coroutine activeFishingRoutine;
 
     // Procedural First-Person Handheld Weapon Visuals
     private Transform handAnchor;
@@ -229,28 +231,37 @@ public class PlayerCombat : MonoBehaviour
         if (holdingTorch)
         {
             IsBlocking = false;
-            if (AshboundInput.GetActionDown(GameAction.Secondary))
+            if (torchLit)
             {
-                if (torchLit)
+                torchIgniteHoldTimer = 0f;
+                if (AshboundInput.GetActionDown(GameAction.Secondary) && UIManager.Instance != null)
+                    UIManager.Instance.ShowTemporaryPrompt("🔥 Torch is already lit!", 1.4f);
+            }
+            else if (AshboundInput.GetAction(GameAction.Secondary))
+            {
+                Campfire litFire = Campfire.FindNearestLitCampfire(transform.position, 4.5f);
+                torchIgniteHoldTimer += Time.deltaTime;
+                if (litFire != null || torchIgniteHoldTimer >= 0.75f)
                 {
-                    if (UIManager.Instance != null)
-                        UIManager.Instance.ShowTemporaryPrompt("🔥 Torch is already lit!", 1.4f);
+                    torchIgniteHoldTimer = 0f;
+                    Inventory.Instance.LightActiveTorch();
+                    UpdateHeldTorchVisualState(true);
+                    lastHeldTorchLitState = true;
+                    AshboundVfxAndAnim.SpawnImpactBurst(transform.position + transform.forward * 0.7f + Vector3.up * 1.2f, Vector3.up, new Color(1f, 0.72f, 0.18f), new Color(1f, 0.35f, 0.08f), 10, 2.5f, 0.05f);
+                    UIManager.Instance?.ShowTemporaryPrompt(litFire != null ? "🔥 Lit your Torch from the Campfire!" : "🔥 Sparked & Lit your Torch!", 2.0f);
                 }
                 else
                 {
-                    Campfire litFire = Campfire.FindNearestLitCampfire(transform.position, 4.2f);
-                    if (litFire != null)
-                    {
-                        Inventory.Instance.LightActiveTorch();
-                        UpdateHeldTorchVisualState(true);
-                        lastHeldTorchLitState = true;
-                        if (UIManager.Instance != null)
-                            UIManager.Instance.ShowTemporaryPrompt("🔥 Lit your Torch from the Campfire!", 2.0f);
-                    }
-                    else if (UIManager.Instance != null)
-                    {
-                        UIManager.Instance.ShowTemporaryPrompt("🔥 Stand near a LIT Campfire to light your Torch! (Cannot light fire from torch)", 2.4f);
-                    }
+                    int pct = Mathf.Clamp(Mathf.RoundToInt((torchIgniteHoldTimer / 0.75f) * 100f), 0, 99);
+                    UIManager.Instance?.ShowTemporaryPrompt($"🔥 Lighting Torch... {pct}% (hold RMB)", 0.2f);
+                }
+            }
+            else
+            {
+                torchIgniteHoldTimer = 0f;
+                if (AshboundInput.GetActionDown(GameAction.Attack) == false && handAnchor != null && currentAnimCoroutine == null)
+                {
+                    // Gentle hint when freshly holding unlit torch
                 }
             }
             if (handAnchor != null && currentAnimCoroutine == null)
@@ -258,6 +269,24 @@ public class PlayerCombat : MonoBehaviour
                 handAnchor.localPosition = Vector3.Lerp(handAnchor.localPosition, defaultHandPos, 14f * Time.deltaTime);
                 handAnchor.localRotation = Quaternion.Slerp(handAnchor.localRotation, defaultHandRot, 14f * Time.deltaTime);
             }
+        }
+        else if (activeItem != null && activeItem.itemId != null && activeItem.itemId.ToLowerInvariant().Contains("fishing_rod"))
+        {
+            IsBlocking = false;
+            if ((AshboundInput.GetActionDown(GameAction.Secondary) || AshboundInput.GetActionDown(GameAction.Attack)) && activeFishingRoutine == null)
+            {
+                activeFishingRoutine = StartCoroutine(FishingCastRoutine());
+            }
+            UpdateIdleOrCarryHandPose(activeItem);
+        }
+        else if (activeItem != null && activeItem.itemId != null && activeItem.itemId.ToLowerInvariant().Contains("repair_hammer"))
+        {
+            IsBlocking = false;
+            if (AshboundInput.GetActionDown(GameAction.Secondary) || AshboundInput.GetActionDown(GameAction.Attack))
+            {
+                TryUseRepairHammer();
+            }
+            UpdateIdleOrCarryHandPose(activeItem);
         }
         else if (activeItem != null && activeItem.itemId != null && activeItem.itemId.ToLowerInvariant().Contains("lighter"))
         {
@@ -1050,6 +1079,64 @@ public class PlayerCombat : MonoBehaviour
         if (id.Contains("shovel") || name.Contains("shovel")) return false;
         return (item.category == ItemCategory.Tool || item.category == ItemCategory.Weapon) && 
                (id.Contains("axe") || name.Contains("axe"));
+    }
+
+    private IEnumerator FishingCastRoutine()
+    {
+        if (playerCamera == null) { activeFishingRoutine = null; yield break; }
+        bool aimedAtWater = false;
+        if (Physics.Raycast(playerCamera.position, playerCamera.forward, out RaycastHit wh, 18f, ~0, QueryTriggerInteraction.Collide))
+        {
+            if (WorldDropHelper.IsWaterCollider(wh.collider) || (wh.collider != null && wh.collider.name.ToLowerInvariant().Contains("river")))
+                aimedAtWater = true;
+        }
+        if (!aimedAtWater)
+        {
+            Vector3 probe = transform.position + transform.forward * 5.5f;
+            if (Fish.SampleRiverVoid(probe, out _, out _) || (WaterHazard.Instance != null && (WaterHazard.Instance.IsInShallowWater || WaterHazard.Instance.IsSwimming)))
+                aimedAtWater = true;
+        }
+        if (!aimedAtWater)
+        {
+            UIManager.Instance?.ShowTemporaryPrompt("🎣 Aim at River or Ocean water to cast your Fishing Rod!", 2.0f);
+            activeFishingRoutine = null;
+            yield break;
+        }
+
+        UIManager.Instance?.ShowTemporaryPrompt("🎣 Line cast! Waiting for a bite...", 2.0f);
+        yield return new WaitForSeconds(2.1f);
+        ItemData rawFish = AshboundAssetRegistry.GetItem("raw_fish");
+        if (rawFish != null && Inventory.Instance != null)
+        {
+            Inventory.Instance.AddItemReturningAdded(rawFish, 1);
+            AshboundAudioManager.PlayPickupSound();
+            UIManager.Instance?.ShowTemporaryPrompt("🐟 Caught a Fresh Fish with your Fishing Rod!", 2.4f);
+        }
+        activeFishingRoutine = null;
+    }
+
+    private void TryUseRepairHammer()
+    {
+        if (playerCamera == null) return;
+        if (Physics.Raycast(playerCamera.position, playerCamera.forward, out RaycastHit hit, 4.5f, ~0, QueryTriggerInteraction.Collide))
+        {
+            BuildableStructure bs = hit.collider.GetComponentInParent<BuildableStructure>();
+            if (bs != null && bs.isCompleted)
+            {
+                bs.Repair(45f);
+                AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
+                return;
+            }
+            AnimalTrapRuntime tr = hit.collider.GetComponentInParent<AnimalTrapRuntime>();
+            if (tr != null && !tr.isArmed)
+            {
+                tr.isArmed = true;
+                AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
+                UIManager.Instance?.ShowTemporaryPrompt("🔨 Re-armed and repaired trap!", 2.0f);
+                return;
+            }
+        }
+        UIManager.Instance?.ShowTemporaryPrompt("🔨 Aim at a damaged building or sprung trap to repair!", 1.8f);
     }
 
     public int GetPickaxePower()

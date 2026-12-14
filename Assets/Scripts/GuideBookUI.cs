@@ -59,10 +59,16 @@ public class GuideBookUI : MonoBehaviour
     {
         // Always load freshest buildables from Resources to guarantee latest prefabs
         allBuildables.Clear();
+        AshboundV150ContentBootstrap.EnsureInitialized();
         BuildableData[] loaded = Resources.LoadAll<BuildableData>("Buildables");
         if (loaded != null && loaded.Length > 0)
         {
             allBuildables.AddRange(loaded);
+        }
+        foreach (var ex in AshboundV150ContentBootstrap.ExtraBuildables)
+        {
+            if (ex != null && !allBuildables.Any(b => b.buildableId == ex.buildableId))
+                allBuildables.Add(ex);
         }
 
         // Wire buttons once
