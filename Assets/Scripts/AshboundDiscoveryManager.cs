@@ -117,9 +117,18 @@ public static class AshboundDiscoveryManager
             "iron_ingot" => "Iron Ingot unlocked! Craft Iron Tools, Weapons, Repair Hammer & Iron Structures!",
             "wool" => "Wool unlocked! Build a Wooden Bed in [B] to sleep through the night safely!",
             "hay" => "Hay unlocked! Fill a Feeding Trough ([B]) with Hay to gather, heal & breed farm animals!",
-            "wheat" => "Wheat unlocked! Harvest Wheat into Hay (for animals) or bake rations!",
-            "stick" => "Sticks unlocked! Craft a Fishing Rod, Torch, Bow & Wooden Arrows!",
-            "raw_fish" => "Fish unlocked! Cook on a Campfire or Cooking Pot for high stamina & HP!",
+            "wheat" => "Wheat unlocked! Craft into Hay (Livestock) or bake into Island Bread over a Campfire!",
+            "stick" => "Sticks unlocked! Craft a Fishing Rod, Fish Trap, Torch, Bow & Arrows!",
+            "raw_fish" => "Fish unlocked! Cook on a Campfire, smoke on Drying Rack, or catch passively with a Fish Trap!",
+            "iron_nails" => "Iron Nails unlocked! Use with a Repair Hammer [RMB] to upgrade Wood -> Stone -> Iron, or craft Fish/Bird Traps!",
+            "bone" => "Animal Bone unlocked! Craft a Bone Helmet, Bone Spear, Bone Arrows, or simmer Bone Broth!",
+            "animal_fat" => "Animal Fat unlocked! Render with Coal over fire into Oil Flasks & Special Fuel!",
+            "coconut" => "Coconut unlocked! Press [RMB] to crack open & restore BOTH Hunger & Thirst, or roast over fire!",
+            "raw_crab" => "Shore Crab unlocked! Grill over a Campfire or simmer into Island Crab Chowder!",
+            "fresh_milk" => "Fresh Milk unlocked! Drink directly (+25 Thirst) or simmer Creamy Berry Porridge in a Cooking Pot!",
+            "seed_wheat" or "seed_carrot" or "seed_potato" or "seed_flax" or "seed_berry" or "seed_aloe" or "seed_frostroot"
+                => "Crop Seeds unlocked! Build a Farmland Plot ([B] Utilities), till with Shovel & press [E] to plant!",
+            "ship_core_4" => "Obsidian Thermal Core recovered! Bring all 4 Ship Cores + Wood, Rope & Iron Nails to Arctic Escape Cove!",
             _ => $"New entry added for {displayName}. Press [B] to inspect!"
         };
     }

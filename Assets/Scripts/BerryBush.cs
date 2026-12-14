@@ -263,6 +263,7 @@ public class BerryBush : MonoBehaviour, IInteractable
             SpawnDrop(stickItem, Random.Range(2, 4), dropOrigin);
         if (fiberItem != null)
             SpawnDrop(fiberItem, 1, dropOrigin);
+        AshboundSeedDropHelper.TryDropHomeFoliageSeeds(dropOrigin, 0.85f);
 
         if (UIManager.Instance != null)
             UIManager.Instance.ShowTemporaryPrompt("🪵 Bush cleared! Gathered Sticks & Fiber.", 2.5f);

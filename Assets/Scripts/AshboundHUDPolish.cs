@@ -199,15 +199,10 @@ public class AshboundHUDPolish : MonoBehaviour
         // Sync numeric % badges on all legacy vital bars if created
         SyncVitalPercentText();
 
-        // Quest Card initialization + readable sizing & wrapping when hints are enabled
+        // Quest Card initialization + dynamic story progression tracking when hints are enabled
         if (AshboundGameModeManager.AreHintsEnabled && UIManager.Instance != null)
         {
-            if (UIManager.Instance.questTitleText != null && string.IsNullOrWhiteSpace(UIManager.Instance.questTitleText.text))
-            {
-                UIManager.Instance.SetQuest(
-                    "Washed Ashore",
-                    "Search the Wreck Chest for Lighter #1, chop Wood, and ignite a Campfire.");
-            }
+            UpdateLiveStoryQuest();
             if (UIManager.Instance.questTitleText != null && UIManager.Instance.questTitleText.transform.parent != null)
             {
                 RectTransform qrt = UIManager.Instance.questTitleText.transform.parent.GetComponent<RectTransform>();
@@ -588,5 +583,67 @@ public class AshboundHUDPolish : MonoBehaviour
         t.alignment = TextAnchor.MiddleLeft;
         t.raycastTarget = false;
         return t;
+    }
+
+    private string lastQuestKey = "";
+
+    private void UpdateLiveStoryQuest()
+    {
+        UIManager um = UIManager.Instance;
+        if (um == null || Inventory.Instance == null) return;
+
+        var ship = BuildableEscapeShip.Instance;
+        if (ship != null && ship.isCompleted)
+        {
+            SetQuestIfChanged("ch6_sail", "Final: Sail Escape Ship", "The Escape Ship is ready! Press [E] at Arctic Cove to sail to freedom.");
+            return;
+        }
+
+        bool hasC1 = (ship != null && ship.hasCore1) || HasItemOrDiscovered("ship_core_1");
+        bool hasC2 = (ship != null && ship.hasCore2) || HasItemOrDiscovered("ship_core_2");
+        bool hasC3 = (ship != null && ship.hasCore3) || HasItemOrDiscovered("ship_core_3");
+        bool hasC4 = (ship != null && ship.hasCore4) || HasItemOrDiscovered("ship_core_4");
+        int count = (hasC1 ? 1 : 0) + (hasC2 ? 1 : 0) + (hasC3 ? 1 : 0) + (hasC4 ? 1 : 0);
+
+        if (count >= 4)
+        {
+            SetQuestIfChanged("ch6_build", "Escape Ship (4/4 Cores)", "Bring Cores #1-#4, Half-Logs, Rope & Iron Nails to Northern Arctic Cove [E]!");
+            return;
+        }
+
+        if (!hasC1)
+        {
+            bool hasLighter = Inventory.Instance.GetTotalItemCount(AshboundAssetRegistry.GetItem("lighter")) > 0 || AshboundDiscoveryManager.HasDiscovered("wood");
+            if (!Campfire.IsAnyCampfireBurning && !hasLighter)
+                SetQuestIfChanged("ch1_wreck", "Ch 1: Washed Ashore", "Search the Wreck Chest [E] for Lighter #1, chop Wood & light a Campfire.");
+            else
+                SetQuestIfChanged("ch2_core1", $"Ch 2: Heartwood Core ({count}/4)", "Break/dig Home Caves for Iron, Crop Seeds & Ship Core #1 (South Peaks).");
+        }
+        else if (!hasC2)
+        {
+            SetQuestIfChanged("ch3_core2", $"Ch 3: Desert Core ({count}/4)", "Rebuild NE Bridge (Half-Logs + Rope) & recover Solar Core #2 on Desert Ridge.");
+        }
+        else if (!hasC4)
+        {
+            SetQuestIfChanged("ch4_core4", $"Ch 4: Obsidian Core ({count}/4)", "Cross SE Volcanic Piers to Cave #4 and claim the Obsidian Thermal Core #4.");
+        }
+        else if (!hasC3)
+        {
+            SetQuestIfChanged("ch5_core3", $"Ch 5: Arctic Rune Vault ({count}/4)", "Cross NW Arctic Bridge & solve Flame -> Frost -> Sun in Cave #3 for Core #3.");
+        }
+    }
+
+    private void SetQuestIfChanged(string key, string title, string desc)
+    {
+        if (lastQuestKey == key && UIManager.Instance.questTitleText != null && !string.IsNullOrWhiteSpace(UIManager.Instance.questTitleText.text))
+            return;
+        lastQuestKey = key;
+        UIManager.Instance?.SetQuest(title, desc);
+    }
+
+    private static bool HasItemOrDiscovered(string itemId)
+    {
+        ItemData it = AshboundAssetRegistry.GetItem(itemId);
+        return it != null && Inventory.Instance != null && Inventory.Instance.GetTotalItemCount(it) > 0;
     }
 }

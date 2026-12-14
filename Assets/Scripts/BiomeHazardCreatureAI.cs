@@ -293,6 +293,10 @@ public class BiomeHazardCreatureAI : MonoBehaviour
                 {
                     ItemData wool = AshboundAssetRegistry.GetItem("wool");
                     if (wool != null) WorldDropHelper.SpawnDrop(wool, 2, transform.position + Vector3.up * 0.3f, 0.7f);
+                    ItemData bone = AshboundAssetRegistry.GetItem("bone");
+                    if (bone != null) WorldDropHelper.SpawnDrop(bone, 2, transform.position + Vector3.up * 0.3f, 0.6f);
+                    ItemData fat = AshboundAssetRegistry.GetItem("animal_fat");
+                    if (fat != null) WorldDropHelper.SpawnDrop(fat, 2, transform.position + Vector3.up * 0.3f, 0.75f);
                 }
             }
         }

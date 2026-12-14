@@ -282,9 +282,13 @@ public class PlayerCombat : MonoBehaviour
         else if (activeItem != null && activeItem.itemId != null && activeItem.itemId.ToLowerInvariant().Contains("repair_hammer"))
         {
             IsBlocking = false;
-            if (AshboundInput.GetActionDown(GameAction.Secondary) || AshboundInput.GetActionDown(GameAction.Attack))
+            if (AshboundInput.GetActionDown(GameAction.Attack))
             {
-                TryUseRepairHammer();
+                TryUseRepairHammer(upgradeMode: false);
+            }
+            else if (AshboundInput.GetActionDown(GameAction.Secondary))
+            {
+                TryUseRepairHammer(upgradeMode: true);
             }
             UpdateIdleOrCarryHandPose(activeItem);
         }
@@ -855,6 +859,15 @@ public class PlayerCombat : MonoBehaviour
                 return;
             }
 
+            MissingBiomeCreatureAI missingTarget = ch.collider.GetComponentInParent<MissingBiomeCreatureAI>();
+            if (missingTarget != null && !missingTarget.isDead)
+            {
+                Vector3 knock = (missingTarget.transform.position - transform.position).normalized;
+                knock.y = 0f;
+                missingTarget.TakeDamage(totalDamage, knock);
+                return;
+            }
+
             CaveMonsterAI caveTarget = ch.collider.GetComponentInParent<CaveMonsterAI>();
             if (caveTarget != null && !caveTarget.isDead)
             {
@@ -1115,28 +1128,56 @@ public class PlayerCombat : MonoBehaviour
         activeFishingRoutine = null;
     }
 
-    private void TryUseRepairHammer()
+    private void TryUseRepairHammer(bool upgradeMode)
     {
         if (playerCamera == null) return;
-        if (Physics.Raycast(playerCamera.position, playerCamera.forward, out RaycastHit hit, 4.5f, ~0, QueryTriggerInteraction.Collide))
+        if (Physics.Raycast(playerCamera.position, playerCamera.forward, out RaycastHit hit, 4.8f, ~0, QueryTriggerInteraction.Collide))
         {
             BuildableStructure bs = hit.collider.GetComponentInParent<BuildableStructure>();
             if (bs != null && bs.isCompleted)
             {
-                bs.Repair(45f);
-                AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
+                if (upgradeMode)
+                {
+                    bs.TryUpgradeTierWithHammer();
+                    return;
+                }
+
+                if (bs.currentHealth < bs.maxHealth)
+                {
+                    float heal = 35f;
+                    ItemData nails = AshboundAssetRegistry.GetItem("iron_nails");
+                    ItemData wood = AshboundAssetRegistry.GetItem("wood");
+                    if (nails != null && Inventory.Instance != null && Inventory.Instance.RemoveFromTotalInventory(nails, 1) > 0)
+                        heal = 110f;
+                    else if (wood != null && Inventory.Instance != null && Inventory.Instance.RemoveFromTotalInventory(wood, 1) > 0)
+                        heal = 70f;
+
+                    bs.Repair(heal);
+                    AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
+                }
+                else
+                {
+                    bs.TryUpgradeTierWithHammer();
+                }
                 return;
             }
             AnimalTrapRuntime tr = hit.collider.GetComponentInParent<AnimalTrapRuntime>();
             if (tr != null && !tr.isArmed)
             {
-                tr.isArmed = true;
+                tr.ReArm();
                 AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
                 UIManager.Instance?.ShowTemporaryPrompt("🔨 Re-armed and repaired trap!", 2.0f);
                 return;
             }
+            BirdTrapInteractable bt = hit.collider.GetComponentInParent<BirdTrapInteractable>();
+            if (bt != null && !bt.isArmed && !bt.hasBirdCatch)
+            {
+                bt.OnInteract(gameObject);
+                AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
+                return;
+            }
         }
-        UIManager.Instance?.ShowTemporaryPrompt("🔨 Aim at a damaged building or sprung trap to repair!", 1.8f);
+        UIManager.Instance?.ShowTemporaryPrompt("🔨 [LMB] Repair damaged structure/trap | [RMB] Upgrade Wood -> Stone -> Iron!", 2.2f);
     }
 
     public int GetPickaxePower()
@@ -1144,7 +1185,8 @@ public class PlayerCombat : MonoBehaviour
         if (!HasPickaxeEquipped()) return 0;
         ItemData item = Inventory.Instance != null ? Inventory.Instance.GetActiveHotbarItem() : null;
         string id = item != null && item.itemId != null ? item.itemId.ToLowerInvariant() : "";
-        if (id.Contains("iron") || id.Contains("steel") || id.Contains("obsidian")) return 2;
+        if (id.Contains("frost") || id.Contains("obsidian")) return 3;
+        if (id.Contains("iron") || id.Contains("steel")) return 2;
         return 1;
     }
 
@@ -2401,12 +2443,25 @@ public class PlayerCombat : MonoBehaviour
     {
         if (Inventory.Instance == null || playerCamera == null) return;
 
+        ItemData fireArrow = AshboundAssetRegistry.GetItem("fire_arrow");
+        ItemData sunArrow = AshboundAssetRegistry.GetItem("sun_arrow");
         ItemData poisonArrow = AshboundAssetRegistry.GetItem("poison_arrow");
         ItemData normalArrow = AshboundAssetRegistry.GetItem("wooden_arrow");
 
         ItemData ammoUsed = null;
         bool isPoison = false;
-        if (poisonArrow != null && Inventory.Instance.HasItem(poisonArrow, 1))
+        float bonusDmg = 0f;
+        if (fireArrow != null && Inventory.Instance.HasItem(fireArrow, 1))
+        {
+            ammoUsed = fireArrow;
+            bonusDmg = 24f;
+        }
+        else if (sunArrow != null && Inventory.Instance.HasItem(sunArrow, 1))
+        {
+            ammoUsed = sunArrow;
+            bonusDmg = 16f;
+        }
+        else if (poisonArrow != null && Inventory.Instance.HasItem(poisonArrow, 1))
         {
             ammoUsed = poisonArrow;
             isPoison = true;
@@ -2454,7 +2509,7 @@ public class PlayerCombat : MonoBehaviour
         }
 
         ArrowProjectile proj = arrowGo.AddComponent<ArrowProjectile>();
-        float dmg = bowItem.toolAttackPower > 0 ? bowItem.toolAttackPower + 10f : 32f;
+        float dmg = (bowItem.toolAttackPower > 0 ? bowItem.toolAttackPower + 10f : 32f) + bonusDmg;
         proj.Launch(playerCamera.forward, transform.root, dmg, isPoison);
         AshboundAudioManager.PlayToolImpact(ToolImpactKind.BowTwang);
     }

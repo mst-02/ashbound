@@ -114,6 +114,7 @@ public static class WorldDropHelper
             if (hits[i].normal.y >= 0.55f) continue; // Walkable slope/terrain
             if (c.GetComponentInParent<ChickenAI>() != null || c.GetComponentInParent<FarmAnimalAI>() != null ||
                 c.GetComponentInParent<WildPredatorAI>() != null || c.GetComponentInParent<MountAI>() != null ||
+                c.GetComponentInParent<MissingBiomeCreatureAI>() != null ||
                 c.GetComponentInParent<WorldPickup>() != null || c.GetComponentInParent<PlayerMovement>() != null) continue;
 
             string n = c.gameObject.name.ToLowerInvariant();

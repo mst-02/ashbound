@@ -91,6 +91,15 @@ public class ArrowProjectile : MonoBehaviour
                     return;
                 }
 
+                MissingBiomeCreatureAI missingCreature = hit.collider.GetComponentInParent<MissingBiomeCreatureAI>();
+                if (missingCreature != null && !missingCreature.isDead)
+                {
+                    float finalDmg = isPoisoned ? damage + 14f : damage;
+                    missingCreature.TakeDamage(finalDmg, velocity.normalized);
+                    Destroy(gameObject);
+                    return;
+                }
+
                 CaveMonsterAI caveMonster = hit.collider.GetComponentInParent<CaveMonsterAI>();
                 if (caveMonster != null && !caveMonster.isDead)
                 {

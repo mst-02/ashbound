@@ -349,6 +349,14 @@ public class WildPredatorAI : MonoBehaviour
             ItemData leather = AshboundAssetRegistry.GetItem("leather");
             int leatherCount = species == PredatorSpecies.Bear ? 3 : 2;
             if (leather != null) WorldDropHelper.SpawnDrop(leather, leatherCount, transform.position + Vector3.up * 0.3f, 0.7f);
+
+            ItemData bone = AshboundAssetRegistry.GetItem("bone");
+            int boneCount = species == PredatorSpecies.Bear ? 2 : 1;
+            if (bone != null) WorldDropHelper.SpawnDrop(bone, boneCount, transform.position + Vector3.up * 0.3f, 0.65f);
+
+            ItemData fat = AshboundAssetRegistry.GetItem("animal_fat");
+            int fatCount = species == PredatorSpecies.Bear ? 2 : 1;
+            if (fat != null) WorldDropHelper.SpawnDrop(fat, fatCount, transform.position + Vector3.up * 0.3f, 0.75f);
         }
 
         UIManager.Instance?.ShowTemporaryPrompt($"🐺 Defeated {species}! Drops scattered on the ground.", 2.2f);

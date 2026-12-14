@@ -18,6 +18,7 @@ public enum BiomeNodeKind
 public class BiomeHarvestNode : MonoBehaviour, IInteractable
 {
     public BiomeNodeKind nodeKind = BiomeNodeKind.PalmTree;
+    public IslandBiome biome = IslandBiome.Desert;
     public int hitsRemaining = 4;
     public float respawnSeconds = 90f;
 
@@ -125,10 +126,12 @@ public class BiomeHarvestNode : MonoBehaviour, IInteractable
             case BiomeNodeKind.PalmTree:
                 SpawnItem("wood", 2, dropOrigin);
                 SpawnItem("coconut", 2, dropOrigin + Vector3.right * 0.5f);
+                if (biome == IslandBiome.Desert) SpawnItem("palm_dates", 1, dropOrigin + Vector3.forward * 0.4f);
                 SpawnItem("leaves", 1, dropOrigin);
                 break;
             case BiomeNodeKind.Cactus:
                 SpawnItem("cactus_fruit", 2, dropOrigin);
+                AshboundSeedDropHelper.TryDropBiomeSeed(IslandBiome.Desert, dropOrigin, 0.78f);
                 break;
             case BiomeNodeKind.SunQuartzRock:
                 SpawnItem("sun_quartz", 2, dropOrigin);
@@ -137,9 +140,12 @@ public class BiomeHarvestNode : MonoBehaviour, IInteractable
             case BiomeNodeKind.FrostPine:
                 SpawnItem("wood", 3, dropOrigin);
                 SpawnItem("stick", 2, dropOrigin);
+                if (Random.value < 0.65f) SpawnItem("frost_berry", 1, dropOrigin + Vector3.right * 0.35f);
+                AshboundSeedDropHelper.TryDropBiomeSeed(IslandBiome.Arctic, dropOrigin, 0.62f);
                 break;
             case BiomeNodeKind.GlacialIce:
                 SpawnItem("glacial_ice", 3, dropOrigin);
+                AshboundSeedDropHelper.TryDropBiomeSeed(IslandBiome.Arctic, dropOrigin, 0.55f);
                 break;
             case BiomeNodeKind.FrostIronVein:
                 SpawnItem("frost_iron", 2, dropOrigin);

@@ -126,7 +126,7 @@ public class TriIslandBiomePopulator : MonoBehaviour
         SpawnBiomeStoryBoard("Arctic_Escape_Log",
             SnapToIslandGround(covePos + new Vector3(-4.2f, 0f, -4.0f)), 155f,
             "ARCTIC ESCAPE COVE LOG",
-            "The half-frozen hull can still sail if fitted with all 3 Ship Cores:\n- Heartwood Core (Twin-Peak Cave, Home Island)\n- Solar Dynamo Core (Desert Sandstone Ridge)\n- Cryo-Core (Arctic Rune Vault, W ridge).");
+            "The half-frozen hull needs 4 Ship Cores + Wood, Rope & Iron Nails to break through the Arctic pack ice:\n- Heartwood Core #1 (Home Island Cave)\n- Solar Dynamo #2 (Desert Ridge)\n- Cryo-Core #3 (Arctic Rune Vault)\n- Obsidian Thermal Core #4 (SE Volcanic Cave #4).");
     }
 
     private void PopulateVolcanicIsland()

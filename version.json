@@ -1,8 +1,8 @@
 {
-    "version":  "1.5.0",
-    "tag":  "v1.5.0",
+    "version":  "1.6.0",
+    "tag":  "v1.6.0",
     "assetName":  "Ashbound_Standalone_Win64.zip",
-    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.5.0/Ashbound_Standalone_Win64.zip",
-    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.5.0/build_manifest.json",
-    "notes":  "v1.5.0: Progressive Discovery Field Book ([B] unlocks items/recipes on pickup with Fiber-\u003eRope \u0026 Log-\u003eHalf-Log HUD tips); functional Feeding Trough (Hay/Berries gather, heal \u0026 breed livestock); Iron Shovel, Fishing Rod \u0026 Repair Hammer; pitch-dark caves + Right-Click hold Torch ignition; dynamic Weather/Rain + procedural rain loop + 3.5x Rain Collector fill; multi-part Stone \u0026 Iron Walls/Doors/Floors; Wolf pack chase \u0026 heavy tank Bear; solid rock/tree collision on animals; consistent tree chop chips; upper mountain prop cutoff \u0026 berry/rock separation."
+    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.6.0/Ashbound_Standalone_Win64.zip",
+    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.6.0/build_manifest.json",
+    "notes":  "Story \u0026 Gameplay Completion: 4-Core Escape Ship + Cave 4 Obsidian Core, 7-Crop Farming + Rain Integration, Hammer Upgrades + Iron Nails, Fish Trap \u0026 Bird Net, Fruits/Coconut/Milk Recipes, Shore Crabs, Mountain Goats \u0026 Magma Lizards"
 }

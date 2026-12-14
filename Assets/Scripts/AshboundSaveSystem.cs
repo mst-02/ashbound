@@ -65,6 +65,30 @@ public class AshboundSaveSystem : MonoBehaviour
     }
 
     [Serializable]
+    public class SavedFarmPlotData
+    {
+        public Vector3 position;
+        public int stateInt;
+        public string seedId;
+        public float growthProgress;
+        public float moistureSeconds;
+    }
+
+    [Serializable]
+    public class SavedEscapeShipData
+    {
+        public bool hasShipSave;
+        public bool hasCore1;
+        public bool hasCore2;
+        public bool hasCore3;
+        public bool hasCore4;
+        public int deliveredTimber;
+        public int deliveredRope;
+        public int deliveredNails;
+        public bool isCompleted;
+    }
+
+    [Serializable]
     public class AshboundSaveData
     {
         public int saveVersion = 1;
@@ -98,6 +122,8 @@ public class AshboundSaveSystem : MonoBehaviour
         public List<SavedCampfireData> campfires = new List<SavedCampfireData>();
         public List<SavedBridgeData> bridges = new List<SavedBridgeData>();
         public List<SavedDigCaveData> digCaves = new List<SavedDigCaveData>();
+        public List<SavedFarmPlotData> farmPlots = new List<SavedFarmPlotData>();
+        public SavedEscapeShipData escapeShip = new SavedEscapeShipData();
     }
 
     public static bool HasSaveFile()
@@ -276,6 +302,36 @@ public class AshboundSaveSystem : MonoBehaviour
                 });
             }
 
+            foreach (var fp in FarmPlotInteractable.AllPlots)
+            {
+                if (fp == null) continue;
+                data.farmPlots.Add(new SavedFarmPlotData
+                {
+                    position = fp.transform.position,
+                    stateInt = (int)fp.plotState,
+                    seedId = fp.plantedSeedId,
+                    growthProgress = fp.growthProgress,
+                    moistureSeconds = fp.moistureSeconds
+                });
+            }
+
+            if (BuildableEscapeShip.Instance != null)
+            {
+                var ship = BuildableEscapeShip.Instance;
+                data.escapeShip = new SavedEscapeShipData
+                {
+                    hasShipSave = true,
+                    hasCore1 = ship.hasCore1,
+                    hasCore2 = ship.hasCore2,
+                    hasCore3 = ship.hasCore3,
+                    hasCore4 = ship.hasCore4,
+                    deliveredTimber = ship.deliveredTimber,
+                    deliveredRope = ship.deliveredRope,
+                    deliveredNails = ship.deliveredNails,
+                    isCompleted = ship.isCompleted
+                };
+            }
+
             string json = JsonUtility.ToJson(data, true);
             File.WriteAllText(SaveFilePath, json);
             Debug.Log($"[AshboundSaveSystem] Saved game to {SaveFilePath}");
@@ -297,6 +353,7 @@ public class AshboundSaveSystem : MonoBehaviour
             AshboundSaveData data = JsonUtility.FromJson<AshboundSaveData>(json);
             if (data == null) return false;
 
+            AshboundV160ContentBootstrap.EnsureInitialized();
             AshboundGameModeManager.CurrentMode = (AshboundGameMode)Mathf.Clamp(data.gameModeIndex, 0, 2);
 
             PlayerStats ps = PlayerStats.LocalPlayer != null ? PlayerStats.LocalPlayer : FindAnyObjectByType<PlayerStats>();
@@ -449,6 +506,31 @@ public class AshboundSaveSystem : MonoBehaviour
                 }
             }
 
+            // Restore Farm Plots crop progress
+            if (data.farmPlots != null && data.farmPlots.Count > 0)
+            {
+                foreach (var savedFp in data.farmPlots)
+                {
+                    foreach (var fp in FarmPlotInteractable.AllPlots)
+                    {
+                        if (fp != null && Vector3.Distance(fp.transform.position, savedFp.position) < 0.75f)
+                        {
+                            fp.RestoreSavedState(savedFp.stateInt, savedFp.seedId, savedFp.growthProgress, savedFp.moistureSeconds);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Restore Escape Ship progress
+            if (data.escapeShip != null && data.escapeShip.hasShipSave && BuildableEscapeShip.Instance != null)
+            {
+                BuildableEscapeShip.Instance.RestoreSavedState(
+                    data.escapeShip.hasCore1, data.escapeShip.hasCore2, data.escapeShip.hasCore3, data.escapeShip.hasCore4,
+                    data.escapeShip.deliveredTimber, data.escapeShip.deliveredRope, data.escapeShip.deliveredNails,
+                    data.escapeShip.isCompleted);
+            }
+
             Debug.Log($"[AshboundSaveSystem] Loaded save from {SaveFilePath}");
             return true;
         }
@@ -481,15 +563,18 @@ public class AshboundSaveSystem : MonoBehaviour
 
     private static BuildableData FindBuildable(BuildableData[] catalog, string key)
     {
-        if (catalog == null || string.IsNullOrEmpty(key)) return null;
-        foreach (var b in catalog)
+        if (string.IsNullOrEmpty(key)) return null;
+        if (catalog != null)
         {
-            if (b == null) continue;
-            if (string.Equals(b.buildableId, key, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(b.buildableName, key, StringComparison.OrdinalIgnoreCase))
-                return b;
+            foreach (var b in catalog)
+            {
+                if (b == null) continue;
+                if (string.Equals(b.buildableId, key, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(b.buildableName, key, StringComparison.OrdinalIgnoreCase))
+                    return b;
+            }
         }
-        return null;
+        return AshboundV160ContentBootstrap.FindExtraBuildable(key);
     }
 
     private static void ApplyTranslucentFrameMaterials(GameObject structureObj)

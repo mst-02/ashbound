@@ -5,10 +5,10 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Final Arctic Cove Buildable Escape Ship (Step 8.1.1):
-/// Requires the 3 unique Island Ship Cores (ship_core_1, ship_core_2, ship_core_3) + Wood/Half-Logs + Rope.
+/// Final Arctic Cove Buildable Escape Ship:
+/// Requires all 4 Island Ship Cores (ship_core_1..4) + Wood/Half-Logs + Rope + Iron Nails.
 /// Progressively builds the vessel visuals, enables boarding, runs a smooth 3D sailing cutscene,
-/// and displays the Escape Summary screen with Play Again / Main Menu actions.
+/// and displays the Escape Summary screen with Continue Freeplay / Play Again / Main Menu actions.
 /// </summary>
 public class BuildableEscapeShip : MonoBehaviour, IInteractable
 {
@@ -17,13 +17,16 @@ public class BuildableEscapeShip : MonoBehaviour, IInteractable
     [Header("Required Materials")]
     public int requiredTimber = 12; // Accepts wood or half_log
     public int requiredRope = 6;
+    public int requiredNails = 8;
 
     [Header("Delivery Progress (Read Only)")]
     public bool hasCore1 = false;
     public bool hasCore2 = false;
     public bool hasCore3 = false;
+    public bool hasCore4 = false;
     public int deliveredTimber = 0;
     public int deliveredRope = 0;
+    public int deliveredNails = 0;
     public bool isCompleted = false;
     public bool isSailingCutsceneActive = false;
 
@@ -96,11 +99,22 @@ public class BuildableEscapeShip : MonoBehaviour, IInteractable
     {
         get
         {
-            float coreDone = (hasCore1 ? 1f : 0f) + (hasCore2 ? 1f : 0f) + (hasCore3 ? 1f : 0f);
-            float matDone = deliveredTimber + deliveredRope;
-            float total = 3f + requiredTimber + requiredRope;
+            float coreDone = (hasCore1 ? 1f : 0f) + (hasCore2 ? 1f : 0f) + (hasCore3 ? 1f : 0f) + (hasCore4 ? 1f : 0f);
+            float matDone = deliveredTimber + deliveredRope + deliveredNails;
+            float total = 4f + requiredTimber + requiredRope + requiredNails;
             return total > 0f ? (coreDone + matDone) / total : 1f;
         }
+    }
+
+    public void RestoreSavedState(bool c1, bool c2, bool c3, bool c4, int timber, int rope, int nails, bool completed)
+    {
+        hasCore1 = c1; hasCore2 = c2; hasCore3 = c3; hasCore4 = c4;
+        deliveredTimber = Mathf.Clamp(timber, 0, requiredTimber);
+        deliveredRope = Mathf.Clamp(rope, 0, requiredRope);
+        deliveredNails = Mathf.Clamp(nails, 0, requiredNails);
+        isCompleted = completed || (hasCore1 && hasCore2 && hasCore3 && hasCore4 &&
+                                    deliveredTimber >= requiredTimber && deliveredRope >= requiredRope && deliveredNails >= requiredNails);
+        RefreshVisualStages();
     }
 
     private void Update()
@@ -139,7 +153,8 @@ public class BuildableEscapeShip : MonoBehaviour, IInteractable
         string c1 = hasCore1 ? "✓" : "✗";
         string c2 = hasCore2 ? "✓" : "✗";
         string c3 = hasCore3 ? "✓" : "✗";
-        return $"⛵ [E] Rebuild Escape Ship  |  Cores: #1({c1}) #2({c2}) #3({c3})  |  Wood/Half-Log: {deliveredTimber}/{requiredTimber}  Rope: {deliveredRope}/{requiredRope}";
+        string c4 = hasCore4 ? "✓" : "✗";
+        return $"⛵ [E] Rebuild Escape Ship  |  Cores: #1({c1}) #2({c2}) #3({c3}) #4({c4})  |  Wood: {deliveredTimber}/{requiredTimber}  Rope: {deliveredRope}/{requiredRope}  Nails: {deliveredNails}/{requiredNails}";
     }
 
     public void OnInteract(GameObject interactor)
@@ -160,6 +175,7 @@ public class BuildableEscapeShip : MonoBehaviour, IInteractable
         if (!hasCore1 && TryTakeItem(inv, "ship_core_1", 1) > 0) { hasCore1 = true; deliveredAnything = true; }
         if (!hasCore2 && TryTakeItem(inv, "ship_core_2", 1) > 0) { hasCore2 = true; deliveredAnything = true; }
         if (!hasCore3 && TryTakeItem(inv, "ship_core_3", 1) > 0) { hasCore3 = true; deliveredAnything = true; }
+        if (!hasCore4 && TryTakeItem(inv, "ship_core_4", 1) > 0) { hasCore4 = true; deliveredAnything = true; }
 
         if (deliveredTimber < requiredTimber)
         {
@@ -183,17 +199,25 @@ public class BuildableEscapeShip : MonoBehaviour, IInteractable
             if (gotRope > 0) deliveredAnything = true;
         }
 
+        if (deliveredNails < requiredNails)
+        {
+            int gotNails = TryTakeItem(inv, "iron_nails", requiredNails - deliveredNails);
+            deliveredNails += gotNails;
+            if (gotNails > 0) deliveredAnything = true;
+        }
+
         if (!deliveredAnything)
         {
             UIManager.Instance?.ShowTemporaryPrompt(
-                "⛵ Missing materials! Collect Ship Cores #1 (Home Cave), #2 (Desert Ridge), #3 (Arctic Vault) + Wood/Half-Logs & Rope.",
+                "⛵ Need Ship Cores #1-#4 (Home/Desert/Arctic/Volcanic Caves) + Half-Logs, Rope & Iron Nails!",
                 3.6f);
             return;
         }
 
         AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
 
-        if (hasCore1 && hasCore2 && hasCore3 && deliveredTimber >= requiredTimber && deliveredRope >= requiredRope)
+        if (hasCore1 && hasCore2 && hasCore3 && hasCore4 &&
+            deliveredTimber >= requiredTimber && deliveredRope >= requiredRope && deliveredNails >= requiredNails)
         {
             isCompleted = true;
             RefreshVisualStages();
@@ -251,7 +275,7 @@ public class BuildableEscapeShip : MonoBehaviour, IInteractable
 
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.TriggerVictory("Rebuilt the Escape Ship across all 3 islands and sailed to freedom!");
+            GameManager.Instance.TriggerVictory("Rebuilt the Escape Ship across all 4 islands and sailed to freedom!");
         }
         else
         {
@@ -284,28 +308,44 @@ public class BuildableEscapeShip : MonoBehaviour, IInteractable
         bgrt.anchorMax = Vector2.one;
         bgrt.offsetMin = Vector2.zero;
         bgrt.offsetMax = Vector2.zero;
-        bg.GetComponent<Image>().color = new Color(0.03f, 0.05f, 0.09f, 0.90f);
+        bg.GetComponent<Image>().color = new Color(0.03f, 0.05f, 0.09f, 0.92f);
 
         GameObject card = new GameObject("SummaryCard", typeof(RectTransform), typeof(Image));
         card.transform.SetParent(bg.transform, false);
         RectTransform crt = card.GetComponent<RectTransform>();
-        crt.sizeDelta = new Vector2(640f, 440f);
+        crt.sizeDelta = new Vector2(720f, 490f);
         card.GetComponent<Image>().color = new Color(0.09f, 0.12f, 0.18f, 0.98f);
 
         int days = DayNightCycle.Instance != null ? DayNightCycle.Instance.currentDay : 1;
         string mode = NetworkGameBridge.IsOnlineSession ? "Co-Op Expedition" : "Solo Survival";
+        int builtCount = BuildableStructure.AllStructures.Count;
+        int farmCount = FarmPlotInteractable.AllPlots.Count;
 
-        AddText(card.transform, uiFont, "Title", new Vector2(0f, 150f), new Vector2(580f, 54f),
-            "⛵ ESCAPED ASHBOUND!", 38, FontStyle.Bold, new Color(1f, 0.84f, 0.36f));
+        AddText(card.transform, uiFont, "Title", new Vector2(0f, 178f), new Vector2(640f, 54f),
+            "⛵ ASHBOUND CONQUERED — ESCAPED!", 36, FontStyle.Bold, new Color(1f, 0.84f, 0.36f));
 
-        AddText(card.transform, uiFont, "Body", new Vector2(0f, 25f), new Vector2(560f, 160f),
-            $"You recovered all 3 Island Ship Cores, conquered Desert heat and Arctic frost, repaired the tri-island bridges, and rebuilt the Escape Ship!\n\n" +
-            $"• Mode: {mode}\n" +
-            $"• Days Survived: {days}\n" +
-            $"• Ship Cores Recovered: 3 / 3",
-            19, FontStyle.Normal, Color.white);
+        AddText(card.transform, uiFont, "Body", new Vector2(0f, 28f), new Vector2(640f, 200f),
+            $"You recovered all 4 Island Ship Cores (Emerald Cave, Desert Oasis, Volcanic Caldera & Arctic Rune Vault), rebuilt every bridge, mastered farming & trapping, and shattered the pack ice to sail free!\n\n" +
+            $"• Expedition Mode: {mode}   |   Days Survived: {days}\n" +
+            $"• Ship Cores Installed: 4 / 4   |   Structures Built: {builtCount}   |   Farms Established: {farmCount}",
+            18, FontStyle.Normal, Color.white);
 
-        CreateSummaryBtn(card.transform, uiFont, "MainMenuBtn", new Vector2(-135f, -145f), "MAIN MENU",
+        CreateSummaryBtn(card.transform, uiFont, "FreeplayBtn", new Vector2(-210f, -162f), "KEEP EXPLORING",
+            new Color(0.28f, 0.48f, 0.30f), () =>
+            {
+                if (GameManager.Instance != null) GameManager.Instance.isVictory = false;
+                isSailingCutsceneActive = false;
+                Time.timeScale = 1f;
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                PlayerMovement pm = FindAnyObjectByType<PlayerMovement>();
+                MouseLook ml = Camera.main != null ? Camera.main.GetComponent<MouseLook>() : FindAnyObjectByType<MouseLook>();
+                if (pm != null) pm.enabled = true;
+                if (ml != null) ml.enabled = true;
+                Destroy(canvasObj);
+            });
+
+        CreateSummaryBtn(card.transform, uiFont, "MainMenuBtn", new Vector2(0f, -162f), "MAIN MENU",
             new Color(0.24f, 0.44f, 0.66f), () =>
             {
                 Time.timeScale = 1f;
@@ -316,8 +356,8 @@ public class BuildableEscapeShip : MonoBehaviour, IInteractable
                 SceneManager.LoadScene("MainMenu");
             });
 
-        CreateSummaryBtn(card.transform, uiFont, "ReplayBtn", new Vector2(135f, -145f), "PLAY AGAIN",
-            new Color(0.24f, 0.56f, 0.34f), () =>
+        CreateSummaryBtn(card.transform, uiFont, "ReplayBtn", new Vector2(210f, -162f), "PLAY AGAIN",
+            new Color(0.62f, 0.40f, 0.16f), () =>
             {
                 Time.timeScale = 1f;
                 SceneManager.LoadScene("SampleScene");

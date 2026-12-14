@@ -180,10 +180,15 @@ public class DiegeticBookController : MonoBehaviour
     private void LoadData()
     {
         allBuildables.Clear();
-        AshboundV150ContentBootstrap.EnsureInitialized();
+        AshboundV160ContentBootstrap.EnsureInitialized();
         BuildableData[] loaded = Resources.LoadAll<BuildableData>("Buildables");
         if (loaded != null) allBuildables.AddRange(loaded.Where(b => b != null));
         foreach (var ex in AshboundV150ContentBootstrap.ExtraBuildables)
+        {
+            if (ex != null && !allBuildables.Any(b => b.buildableId == ex.buildableId))
+                allBuildables.Add(ex);
+        }
+        foreach (var ex in AshboundV160ContentBootstrap.ExtraBuildables)
         {
             if (ex != null && !allBuildables.Any(b => b.buildableId == ex.buildableId))
                 allBuildables.Add(ex);

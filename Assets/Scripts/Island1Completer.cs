@@ -54,6 +54,37 @@ public class Island1Completer : MonoBehaviour
         PlaceTrailLanternsToTwinPeakPass(root.transform);
         ScatterIsland1UndergrowthAndRocks(root.transform);
         CleanAndEnrichIsland1Environment(root.transform);
+        PlaceCoastalCoconutPalms(root.transform);
+    }
+
+    private void PlaceCoastalCoconutPalms(Transform parent)
+    {
+        Vector2[] shoreProbes =
+        {
+            new Vector2(-206f, -108f),
+            new Vector2(-192f, -118f),
+            new Vector2(-232f, -68f),
+            new Vector2(126f, -44f),
+            new Vector2(138f, -18f),
+            new Vector2(114f, 122f),
+            new Vector2(-95f, -124f)
+        };
+
+        for (int i = 0; i < shoreProbes.Length; i++)
+        {
+            Vector3 p = FindNearestDryShoreSpot(shoreProbes[i], 0.85f, 3.6f);
+            if (p.y < 0.75f || p.y > 4.2f) continue;
+            if (IsTooCloseToWreckOrCamp(p) || Fish.SampleRiverVoid(p, out _, out _)) continue;
+
+            GameObject palm = new GameObject($"Island1_CoastalPalm_{i}");
+            palm.transform.SetParent(parent, false);
+            palm.transform.position = p;
+            palm.transform.rotation = Quaternion.Euler(0f, (i * 53f) % 360f, 0f);
+            BiomeHarvestNode node = palm.AddComponent<BiomeHarvestNode>();
+            node.nodeKind = BiomeNodeKind.PalmTree;
+            node.biome = IslandBiome.Forest;
+            node.hitsRemaining = 3;
+        }
     }
 
     private static readonly Vector2 NewCampXZ = new Vector2(-214f, -92f);

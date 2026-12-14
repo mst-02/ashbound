@@ -464,6 +464,7 @@ public class TreeGathering : MonoBehaviour
                 SpawnDrop(null, bonusItemData, dropOrigin);
             }
         }
+        AshboundSeedDropHelper.TryDropHomeFoliageSeeds(dropOrigin, 0.50f);
 
         if (UIManager.Instance != null)
         {

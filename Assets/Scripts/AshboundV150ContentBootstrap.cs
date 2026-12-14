@@ -96,6 +96,19 @@ public static class AshboundV150ContentBootstrap
         }
     }
 
+    public static BuildableData FindExtraBuildable(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return null;
+        for (int i = 0; i < ExtraBuildables.Count; i++)
+        {
+            var b = ExtraBuildables[i];
+            if (b != null && (string.Equals(b.buildableId, key, System.StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(b.buildableName, key, System.StringComparison.OrdinalIgnoreCase)))
+                return b;
+        }
+        return null;
+    }
+
     private static ItemData EnsureItem(string id, string name, string desc, ItemCategory cat, int maxStack, Color iconTint)
     {
         ItemData existing = AshboundAssetRegistry.GetItem(id);

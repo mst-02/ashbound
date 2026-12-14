@@ -41,6 +41,80 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
         UIManager.Instance?.ShowTemporaryPrompt($"🔨 Repaired {buildData?.buildableName ?? "Structure"} ({Mathf.RoundToInt(currentHealth)}/{Mathf.RoundToInt(maxHealth)} HP)", 1.8f);
     }
 
+    /// <summary>
+    /// Upgrades a completed Wood structure to Stone, or Stone structure to Iron in-place using a Repair Hammer and Iron Nails.
+    /// </summary>
+    public bool TryUpgradeTierWithHammer()
+    {
+        if (!isCompleted || buildData == null || Inventory.Instance == null) return false;
+        string bid = (buildData.buildableId ?? "").ToLowerInvariant();
+        string nextId = bid switch
+        {
+            "wooden_wall" => "stone_wall",
+            "wooden_door" => "stone_door",
+            "wooden_floor" => "stone_floor",
+            "stone_wall" => "iron_wall",
+            "stone_door" => "iron_door",
+            "stone_floor" => "iron_floor",
+            _ => null
+        };
+        if (string.IsNullOrEmpty(nextId))
+        {
+            UIManager.Instance?.ShowTemporaryPrompt($"🔨 {buildData.buildableName} is already at max structural tier!", 1.8f);
+            return false;
+        }
+
+        AshboundV160ContentBootstrap.EnsureInitialized();
+        BuildableData nextData = AshboundV160ContentBootstrap.FindExtraBuildable(nextId);
+        if (nextData == null || nextData.builtPrefab == null) return false;
+
+        bool toIron = nextId.StartsWith("iron_");
+        ItemData primaryMat = AshboundAssetRegistry.GetItem(toIron ? "iron_ingot" : "stone");
+        int primaryCost = toIron ? 2 : 3;
+        ItemData nailItem = AshboundAssetRegistry.GetItem("iron_nails");
+        int nailCost = toIron ? 4 : 2;
+
+        Inventory inv = Inventory.Instance;
+        int havePrimary = primaryMat != null ? inv.GetTotalItemCount(primaryMat) : 0;
+        int haveNails = nailItem != null ? inv.GetTotalItemCount(nailItem) : 0;
+
+        if ((primaryMat != null && havePrimary < primaryCost) || (nailItem != null && haveNails < nailCost))
+        {
+            string pName = primaryMat != null ? primaryMat.itemName : (toIron ? "Iron Ingot" : "Stone");
+            UIManager.Instance?.ShowTemporaryPrompt(
+                $"🔨 Upgrade to {nextData.buildableName} needs: {primaryCost}x {pName} ({havePrimary}) + {nailCost}x Iron Nails ({haveNails})", 3.0f);
+            return false;
+        }
+
+        if (primaryMat != null) inv.RemoveFromTotalInventory(primaryMat, primaryCost);
+        if (nailItem != null) inv.RemoveFromTotalInventory(nailItem, nailCost);
+
+        GameObject upgradedObj = Instantiate(nextData.builtPrefab, transform.position, transform.rotation);
+        upgradedObj.name = nextData.buildableName + "_Built";
+
+        int interactLayer = LayerMask.NameToLayer("Interactable");
+        if (interactLayer >= 0)
+        {
+            upgradedObj.layer = interactLayer;
+            foreach (Transform t in upgradedObj.GetComponentsInChildren<Transform>(true))
+                t.gameObject.layer = interactLayer;
+        }
+
+        BuildableStructure nextBs = upgradedObj.GetComponent<BuildableStructure>() ?? upgradedObj.AddComponent<BuildableStructure>();
+        nextBs.Initialize(nextData);
+        nextBs.RestoreSavedProgress(true, null, null);
+        nextBs.currentHealth = nextBs.maxHealth;
+
+        AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
+        AshboundVfxAndAnim.PlayPulseBounce(nextBs, upgradedObj.transform, 1.14f, 0.28f);
+        AshboundVfxAndAnim.SpawnImpactBurst(transform.position + Vector3.up * 1.1f, Vector3.up,
+            toIron ? new Color(0.75f, 0.85f, 1.0f) : new Color(0.65f, 0.65f, 0.62f), Color.white, 14, 3.6f, 0.08f);
+        UIManager.Instance?.ShowTemporaryPrompt($"⚒️ Upgraded to {nextData.buildableName} ({Mathf.RoundToInt(nextBs.maxHealth)} HP)!", 2.5f);
+
+        Destroy(gameObject);
+        return true;
+    }
+
     // Track delivered resources
     private Dictionary<string, int> deliveredResources = new Dictionary<string, int>();
 
@@ -268,12 +342,7 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
         {
             if (l != null) l.enabled = true;
         }
-        // Attach functional Feeding Trough behavior once completed
-        if (buildData != null && string.Equals(buildData.buildableId, "feeding_trough", System.StringComparison.OrdinalIgnoreCase))
-        {
-            if (GetComponent<FeedingTroughInteractable>() == null)
-                gameObject.AddComponent<FeedingTroughInteractable>();
-        }
+        AttachFunctionalBehavior();
 
         FarmEnclosure.NotifyStructureChanged();
         AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
@@ -363,15 +432,24 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
             {
                 if (l != null) l.enabled = true;
             }
-            // Attach functional Feeding Trough behavior once completed
-        if (buildData != null && string.Equals(buildData.buildableId, "feeding_trough", System.StringComparison.OrdinalIgnoreCase))
-        {
-            if (GetComponent<FeedingTroughInteractable>() == null)
-                gameObject.AddComponent<FeedingTroughInteractable>();
-        }
+            AttachFunctionalBehavior();
 
-        FarmEnclosure.NotifyStructureChanged();
+            FarmEnclosure.NotifyStructureChanged();
         }
+    }
+
+    private void AttachFunctionalBehavior()
+    {
+        if (buildData == null || string.IsNullOrEmpty(buildData.buildableId)) return;
+        string bid = buildData.buildableId.ToLowerInvariant();
+        if (bid == "feeding_trough" && GetComponent<FeedingTroughInteractable>() == null)
+            gameObject.AddComponent<FeedingTroughInteractable>();
+        else if (bid == "farm_plot" && GetComponent<FarmPlotInteractable>() == null)
+            gameObject.AddComponent<FarmPlotInteractable>();
+        else if (bid == "fish_trap" && GetComponent<FishTrapInteractable>() == null)
+            gameObject.AddComponent<FishTrapInteractable>();
+        else if (bid == "bird_trap" && GetComponent<BirdTrapInteractable>() == null)
+            gameObject.AddComponent<BirdTrapInteractable>();
     }
 
     private int GetTotalItemCount(ItemData item)

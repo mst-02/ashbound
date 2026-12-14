@@ -585,6 +585,17 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
                 int leatherQty = species == FarmAnimalSpecies.Cow ? 2 : 1;
                 if (leather != null) WorldDropHelper.SpawnDrop(leather, leatherQty, transform.position + Vector3.up * 0.3f, 0.65f);
             }
+
+            if (species == FarmAnimalSpecies.Cow || species == FarmAnimalSpecies.Deer || species == FarmAnimalSpecies.Boar)
+            {
+                ItemData bone = AshboundAssetRegistry.GetItem("bone");
+                if (bone != null) WorldDropHelper.SpawnDrop(bone, 1, transform.position + Vector3.up * 0.3f, 0.6f);
+            }
+            if (species == FarmAnimalSpecies.Pig || species == FarmAnimalSpecies.Boar || species == FarmAnimalSpecies.Cow)
+            {
+                ItemData fat = AshboundAssetRegistry.GetItem("animal_fat");
+                if (fat != null) WorldDropHelper.SpawnDrop(fat, species == FarmAnimalSpecies.Boar ? 2 : 1, transform.position + Vector3.up * 0.3f, 0.7f);
+            }
         }
 
         UIManager.Instance?.ShowTemporaryPrompt($"🍖 Defeated {species}! Drops scattered on the ground.", 2.0f);

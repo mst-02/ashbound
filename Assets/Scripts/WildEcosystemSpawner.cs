@@ -87,6 +87,50 @@ public class WildEcosystemSpawner : MonoBehaviour
         MaintainDesertRabbits(6);
         MaintainMounts(MountSpecies.Horse, new Vector2(-64f, 44f), 34f, 4);
         MaintainMounts(MountSpecies.Camel, DesertCenter, 52f, 4);
+
+        // 4. Missing Biome Wildlife: Coastal Shore Crabs, Highland Goats, Volcanic Magma Lizards
+        MaintainMissingWildlife(MissingWildlifeKind.ShoreCrab, new Vector2(-208f, -98f), 4f, 24f, 3, allowShoreline: true);
+        MaintainMissingWildlife(MissingWildlifeKind.ShoreCrab, new Vector2(118f, -32f), 4f, 24f, 2, allowShoreline: true);
+        MaintainMissingWildlife(MissingWildlifeKind.MountainGoat, new Vector2(18f, 38f), 14f, 48f, 4, allowShoreline: false);
+        MaintainMissingWildlife(MissingWildlifeKind.MagmaLizard, VolcanicCenter, 14f, 54f, 3, allowShoreline: false);
+    }
+
+    private void MaintainMissingWildlife(MissingWildlifeKind kind, Vector2 center, float minR, float maxR, int cap, bool allowShoreline)
+    {
+        int current = 0;
+        for (int i = 0; i < MissingBiomeCreatureAI.AllMissingWildlife.Count; i++)
+        {
+            var c = MissingBiomeCreatureAI.AllMissingWildlife[i];
+            if (c == null || c.isDead || c.kind != kind) continue;
+            if (Vector2.Distance(new Vector2(c.transform.position.x, c.transform.position.z), center) <= 105f)
+                current++;
+        }
+
+        for (int i = current; i < cap; i++)
+        {
+            Vector3 pos;
+            bool ok = TryFindDryGround(center, minR, maxR, out pos);
+            if (!ok && allowShoreline)
+            {
+                Vector2 rnd = center + Random.insideUnitCircle.normalized * Random.Range(minR, maxR);
+                if (WorldDropHelper.TrySampleAnimalGround(new Vector3(rnd.x, 45f, rnd.y), null, out float gy) && gy >= 0.45f && gy <= 4.5f)
+                {
+                    pos = new Vector3(rnd.x, gy, rnd.y);
+                    ok = true;
+                }
+            }
+            if (!ok) continue;
+
+            GameObject go = new GameObject($"Wildlife_{kind}_{Random.Range(100, 999)}");
+            go.SetActive(false);
+            go.transform.SetParent(transform);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            go.AddComponent<CapsuleCollider>();
+            MissingBiomeCreatureAI ai = go.AddComponent<MissingBiomeCreatureAI>();
+            ai.kind = kind;
+            go.SetActive(true);
+        }
     }
 
     private void MaintainDesertRabbits(int targetCap)

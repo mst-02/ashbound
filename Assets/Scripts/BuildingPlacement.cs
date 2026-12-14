@@ -204,6 +204,9 @@ public class BuildingPlacement : MonoBehaviour
         hitIsObstacle = false;
         bool hitIsTerrain = false;
 
+        bool isFishTrap = currentBuildable != null &&
+            string.Equals(currentBuildable.buildableId, "fish_trap", System.StringComparison.OrdinalIgnoreCase);
+
         foreach (var h in hits)
         {
             if (h.collider.transform.root == transform.root || (playerCamera != null && h.collider.transform.root == playerCamera.transform.root))
@@ -216,12 +219,26 @@ public class BuildingPlacement : MonoBehaviour
             string rootNameLower = h.collider.transform.root != null && h.collider.transform.root.name != null
                 ? h.collider.transform.root.name.ToLowerInvariant()
                 : "";
+            bool isWaterHit = WorldDropHelper.IsWaterCollider(h.collider) || hitNameLower.Contains("ocean") || hitNameLower.Contains("river") || hitNameLower.Contains("water");
+
+            if (isFishTrap)
+            {
+                if (isWaterHit || Fish.SampleRiverVoid(h.point, out _, out _) || h.point.y < 1.25f)
+                {
+                    validHit = h;
+                    hitFound = true;
+                    hitIsTerrain = true;
+                    hitIsObstacle = false;
+                    break;
+                }
+                continue;
+            }
 
             if (h.collider.GetComponentInParent<StoneGathering>() != null ||
                 h.collider.GetComponentInParent<TreeGathering>() != null ||
                 h.collider.GetComponentInParent<WorldPickup>() != null ||
                 h.collider.GetComponentInParent<BuildableStructure>() != null ||
-                hitNameLower.Contains("ocean") || hitNameLower.Contains("river") || hitNameLower.Contains("water") ||
+                isWaterHit ||
                 hitNameLower.Contains("bridge") || hitNameLower.Contains("deck") || hitNameLower.Contains("cave") ||
                 h.point.y < 0.35f)
             {
@@ -321,8 +338,10 @@ public class BuildingPlacement : MonoBehaviour
             ghostObject.transform.position = pos;
             ghostObject.transform.rotation = rot;
 
-            // Must be on terrain, not obstacle, and slope <= 45 deg
-            isValidPosition = !hitIsObstacle && hitIsTerrain && (validHit.normal.y > 0.40f);
+            // Must be on terrain (or water for Fish Trap), not obstacle, and slope <= 45 deg
+            isValidPosition = isFishTrap
+                ? (!hitIsObstacle && hitIsTerrain)
+                : (!hitIsObstacle && hitIsTerrain && (validHit.normal.y > 0.40f));
         }
         else
         {

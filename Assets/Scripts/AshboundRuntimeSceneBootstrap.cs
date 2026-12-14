@@ -39,6 +39,7 @@ public static class AshboundRuntimeSceneBootstrap
     /// </summary>
     public static void RunGameplaySceneSetup()
     {
+        AshboundV160ContentBootstrap.EnsureInitialized();
         SolidWallEnforcer.EnforceAllWallsInScene();
         AshboundAudioManager.EnsureSceneAudio();
 

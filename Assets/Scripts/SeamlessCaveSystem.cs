@@ -851,13 +851,29 @@ public class SeamlessCaveSystem : MonoBehaviour
             }
             else if (caveName == "Cave_4_ObsidianCaldera")
             {
+                GameObject core4 = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                core4.name = "ShipCore_ship_core_4";
+                core4.transform.SetParent(root.transform, false);
+                core4.transform.localPosition = new Vector3(0f, dropY + 1.05f, sanctZ + 6.0f);
+                core4.transform.localScale = Vector3.one * 0.65f;
+                Material core4Mat = core4.GetComponent<Renderer>().material;
+                core4Mat.color = new Color(1.0f, 0.36f, 0.08f);
+                core4Mat.EnableKeyword("_EMISSION");
+                core4Mat.SetColor("_EmissionColor", new Color(1.0f, 0.32f, 0.05f) * 1.4f);
+                SphereCollider cb4 = core4.GetComponent<SphereCollider>();
+                cb4.isTrigger = true;
+                cb4.radius = 2.0f;
+                ShipCorePickup sp4 = core4.AddComponent<ShipCorePickup>();
+                sp4.itemId = "ship_core_4";
+                sp4.coreTitle = "Obsidian Thermal Core #4";
+
                 GameObject ledger = new GameObject("VolcanicCaldera_StoryBoard");
                 ledger.transform.SetParent(root.transform, false);
-                ledger.transform.localPosition = new Vector3(0f, dropY + 0.35f, sanctZ + 4.0f);
+                ledger.transform.localPosition = new Vector3(0f, dropY + 0.35f, sanctZ + 3.2f);
                 ledger.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 var lb = ledger.AddComponent<IslandLoreBoard>();
                 lb.boardTitle = "CAPTAIN'S STORM SECRET";
-                lb.boardBody = "This obsidian caldera holds the thermal crystal that shattered our ship's brass compass.\n\nMine the Sulfur and Rare Crystals in these volcanic chambers, then unite all three Ship Cores at the Northern Arctic Cove!";
+                lb.boardBody = "Only the Obsidian Thermal Core (#4) forged in this magma caldera can melt the Arctic pack ice trapping our vessel.\n\nClaim Core #4, gather Sulfur & Rare Crystals, then unite all FOUR Ship Cores at the Northern Arctic Cove!";
                 lb.EnsureBoardColliderAndVisual();
             }
         }
