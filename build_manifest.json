@@ -1,15 +1,15 @@
-﻿{
-    "version":  "1.3.0",
-    "tag":  "v1.3.0",
-    "patchFromVersion":  "1.2.0",
-    "patchAsset":  "Ashbound_Patch_v1.2.0_to_v1.3.0.zip",
-    "patchSizeBytes":  12806479,
+{
+    "version":  "1.4.0",
+    "tag":  "v1.4.0",
+    "patchFromVersion":  "1.3.0",
+    "patchAsset":  "Ashbound_Patch_v1.3.0_to_v1.4.0.zip",
+    "patchSizeBytes":  15181315,
     "coreAsset":  "Ashbound_Delta_Core.zip",
-    "coreSizeBytes":  4391320,
+    "coreSizeBytes":  4393960,
     "assetsAsset":  "Ashbound_Delta_Assets.zip",
-    "assetsSizeBytes":  18783139,
+    "assetsSizeBytes":  19933380,
     "fullAsset":  "Ashbound_Standalone_Win64.zip",
-    "fullSizeBytes":  70544248,
+    "fullSizeBytes":  71697129,
     "files":  [
                   {
                       "path":  "Ashbound.exe",
@@ -25,14 +25,14 @@
                   },
                   {
                       "path":  "Ashbound_Data/boot.config",
-                      "sha256":  "EE38BCE08D14ABD2ADED8B3BF4633652D6429AF6B2EB416711211F6E7FB29711",
+                      "sha256":  "AB76D7997E5E462668A48E779E3FE7072C81C88719A6FCC356D135F3CC85A041",
                       "size":  156,
                       "layer":  "core"
                   },
                   {
                       "path":  "Ashbound_Data/globalgamemanagers",
-                      "sha256":  "D7C998DD92C2BFB3ACBF605432728FD3D819BB8BCB3C757E784C36DFD64CDC45",
-                      "size":  487860,
+                      "sha256":  "BADA5687944CBAE67259E3B8C092889D9F68A60BF12A9417FE829EB69E66C6D4",
+                      "size":  487924,
                       "layer":  "core"
                   },
                   {
@@ -55,14 +55,14 @@
                   },
                   {
                       "path":  "Ashbound_Data/level1",
-                      "sha256":  "5DAF1723BF7D23517FED15ACBB3CA1B27F5DE79258CA39C69867D88571CF6273",
+                      "sha256":  "BFB0977E0B53BAD6A76462B41E061D1441EBA4AFC215649AB6A58451ED9F43EA",
                       "size":  1656736,
                       "layer":  "core"
                   },
                   {
                       "path":  "Ashbound_Data/Managed/Assembly-CSharp.dll",
-                      "sha256":  "D54268F601E9CB818F4D19A98C8133FF2CB57B09BF8315736B4876665777CA0E",
-                      "size":  795648,
+                      "sha256":  "42BDEDFA8E243B3E435000576FCB152FAB6D47BEE83C07C9C09B76C387887494",
+                      "size":  803328,
                       "layer":  "core"
                   },
                   {
@@ -1111,8 +1111,8 @@
                   },
                   {
                       "path":  "Ashbound_Data/resources.assets",
-                      "sha256":  "60540F9C66659827D3AB87D611E33E9A20D895E0C799B6C4E647A2350C4DEF52",
-                      "size":  34196288,
+                      "sha256":  "2071C85DC06CC8E1C17D8B220243F3585F1992276912797ED22E76276D91443A",
+                      "size":  34196528,
                       "layer":  "assets"
                   },
                   {
@@ -1123,8 +1123,8 @@
                   },
                   {
                       "path":  "Ashbound_Data/resources.resource",
-                      "sha256":  "E30FAAD6B5C44A3B1213629258C01DEECF78A42B5F6E0FE7F98F954592856750",
-                      "size":  2896352,
+                      "sha256":  "895BD50DF8036AFEC67D26FCFD924AB36484127B37BD190CE0515D4F49C91F81",
+                      "size":  4048608,
                       "layer":  "assets"
                   },
                   {
@@ -1165,7 +1165,7 @@
                   },
                   {
                       "path":  "Ashbound_Data/sharedassets1.assets",
-                      "sha256":  "7F3FCB83AC188DFF6742B112988A22799EE2597F896989926176AB4A6203610D",
+                      "sha256":  "F6480B241C77B69AC178FAC09310BEDC5680E9389D95DF74837F375E1EDFBE29",
                       "size":  29072,
                       "layer":  "core"
                   },

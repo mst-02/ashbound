@@ -2260,7 +2260,7 @@ public class UIManager : MonoBehaviour
             {
                 Image outImg = outline.GetComponent<Image>();
                 RectTransform outRt = outline.GetComponent<RectTransform>();
-                bool isSelected = (i == activeIdx) || (selectedSlotType == DragSourceType.HotbarSlot && selectedSlotIndex == i);
+                bool isSelected = (i == activeIdx);
                 if (outImg != null)
                 {
                     outImg.color = isSelected ? new Color(1f, 0.82f, 0.15f) : new Color(0.28f, 0.3f, 0.38f, 0.6f);

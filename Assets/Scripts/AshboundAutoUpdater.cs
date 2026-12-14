@@ -208,6 +208,7 @@ public class AshboundAutoUpdater : MonoBehaviour
         }
         if (!string.IsNullOrEmpty(releaseJson))
         {
+            releaseJson = releaseJson.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
             try
             {
                 GitHubReleaseJson rel = JsonUtility.FromJson<GitHubReleaseJson>(releaseJson);
@@ -247,6 +248,7 @@ public class AshboundAutoUpdater : MonoBehaviour
             }
             if (!string.IsNullOrEmpty(rawJson))
             {
+                rawJson = rawJson.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
                 try
                 {
                     FallbackVersionManifest mf = JsonUtility.FromJson<FallbackVersionManifest>(rawJson);
@@ -305,6 +307,7 @@ public class AshboundAutoUpdater : MonoBehaviour
             }
             if (!string.IsNullOrEmpty(mJson))
             {
+                mJson = mJson.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
                 try
                 {
                     manifestObj = JsonUtility.FromJson<BuildManifestJson>(mJson);
@@ -642,8 +645,20 @@ function Log($msg) {
 }
 try {
     Log 'Closing Ashbound and waiting for file locks to clear...'
-    Wait-Process -Id $TargetPid -Timeout 30 -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 900
+    $waited = 0
+    while ($waited -lt 2500) {
+        $p = Get-Process -Id $TargetPid -ErrorAction SilentlyContinue
+        if (-not $p) { break }
+        Start-Sleep -Milliseconds 150
+        $waited += 150
+    }
+    $stillRunning = Get-Process -Id $TargetPid -ErrorAction SilentlyContinue
+    if ($stillRunning) {
+        Log 'Force-closing Ashbound process for clean file update...'
+        Stop-Process -Id $TargetPid -Force -ErrorAction SilentlyContinue
+        Wait-Process -Id $TargetPid -Timeout 10 -ErrorAction SilentlyContinue
+    }
+    Start-Sleep -Milliseconds 700
     for ($w = 0; $w -lt 20; $w++) {
         $locked = $false
         if (Test-Path $ExePath) {
@@ -739,12 +754,22 @@ catch {
             };
             Process.Start(psi);
             Application.Quit();
+            StartCoroutine(ForceKillSelfRoutine());
         }
         catch (Exception ex)
         {
             isBusy = false;
             SetState(UpdateState.Error, $"Update failed: {ex.Message}");
         }
+    }
+
+    private IEnumerator ForceKillSelfRoutine()
+    {
+        yield return null;
+        Application.Quit();
+        yield return new WaitForSecondsRealtime(0.25f);
+        try { Process.GetCurrentProcess().Kill(); } catch { }
+        Environment.Exit(0);
     }
 
     private static string GetInstallDirectory()

@@ -77,7 +77,9 @@ public class AshboundAudioManager : MonoBehaviour
     private AudioClip uiClickClip, uiHoverClip, waterSplashClip;
     private AudioClip windForestClip, windDesertClip, windArcticClip, caveHumClip, forestBirdAmbienceClip;
     private AudioClip callChicken, callCow, callSheep, callPig, callWolf, callBird, callSeagull, callOwl;
-    private AudioClip horseGallopClip, horseNeighClip, jumpClip, landClip, pickupClip, swingWhooshClip;
+    private AudioClip horseWalkClip, horseGallopClip, horseNeighClip, jumpClip, landClip, pickupClip, swingWhooshClip;
+    private AudioSource walkLoopSource;
+    private AudioSource horseLoopSource;
     private AudioClip treeFallClip, rockScrapeClip, woodCreakClip, trapSnapClip, playerHurtClip;
     private AudioClip bridgeCompleteClip, swimStrokeClip, oceanWavesClip;
 
@@ -180,6 +182,18 @@ public class AshboundAudioManager : MonoBehaviour
         fireLoopSource.loop = true;
         fireLoopSource.spatialBlend = 0f;
         fireLoopSource.volume = 0f;
+
+        walkLoopSource = gameObject.AddComponent<AudioSource>();
+        walkLoopSource.playOnAwake = false;
+        walkLoopSource.loop = true;
+        walkLoopSource.spatialBlend = 0f;
+        walkLoopSource.volume = 0f;
+
+        horseLoopSource = gameObject.AddComponent<AudioSource>();
+        horseLoopSource.playOnAwake = false;
+        horseLoopSource.loop = true;
+        horseLoopSource.spatialBlend = 0f;
+        horseLoopSource.volume = 0f;
     }
 
     private static AudioClip LoadClip(string fileBase)
@@ -243,12 +257,14 @@ public class AshboundAudioManager : MonoBehaviour
         callCow = LoadClip("call_cow");
         callSheep = LoadClip("sheep_baa");
         callPig = LoadClip("call_pig");
-        callWolf = LoadClip("wolf_howl");
+        callWolf = null; // Disabled per player request
         callBird = LoadClip("bird_chirp");
         callSeagull = LoadClip("call_seagull");
         callOwl = LoadClip("call_owl");
 
-        horseGallopClip = LoadClip("horse_gallop");
+        horseWalkClip = LoadClip("horse_walk");
+        AudioClip rawGallop = LoadClip("horse_gallop");
+        horseGallopClip = TrimAndLoopCrossfadeClip(rawGallop, 2.0f, 0.04f);
         horseNeighClip = LoadClip("horse_neigh");
         jumpClip = LoadClip("player_jump");
         landClip = LoadClip("player_land");
@@ -320,6 +336,7 @@ public class AshboundAudioManager : MonoBehaviour
         {
             stepDistanceAccum = 0f;
             lastStepPos = pos;
+            StopMovementLoops();
             return;
         }
 
@@ -337,9 +354,48 @@ public class AshboundAudioManager : MonoBehaviour
 
         if (moved > 8f) return;
 
-        stepDistanceAccum += moved;
         bool swimming = WaterHazard.Instance != null && WaterHazard.Instance.IsSwimming;
-        float strideLength = swimming ? 2.25f : (PlayerMovement.ActiveMount != null ? 1.55f : 2.05f);
+        MountAI mount = PlayerMovement.ActiveMount;
+        PlayerMovement pm = ps.GetComponent<PlayerMovement>();
+
+        // 1. Mounted Horse / Camel dedicated custom audio loops (walk vs 2s-trimmed gallop)
+        if (mount != null)
+        {
+            SetLoopSource(walkLoopSource, null, 0f, false);
+            float mSpd = mount.CurrentMountSpeed;
+            if (mSpd > 0.25f)
+            {
+                AudioClip targetClip = mount.IsGalloping ? (horseGallopClip ?? horseWalkClip) : (horseWalkClip ?? horseGallopClip);
+                float targetVol = (mount.IsGalloping ? 0.72f : 0.62f) * sfxVolume;
+                SetLoopSource(horseLoopSource, targetClip, targetVol, true);
+                if (horseLoopSource != null && horseLoopSource.clip != null && mount.IsGalloping && horseLoopSource.clip.length > 2.15f && horseLoopSource.time >= 2.0f)
+                {
+                    horseLoopSource.time = 0f;
+                }
+            }
+            else
+            {
+                SetLoopSource(horseLoopSource, null, 0f, false);
+            }
+            stepDistanceAccum = 0f;
+            return;
+        }
+
+        SetLoopSource(horseLoopSource, null, 0f, false);
+
+        // 2. On-foot normal walk uses custom player walking.mp3 smoothly everywhere (NOT sprint/dash!)
+        bool onFootNormalWalk = !swimming && pm != null && pm.IsGrounded && pm.HorizontalSpeed > 0.40f && !pm.IsSprinting;
+        if (onFootNormalWalk && universalWalkClip != null)
+        {
+            SetLoopSource(walkLoopSource, universalWalkClip, 0.58f * sfxVolume, true);
+            stepDistanceAccum = 0f;
+            return;
+        }
+        SetLoopSource(walkLoopSource, null, 0f, false);
+
+        // 3. Swimming or Sprinting uses crisp stride-synced SFX
+        stepDistanceAccum += moved;
+        float strideLength = swimming ? 2.25f : 2.15f;
         if (stepDistanceAccum >= strideLength)
         {
             stepDistanceAccum = 0f;
@@ -347,11 +403,79 @@ public class AshboundAudioManager : MonoBehaviour
             {
                 PlaySwimStrokeSound();
             }
-            else
+            else if (pm != null && pm.IsGrounded)
             {
                 SurfaceAudioType surface = DetectSurfaceAt(pos);
-                PlayFootstep(surface, PlayerMovement.ActiveMount != null);
+                PlayFootstep(surface, false);
             }
+        }
+    }
+
+    private void StopMovementLoops()
+    {
+        SetLoopSource(walkLoopSource, null, 0f, false);
+        SetLoopSource(horseLoopSource, null, 0f, false);
+    }
+
+    private static void SetLoopSource(AudioSource src, AudioClip clip, float targetVol, bool shouldPlay)
+    {
+        if (src == null) return;
+        if (!shouldPlay || clip == null)
+        {
+            src.volume = Mathf.MoveTowards(src.volume, 0f, Time.deltaTime * 6f);
+            if (src.volume <= 0.01f && src.isPlaying) src.Pause();
+            return;
+        }
+        if (src.clip != clip)
+        {
+            src.clip = clip;
+            src.time = 0f;
+            src.Play();
+        }
+        else if (!src.isPlaying)
+        {
+            src.UnPause();
+            if (!src.isPlaying) src.Play();
+        }
+        src.volume = Mathf.MoveTowards(src.volume, targetVol, Time.deltaTime * 6f);
+    }
+
+    private static AudioClip TrimAndLoopCrossfadeClip(AudioClip src, float seconds, float crossfadeSec)
+    {
+        if (src == null) return null;
+        try
+        {
+            if (src.length <= seconds + 0.05f) return src;
+            src.LoadAudioData();
+            int ch = src.channels;
+            int freq = src.frequency;
+            int totalSamples = Mathf.Min(src.samples, Mathf.RoundToInt(seconds * freq));
+            if (totalSamples <= 1024 || ch <= 0) return src;
+
+            float[] data = new float[totalSamples * ch];
+            if (!src.GetData(data, 0)) return src;
+
+            // Smooth micro-crossfade at the 2.0s seam so the loop repeats cleanly without clicks
+            int fadeSamples = Mathf.Clamp(Mathf.RoundToInt(crossfadeSec * freq), 64, totalSamples / 6);
+            for (int i = 0; i < fadeSamples; i++)
+            {
+                float t = i / (float)fadeSamples;
+                int endIdx = (totalSamples - fadeSamples + i) * ch;
+                int startIdx = i * ch;
+                for (int c = 0; c < ch; c++)
+                {
+                    data[endIdx + c] = Mathf.Lerp(data[endIdx + c], data[startIdx + c], t);
+                }
+            }
+
+            AudioClip trimmed = AudioClip.Create($"{src.name}_2sLoop", totalSamples, ch, freq, false);
+            trimmed.SetData(data, 0);
+            return trimmed;
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning($"[AshboundAudioManager] Clip trim fallback on {src.name}: {ex.Message}");
+            return src;
         }
     }
 
@@ -498,12 +622,7 @@ public class AshboundAudioManager : MonoBehaviour
                 candidates.Add((WildlifeCallKind.ChickenCluck, c.transform.position));
         }
 
-        for (int i = 0; i < WildPredatorAI.AllPredators.Count; i++)
-        {
-            var p = WildPredatorAI.AllPredators[i];
-            if (p != null && !p.isDead && Vector3.Distance(pos, p.transform.position) <= HearDist)
-                candidates.Add((WildlifeCallKind.WolfHowl, p.transform.position));
-        }
+        // Remove wolf howl from ambient wildlife loop per player request
 
         for (int i = 0; i < BiomeBirdAI.AllBirds.Count; i++)
         {
@@ -558,9 +677,10 @@ public class AshboundAudioManager : MonoBehaviour
     public static void PlayFootstep(SurfaceAudioType surface, bool mountedHoof = false)
     {
         if (Instance == null) return;
-        if (mountedHoof && Instance.horseGallopClip != null)
+        if (mountedHoof)
         {
-            PlayPooled(Instance.horseGallopClip, 0.72f, 0.92f, 1.08f);
+            AudioClip hc = Instance.horseWalkClip ?? Instance.horseGallopClip;
+            if (hc != null) PlayPooled(hc, 0.65f, 0.96f, 1.04f);
             return;
         }
         if (!mountedHoof && Instance.universalWalkClip != null)

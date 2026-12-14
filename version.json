@@ -1,8 +1,8 @@
-﻿{
-    "version":  "1.3.0",
-    "tag":  "v1.3.0",
+{
+    "version":  "1.4.0",
+    "tag":  "v1.4.0",
     "assetName":  "Ashbound_Standalone_Win64.zip",
-    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.3.0/Ashbound_Standalone_Win64.zip",
-    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.3.0/build_manifest.json",
-    "notes":  "Ashbound v1.3.0 - Horse Physics \u0026 Camera Sync, Bridge/Bed/Chest/Ship Fixes, 1st/3rd Person Tool Grips, Main Menu UI \u0026 Customizer Overhaul, Ocean Water \u0026 Map Fog, Night Monster Forms, FPS Limiter + Active World Bubble \u0026 Video Settings, Visible Auto-Updater"
+    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.4.0/Ashbound_Standalone_Win64.zip",
+    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.4.0/build_manifest.json",
+    "notes":  "v1.4.0: Auto-updater force-close \u0026 UTF-8 BOM manifest fix; chest note lifted above tray; horse saddle height, crisp turning \u0026 8-way movement; hotbar single yellow outline; floating rock pebbles fixed; night bird swoop melee fix; 3x bigger caves, spider floor grounding, smooth Iron Cavern ramp, balanced Coal/Stone/Iron mining, raised Smuggler Hollow; removed ugly canyon wall box, patched river mouth dirt bed, matched turquoise ocean water to river, drew river on [M] map; 150m active bubble with fog culling (no frozen statues); custom player walking, horse walking \u0026 2s horse gallop audio; disabled wolf howl."
 }

@@ -775,16 +775,18 @@ public class PlayerCombat : MonoBehaviour
             }
         }
 
-        // Prioritize hitting animals/creatures strictly in front of player (responsive chicken & fish melee)
+        // Prioritize hitting animals/creatures strictly in front of player (responsive chicken, swooping bird & fish melee)
         Ray creatureRay = new Ray(bodyChest + camFwd * 0.10f, camFwd);
-        RaycastHit[] creatureHits = Physics.SphereCastAll(creatureRay, 0.72f, attackRange + 0.95f, ~0, QueryTriggerInteraction.Collide);
+        RaycastHit[] creatureHits = Physics.SphereCastAll(creatureRay, 0.85f, attackRange + 1.15f, ~0, QueryTriggerInteraction.Collide);
         System.Array.Sort(creatureHits, (a, b) => a.distance.CompareTo(b.distance));
         foreach (var ch in creatureHits)
         {
             if (ch.collider == null || ch.collider.transform.root == transform.root) continue;
+            BiomeBirdAI closeBird = ch.collider.GetComponentInParent<BiomeBirdAI>();
             Vector3 closestCreature = ch.collider.ClosestPoint(bodyChest);
-            if (!IsStrictlyInFront(closestCreature) && !IsStrictlyInFront(ch.collider.bounds.center)) continue;
-            if (Vector3.Distance(transform.position, closestCreature) > attackRange + 1.15f) continue;
+            bool allowCloseBird = closeBird != null && Vector3.Distance(bodyChest, ch.collider.bounds.center) <= 2.35f;
+            if (!allowCloseBird && !IsStrictlyInFront(closestCreature) && !IsStrictlyInFront(ch.collider.bounds.center)) continue;
+            if (Vector3.Distance(transform.position, closestCreature) > attackRange + 1.25f) continue;
             ChickenAI chickenTarget = ch.collider.GetComponentInParent<ChickenAI>();
             if (chickenTarget != null && !chickenTarget.isDead)
             {
@@ -852,6 +854,20 @@ public class PlayerCombat : MonoBehaviour
                 {
                     UIManager.Instance.ShowTemporaryPrompt("Equip an Axe to split this Log into 2x Half-Logs!", 1.8f);
                 }
+                return;
+            }
+        }
+
+        // Fallback overlap sphere so close-range swooping night birds right around player chest/head are always hit cleanly
+        Collider[] closeFlyers = Physics.OverlapSphere(bodyChest + camFwd * 0.95f, 1.35f, ~0, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < closeFlyers.Length; i++)
+        {
+            Collider cf = closeFlyers[i];
+            if (cf == null || cf.transform.root == transform.root) continue;
+            BiomeBirdAI flyer = cf.GetComponentInParent<BiomeBirdAI>();
+            if (flyer != null && !flyer.isDead)
+            {
+                flyer.TakeHit();
                 return;
             }
         }
@@ -972,7 +988,7 @@ public class PlayerCombat : MonoBehaviour
                 if (HasPickaxeEquipped())
                 {
                     AshboundAudioManager.PlayToolImpact(ToolImpactKind.RockMine);
-                    stone.TakeHit();
+                    stone.TakeHit(GetPickaxePower());
                 }
                 else
                 {
@@ -995,7 +1011,7 @@ public class PlayerCombat : MonoBehaviour
             CaveOreNode caveOre = hit.collider.GetComponentInParent<CaveOreNode>();
             if (caveOre != null)
             {
-                caveOre.MineHit(HasPickaxeEquipped());
+                caveOre.MineHit(HasPickaxeEquipped(), GetPickaxePower());
                 return;
             }
 
@@ -1034,6 +1050,15 @@ public class PlayerCombat : MonoBehaviour
         if (id.Contains("shovel") || name.Contains("shovel")) return false;
         return (item.category == ItemCategory.Tool || item.category == ItemCategory.Weapon) && 
                (id.Contains("axe") || name.Contains("axe"));
+    }
+
+    public int GetPickaxePower()
+    {
+        if (!HasPickaxeEquipped()) return 0;
+        ItemData item = Inventory.Instance != null ? Inventory.Instance.GetActiveHotbarItem() : null;
+        string id = item != null && item.itemId != null ? item.itemId.ToLowerInvariant() : "";
+        if (id.Contains("iron") || id.Contains("steel") || id.Contains("obsidian")) return 2;
+        return 1;
     }
 
     public bool HasPickaxeEquipped()

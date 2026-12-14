@@ -332,6 +332,11 @@ public class WorldMapUI : MonoBehaviour
                     float shoreDist = Mathf.Clamp01((-h) / 5f);
                     c = Color.Lerp(new Color(0.14f, 0.34f, 0.46f), new Color(0.06f, 0.14f, 0.24f), shoreDist);
                 }
+                else if (wx >= -120f && wx <= 120f && wz >= -120f && wz <= 120f && Fish.SampleRiverVoid(new Vector3(wx, 0f, wz), out float riverWY, out _))
+                {
+                    // Paint crisp turquoise island river right onto the [M] World Map
+                    c = new Color(0.22f, 0.66f, 0.88f);
+                }
                 else
                 {
                     IslandBiome b = BiomeAtmosphereAndSurvival.DetermineBiome(new Vector3(wx, h, wz));

@@ -8,7 +8,7 @@ using UnityEngine;
 public class StoneGathering : MonoBehaviour
 {
     [Header("Durability")]
-    public int hitsToDestroy = 5;
+    public int hitsToDestroy = 3;
     private int currentHits = 0;
 
     [Header("Physical Pickup Drops (Prefabs)")]
@@ -62,9 +62,9 @@ public class StoneGathering : MonoBehaviour
             bonusItemData = AshboundAssetRegistry.GetItem("iron_ore") ?? AshboundAssetRegistry.GetItem("coal");
     }
 
-    public void TakeHit()
+    public void TakeHit(int power = 1)
     {
-        currentHits++;
+        currentHits += Mathf.Max(1, power);
 
         Vector3 hitDir = PlayerStats.LocalPlayer != null ? (transform.position - PlayerStats.LocalPlayer.transform.position).normalized : transform.forward;
         UpdateRockFractures(-hitDir, (float)currentHits / Mathf.Max(1, hitsToDestroy));
@@ -206,7 +206,7 @@ public class StoneGathering : MonoBehaviour
                 Renderer r = chunk.GetComponent<Renderer>();
                 if (r != null) r.sharedMaterial = chipMat;
                 Vector3 vel = (faceDir + Vector3.up * 0.7f + Random.insideUnitSphere * 0.5f) * Random.Range(2.2f, 3.6f);
-                StartCoroutine(ChunkSplitRoutine(chunk, vel, wb.min.y + 0.06f));
+                AshboundVfxAndAnim.AttachChipFall(chunk, vel, Random.insideUnitSphere * 340f, 0.85f);
             }
         }
     }

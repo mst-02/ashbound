@@ -214,9 +214,10 @@ $buildManifestObj = [ordered]@{
     fullSizeBytes    = [long]$fullSize
     files            = $currEntries
 }
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $buildManifestJson = $buildManifestObj | ConvertTo-Json -Depth 5
-Set-Content -Path $ManifestRootPath -Value $buildManifestJson -Encoding UTF8
-Set-Content -Path $PrevManifestPath -Value $buildManifestJson -Encoding UTF8
+[System.IO.File]::WriteAllText($ManifestRootPath, $buildManifestJson, $utf8NoBom)
+[System.IO.File]::WriteAllText($PrevManifestPath, $buildManifestJson, $utf8NoBom)
 
 Write-Host ("Package Sizes -> Core: {0:N2} MB | Assets: {1:N2} MB | Full: {2:N2} MB" -f ($coreSize/1MB), ($assetsSize/1MB), ($fullSize/1MB)) -ForegroundColor Cyan
 
@@ -229,7 +230,7 @@ $manifest = [ordered]@{
     manifestUrl = "https://github.com/$Owner/$Repo/releases/download/$Tag/build_manifest.json"
     notes       = $Notes
 } | ConvertTo-Json -Depth 4
-Set-Content -Path (Join-Path $ProjectRoot "version.json") -Value $manifest -Encoding UTF8
+[System.IO.File]::WriteAllText((Join-Path $ProjectRoot "version.json"), $manifest, $utf8NoBom)
 
 # 5. Commit & push changes + tag to GitHub
 git config http.sslBackend openssl

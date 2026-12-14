@@ -67,16 +67,59 @@ public class WaterHazard : MonoBehaviour
     {
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MainMenu") return;
 
-        // Find river material so ocean shares the exact same water color & transparency
+        // Find exact River_Mat material so ocean shares the exact same crisp turquoise-blue river look
         Material riverMat = null;
         foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
         {
             if (r == null || r.sharedMaterial == null) continue;
-            string n = r.gameObject.name.ToLowerInvariant();
-            if ((n.Contains("river") || n.Contains("stream")) && !n.Contains("bed") && !n.Contains("bank"))
+            string matName = r.sharedMaterial.name.ToLowerInvariant();
+            string goName = r.gameObject.name.ToLowerInvariant();
+            if (matName.Contains("river_mat") || (goName == "river" || goName == "water" || goName == "river_water"))
             {
                 riverMat = r.sharedMaterial;
                 break;
+            }
+        }
+
+        // Build crisp translucent turquoise-blue ocean surface material modeled after River_Mat
+        Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        Color oceanTint = new Color(0.20f, 0.64f, 0.88f, 0.84f);
+        if (riverMat != null && riverMat.HasProperty("_BaseColor"))
+        {
+            Color rc = riverMat.GetColor("_BaseColor");
+            oceanTint = new Color(rc.r, rc.g, rc.b, 0.84f);
+        }
+        Material oceanMat = new Material(sh) { name = "Ashbound_OceanMatchedRiver_Mat" };
+        oceanMat.color = oceanTint;
+        if (oceanMat.HasProperty("_BaseColor")) oceanMat.SetColor("_BaseColor", oceanTint);
+        oceanMat.SetFloat("_Surface", 1f);
+        oceanMat.SetFloat("_Smoothness", 0.52f);
+        oceanMat.SetFloat("_Metallic", 0.0f);
+        oceanMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        oceanMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        oceanMat.SetFloat("_ZWrite", 0f);
+        oceanMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        oceanMat.renderQueue = 3000;
+
+        // Opaque deep-teal seabed beneath the ocean so transparency NEVER reveals the muddy brown skybox lower hemisphere!
+        if (GameObject.Find("Archipelago_Ocean_Floor") == null)
+        {
+            GameObject seabed = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            seabed.name = "Archipelago_Ocean_Floor";
+            seabed.transform.position = new Vector3(80f, waterSurfaceY - 4.5f, 80f);
+            seabed.transform.localScale = new Vector3(145f, 1f, 145f);
+            Collider sc = seabed.GetComponent<Collider>();
+            if (sc != null) Destroy(sc);
+            Renderer sr = seabed.GetComponent<Renderer>();
+            if (sr != null)
+            {
+                Material floorMat = new Material(sh) { name = "Ashbound_OceanSeabed_Mat" };
+                Color deepBlueBed = new Color(0.05f, 0.28f, 0.44f, 1f);
+                floorMat.color = deepBlueBed;
+                if (floorMat.HasProperty("_BaseColor")) floorMat.SetColor("_BaseColor", deepBlueBed);
+                floorMat.SetFloat("_Smoothness", 0.05f);
+                sr.sharedMaterial = floorMat;
+                sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }
 
@@ -92,13 +135,13 @@ public class WaterHazard : MonoBehaviour
             Renderer dr = deepWater.GetComponent<Renderer>();
             if (dr != null)
             {
-                dr.enabled = true;
-                if (riverMat != null) dr.sharedMaterial = riverMat;
+                dr.enabled = false; // Avoid Z-fighting with Archipelago_Ocean_Surface right underneath
             }
         }
 
-        // Ensure a wide archipelago-spanning visible ocean surface at waterSurfaceY
-        if (GameObject.Find("Archipelago_Ocean_Surface") == null)
+        // Ensure a wide archipelago-spanning visible ocean surface matching River_Mat at waterSurfaceY
+        GameObject existingOcean = GameObject.Find("Archipelago_Ocean_Surface");
+        if (existingOcean == null)
         {
             GameObject ocean = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ocean.name = "Archipelago_Ocean_Surface";
@@ -106,28 +149,22 @@ public class WaterHazard : MonoBehaviour
             ocean.transform.localScale = new Vector3(140f, 1f, 140f); // 1400m x 1400m across all islands
             Collider col = ocean.GetComponent<Collider>();
             if (col != null) Destroy(col);
-
             Renderer mr = ocean.GetComponent<Renderer>();
             if (mr != null)
             {
-                if (riverMat != null)
-                {
-                    mr.sharedMaterial = riverMat;
-                }
-                else
-                {
-                    Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                    Material mat = new Material(sh);
-                    mat.color = new Color(0.08f, 0.36f, 0.52f, 0.86f);
-                    mat.SetFloat("_Surface", 1f);
-                    mat.SetFloat("_Smoothness", 0.85f);
-                    mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                    mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                    mat.SetFloat("_ZWrite", 0f);
-                    mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                    mat.renderQueue = 3000;
-                    mr.sharedMaterial = mat;
-                }
+                mr.sharedMaterial = oceanMat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+        }
+        else
+        {
+            Renderer mr = existingOcean.GetComponent<Renderer>();
+            if (mr != null)
+            {
+                mr.sharedMaterial = oceanMat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
             }
         }
     }

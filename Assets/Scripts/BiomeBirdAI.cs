@@ -83,7 +83,7 @@ public class BiomeBirdAI : MonoBehaviour
                 minAltitude = 4.2f;
                 maxAltitude = 8.5f;
                 flightSpeed = 5.8f;
-                col.radius = 0.65f;
+                col.radius = 0.60f;
                 transform.localScale = Vector3.one * 1.45f;
                 break;
             case BiomeBirdSpecies.Seagull:
@@ -92,16 +92,16 @@ public class BiomeBirdAI : MonoBehaviour
                 minAltitude = 5.5f;
                 maxAltitude = 10.5f;
                 flightSpeed = 7.0f;
-                col.radius = 0.85f;
+                col.radius = 0.72f;
                 transform.localScale = Vector3.one * 1.40f;
                 break;
             case BiomeBirdSpecies.DesertVulture:
-                maxHits = 3;
+                maxHits = 2;
                 orbitRadius = 26f;
                 minAltitude = 11f;
                 maxAltitude = 20f;
                 flightSpeed = 8.2f;
-                col.radius = 1.0f;
+                col.radius = 0.85f;
                 break;
             case BiomeBirdSpecies.SnowOwl:
                 maxHits = 2;
@@ -129,21 +129,29 @@ public class BiomeBirdAI : MonoBehaviour
         bool mutatedNight = nightMutation != null && nightMutation.isNightMutated && cachedPlayer != null;
         if (mutatedNight && Vector3.Distance(transform.position, cachedPlayer.position) < 24f)
         {
-            Vector3 swoopTarget = cachedPlayer.position + Vector3.up * 1.45f;
-            float dist = Vector3.Distance(transform.position, swoopTarget);
-            Vector3 dir = (swoopTarget - transform.position).normalized;
-            transform.position = Vector3.MoveTowards(transform.position, swoopTarget, flightSpeed * 1.45f * Time.deltaTime);
-            if (dir.sqrMagnitude > 0.001f)
+            Vector3 fromPlayer = transform.position - cachedPlayer.position;
+            fromPlayer.y = 0f;
+            Vector3 standoff = fromPlayer.sqrMagnitude > 0.05f ? fromPlayer.normalized : cachedPlayer.forward;
+            // Hover at melee-reachable distance (~1.25m in front/eye height) instead of flying INSIDE player collider where SphereCast fails
+            Vector3 swoopTarget = cachedPlayer.position + standoff * 1.25f + Vector3.up * 1.38f;
+            float dist = Vector3.Distance(transform.position, cachedPlayer.position + Vector3.up * 1.35f);
+            Vector3 dir = (swoopTarget - transform.position);
+            if (dir.sqrMagnitude > 0.02f)
             {
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 8f);
+                transform.position = Vector3.MoveTowards(transform.position, swoopTarget, flightSpeed * 1.40f * Time.deltaTime);
             }
-            if (dist < 1.65f && nightAttackCooldown <= 0f)
+            Vector3 lookToPlayer = (cachedPlayer.position + Vector3.up * 1.4f - transform.position);
+            if (lookToPlayer.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(lookToPlayer.normalized), Time.deltaTime * 8f);
+            }
+            if (dist < 1.85f && nightAttackCooldown <= 0f)
             {
                 nightAttackCooldown = 2.2f;
                 PlayerStats ps = cachedPlayer.GetComponent<PlayerStats>();
                 if (ps != null && ps.lifeState != PlayerLifeState.Dead)
                 {
-                    ps.TakeDamage(6f, dir, $"Cursed {species}");
+                    ps.TakeDamage(6f, lookToPlayer.normalized, $"Cursed {species}");
                 }
             }
             AnimateWings();

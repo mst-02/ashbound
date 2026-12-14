@@ -16,7 +16,7 @@ public enum CaveOreKind
 public class CaveOreNode : MonoBehaviour, IInteractable
 {
     public CaveOreKind oreKind = CaveOreKind.Coal;
-    public int hitsRemaining = 4;
+    public int hitsRemaining = 3;
     public float respawnSeconds = 110f;
 
     private bool depleted = false;
@@ -24,8 +24,18 @@ public class CaveOreNode : MonoBehaviour, IInteractable
     private Collider[] cols;
     private Renderer[] rends;
 
+    private int GetDefaultHits() => oreKind switch
+    {
+        CaveOreKind.Coal => 3,
+        CaveOreKind.Iron => 4,
+        CaveOreKind.Sulfur => 4,
+        CaveOreKind.RareCrystal => 5,
+        _ => 3
+    };
+
     private void Awake()
     {
+        hitsRemaining = GetDefaultHits();
         cols = GetComponentsInChildren<Collider>(true);
         rends = GetComponentsInChildren<Renderer>(true);
     }
@@ -37,7 +47,7 @@ public class CaveOreNode : MonoBehaviour, IInteractable
         if (respawnTimer <= 0f)
         {
             depleted = false;
-            hitsRemaining = 4;
+            hitsRemaining = GetDefaultHits();
             SetVisible(true);
         }
     }
@@ -54,7 +64,7 @@ public class CaveOreNode : MonoBehaviour, IInteractable
         UIManager.Instance?.ShowTemporaryPrompt($"Equip a Pickaxe and swing [LMB] to mine {oreKind}!", 1.8f);
     }
 
-    public void MineHit(bool hasPickaxe)
+    public void MineHit(bool hasPickaxe, int pickaxePower = 1)
     {
         if (depleted) return;
         if (!hasPickaxe)
@@ -74,7 +84,7 @@ public class CaveOreNode : MonoBehaviour, IInteractable
         };
         AshboundVfxAndAnim.SpawnImpactBurst(transform.position + Vector3.up * 0.7f, -hitDir + Vector3.up * 0.5f, new Color(0.28f, 0.28f, 0.31f), oreSpark, 9, 3.4f, 0.07f);
 
-        hitsRemaining--;
+        hitsRemaining -= Mathf.Max(1, pickaxePower);
         if (hitsRemaining <= 0)
         {
             string itemId = oreKind switch
@@ -157,6 +167,7 @@ public class CaveMonsterAI : MonoBehaviour
 
         agent = GetComponent<NavMeshAgent>();
         BuildVisual();
+        if (!isBat) AlignVisualBottomAboveGround();
         rig = AshboundRigUtils.AttachRig(gameObject, animateTransformBody: false);
 
         if (!isBat && TrySampleCaveFloorY(transform.position, out float snapY))
@@ -233,13 +244,13 @@ public class CaveMonsterAI : MonoBehaviour
 
     private void MoveToward(Vector3 target, float speed)
     {
-        // Constrain movement to stay within cave bounds horizontally (~32m from homeOrigin)
+        // Constrain movement to stay within expanded 3x cave bounds horizontally (~64m from homeOrigin)
         Vector3 clampedTarget = target;
         Vector3 homeDelta = clampedTarget - homeOrigin;
         homeDelta.y = 0f;
-        if (homeDelta.magnitude > 28f)
+        if (homeDelta.magnitude > 62f)
         {
-            clampedTarget = homeOrigin + homeDelta.normalized * 28f;
+            clampedTarget = homeOrigin + homeDelta.normalized * 62f;
             clampedTarget.y = target.y;
         }
 
@@ -289,23 +300,51 @@ public class CaveMonsterAI : MonoBehaviour
         AnimateBody(speed);
     }
 
+    private void AlignVisualBottomAboveGround()
+    {
+        Transform vm = transform.Find("VisualModel");
+        if (vm == null) return;
+        Renderer[] rends = vm.GetComponentsInChildren<Renderer>(true);
+        if (rends == null || rends.Length == 0) return;
+        float minWorldY = float.MaxValue;
+        for (int i = 0; i < rends.Length; i++)
+        {
+            if (rends[i] != null) minWorldY = Mathf.Min(minWorldY, rends[i].bounds.min.y);
+        }
+        float delta = (transform.position.y + 0.05f) - minWorldY;
+        if (delta > 0.02f && delta < 1.8f)
+        {
+            vm.localPosition += Vector3.up * delta;
+        }
+    }
+
     private bool TrySampleCaveFloorY(Vector3 pos, out float floorY)
     {
         floorY = pos.y;
-        Vector3 origin = new Vector3(pos.x, Mathf.Min(pos.y + 1.25f, homeOrigin.y + 2.2f), pos.z);
-        RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 6.0f, ~0, QueryTriggerInteraction.Ignore);
+        Vector3 origin = new Vector3(pos.x, Mathf.Max(pos.y, homeOrigin.y) + 2.5f, pos.z);
+        RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 10.0f, ~0, QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        float bestY = float.MinValue;
+        bool found = false;
         foreach (var h in hits)
         {
             if (h.collider == null || h.collider.transform.root == transform.root) continue;
-            if (h.normal.y < 0.70f) continue;
+            if (h.normal.y < 0.65f) continue;
             if (h.collider.GetComponentInParent<PlayerMovement>() != null || h.collider.GetComponentInParent<CharacterController>() != null) continue;
             if (h.collider.GetComponentInParent<CaveMonsterAI>() != null || h.collider.GetComponentInParent<CaveOreNode>() != null) continue;
             string n = h.collider.gameObject.name.ToLowerInvariant();
             if (n.Contains("roof") || n.Contains("stalactite") || n.Contains("ceiling") || n.Contains("wall") ||
-                n.Contains("crag") || n.Contains("arch") || n.Contains("crystal") || n.Contains("pillar") || n.Contains("shoulder")) continue;
-            if (h.point.y > homeOrigin.y + 2.0f || h.point.y < homeOrigin.y - 3.5f) continue;
-            floorY = h.point.y;
+                n.Contains("crag") || n.Contains("arch") || n.Contains("crystal") || n.Contains("pillar") || n.Contains("shoulder") || n.Contains("bedrock")) continue;
+            if (h.point.y > homeOrigin.y + 3.0f || h.point.y < homeOrigin.y - 3.5f) continue;
+            if (!found || h.point.y > bestY)
+            {
+                bestY = h.point.y;
+                found = true;
+            }
+        }
+        if (found)
+        {
+            floorY = bestY;
             return true;
         }
         return false;

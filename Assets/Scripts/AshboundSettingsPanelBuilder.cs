@@ -17,8 +17,8 @@ public class AshboundSettingsPanelUI : MonoBehaviour
     private static readonly string[] QualityLabels = { "Low", "Medium", "High", "Ultra" };
     private static readonly int[] FpsOptions = { 30, 60, 90, 120, 0 };
     private static readonly string[] DetailLabels = { "Simple", "Standard", "High" };
-    private static readonly float[] BubbleOptions = { 55f, 85f, 125f };
-    private static readonly string[] BubbleLabels = { "55m (Eco)", "85m (Med)", "125m (Far)" };
+    private static readonly float[] BubbleOptions = { 100f, 150f, 220f };
+    private static readonly string[] BubbleLabels = { "100m (Eco)", "150m (Med)", "220m (Far)" };
 
     private Font uiFont;
     private Action onCloseClicked;

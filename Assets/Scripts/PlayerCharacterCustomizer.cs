@@ -344,8 +344,9 @@ public class PlayerCharacterCustomizer : MonoBehaviour
             float strideBounce = mountSpd > 0.25f ? Mathf.Sin(Time.time * mountSpd * 1.9f) * 0.025f : Mathf.Sin(Time.time * 2.1f) * 0.008f;
             float rideLean = mountSpd > 7f ? 18f : (mountSpd > 0.25f ? 11f : 5f);
 
-            pelvisPivot.localPosition = new Vector3(0f, 0.90f + strideBounce, -0.02f);
+            pelvisPivot.localPosition = new Vector3(0f, 1.04f + strideBounce, -0.02f);
             pelvisPivot.localRotation = Quaternion.identity;
+            if (visualRoot != null) visualRoot.localRotation = Quaternion.identity;
             torsoPivot.localRotation = Quaternion.Euler(rideLean, 0f, 0f);
             float ridePitch = (cachedMouseLook != null && PlayerMovement.IsThirdPersonActive)
                 ? Mathf.Clamp(cachedMouseLook.CurrentPitch * 0.40f, -22f, 22f) : 0f;
@@ -448,6 +449,21 @@ public class PlayerCharacterCustomizer : MonoBehaviour
         landAbsorb = Mathf.MoveTowards(landAbsorb, 0f, dt * 1.4f);
 
         crouchBlendAnim = Mathf.Lerp(crouchBlendAnim, targetCrouch, dt * 12f);
+
+        // Subtle 8-way diagonal body orientation when strafing / moving diagonally in 3rd Person
+        if (visualRoot != null)
+        {
+            float targetYaw = 0f;
+            if (PlayerMovement.IsThirdPersonActive && cachedMovement != null && speed > 0.35f && attackAnimTimer <= 0f)
+            {
+                Vector2 mv = AshboundInput.GetMoveVector();
+                if (Mathf.Abs(mv.x) > 0.1f)
+                {
+                    targetYaw = mv.y >= -0.05f ? mv.x * 34f : -mv.x * 34f;
+                }
+            }
+            visualRoot.localRotation = Quaternion.Slerp(visualRoot.localRotation, Quaternion.Euler(0f, targetYaw, 0f), dt * 10f);
+        }
 
         // Compute gait phase from live horizontal speed
         float strideRate = Mathf.Clamp(speed * 1.95f, 0f, 13.5f);

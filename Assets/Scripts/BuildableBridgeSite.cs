@@ -521,8 +521,10 @@ public class BuildableBridgeSite : MonoBehaviour, IInteractable
 
         if (!deliveredSomething)
         {
-            UIManager.Instance?.ShowTemporaryPrompt(
-                $"Need Half-Logs (or Wood) {deliveredHalfLogs}/{halfLogsPerBay} & Rope (2 Fiber + 1 Wood in [I]) {deliveredRope}/{ropePerBay}.", 3.0f);
+            string missing = "";
+            if (deliveredHalfLogs < halfLogsPerBay) missing += "Half-Log (split Wood Log with Axe or craft in [I]) ";
+            if (deliveredRope < ropePerBay) missing += "Rope (craft 2 Fiber + 1 Wood in [I])";
+            UIManager.Instance?.ShowTemporaryPrompt($"Bridge needs: {missing.Trim()} [{deliveredHalfLogs}/{halfLogsPerBay} Wood, {deliveredRope}/{ropePerBay} Rope]", 3.4f);
             return;
         }
 

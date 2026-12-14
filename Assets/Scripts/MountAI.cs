@@ -81,7 +81,7 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         {
             walkSpeed = 5.8f;
             sprintSpeed = 11.2f;
-            saddleLocalOffset = new Vector3(0f, 1.60f, -0.02f);
+            saddleLocalOffset = new Vector3(0f, 1.88f, -0.04f);
             transform.localScale = Vector3.one * 0.86f;
             col.radius = 0.56f;
             col.height = 1.65f;
@@ -91,7 +91,7 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         {
             walkSpeed = 5.2f;
             sprintSpeed = 9.2f;
-            saddleLocalOffset = new Vector3(0f, 1.88f, -0.04f);
+            saddleLocalOffset = new Vector3(0f, 2.04f, -0.04f);
             transform.localScale = Vector3.one * 0.90f;
             col.radius = 0.62f;
             col.height = 1.80f;
@@ -164,16 +164,9 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         float spd = 0f;
         bool sprinting = false;
 
-        if (mv.y < -0.05f)
+        if (mv.y < -0.05f && Mathf.Abs(mv.x) < 0.05f)
         {
-            // Reverse cleanly without spinning horse & camera 180 degrees
-            if (Mathf.Abs(mv.x) > 0.05f)
-            {
-                float prevYaw = transform.eulerAngles.y;
-                transform.Rotate(0f, -mv.x * turnSpeed * 11f * Time.deltaTime, 0f);
-                float deltaYaw = Mathf.DeltaAngle(prevYaw, transform.eulerAngles.y);
-                riderMouseLook?.CompensateMountYaw(deltaYaw);
-            }
+            // Pure Reverse [S / Down]: step cleanly backward without spinning horse or camera
             spd = walkSpeed * 0.62f * Mathf.Clamp01(Mathf.Abs(mv.y));
             MoveMountStep(-transform.forward, spd, ignoreDangerCheck: false, rotateToDir: false);
         }
@@ -190,14 +183,19 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
             if (camRight.sqrMagnitude < 0.001f) camRight = transform.right;
             camRight.Normalize();
 
+            // Clean 8-directional target heading (W, D, A, S+D, W+D, W+A, S+A relative to camera)
             Vector3 worldDir = (camFwd * mv.y + camRight * mv.x);
             worldDir.y = 0f;
             if (worldDir.sqrMagnitude > 0.001f)
             {
                 worldDir.Normalize();
                 sprinting = AshboundInput.IsSprintActive(true) && mv.y > 0.05f;
-                spd = sprinting ? sprintSpeed : walkSpeed;
-                MoveMountStep(worldDir, spd, ignoreDangerCheck: false, rotateToDir: true);
+                float rawSpd = (mv.y < -0.05f) ? walkSpeed * 0.72f : (sprinting ? sprintSpeed : walkSpeed);
+                // Throttle translational speed briefly while pivoting toward a sharp new heading so it turns crisply instead of running wide circles
+                float facingAlign = Mathf.Clamp01(Vector3.Dot(transform.forward, worldDir));
+                float pivotThrottle = Mathf.Lerp(0.18f, 1.0f, facingAlign * facingAlign);
+                spd = rawSpd * pivotThrottle;
+                MoveMountStep(worldDir, spd, ignoreDangerCheck: false, rotateToDir: true, turnTargetDir: worldDir);
             }
         }
         else if (!mountGrounded)
@@ -236,7 +234,7 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         }
     }
 
-    private void MoveMountStep(Vector3 dir, float speed, bool ignoreDangerCheck, bool rotateToDir = true)
+    private void MoveMountStep(Vector3 dir, float speed, bool ignoreDangerCheck, bool rotateToDir = true, Vector3? turnTargetDir = null)
     {
         Vector3 step = speed > 0.01f ? dir * (speed * Time.deltaTime) : Vector3.zero;
         CapsuleCollider mountCol = GetComponent<CapsuleCollider>();
@@ -367,10 +365,12 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         }
 
         transform.position = next;
-        if (rotateToDir && speed > 0.05f && dir.sqrMagnitude > 0.001f)
+        Vector3 lookDir = turnTargetDir ?? dir;
+        if (rotateToDir && lookDir.sqrMagnitude > 0.001f)
         {
             float prevYaw = transform.eulerAngles.y;
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * turnSpeed);
+            Quaternion targetRot = Quaternion.LookRotation(lookDir);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, 440f * Time.deltaTime);
             if (IsMounted)
             {
                 float deltaYaw = Mathf.DeltaAngle(prevYaw, transform.eulerAngles.y);

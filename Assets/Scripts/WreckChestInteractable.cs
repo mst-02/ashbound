@@ -94,12 +94,21 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
             if (insideNoteTransform != null)
             {
                 noteReadCol = insideNoteTransform.GetComponent<BoxCollider>();
+                insideNoteTransform.localPosition = new Vector3(-0.14f, 0.56f, 0.02f);
+                insideNoteTransform.localScale = new Vector3(0.44f, 0.28f, 0.015f);
+                insideNoteTransform.localRotation = Quaternion.Euler(32f, 180f, 0f);
                 TextMesh existingTm = insideNoteTransform.GetComponentInChildren<TextMesh>(true);
                 if (existingTm != null)
                 {
-                    existingTm.transform.localPosition = new Vector3(0f, 0f, -0.65f);
+                    existingTm.transform.localPosition = new Vector3(0f, 0.02f, -0.75f);
+                    existingTm.transform.localRotation = Quaternion.identity;
+                    existingTm.transform.localScale = new Vector3(0.042f / 0.44f, 0.042f / 0.28f, 1f);
                     existingTm.text = noteMessage;
-                    existingTm.characterSize = IslandLoreBoard.ComputeFittedCharacterSize(noteMessage, 0.34f, 0.26f);
+                    existingTm.fontSize = 48;
+                    existingTm.lineSpacing = 0.90f;
+                    existingTm.anchor = TextAnchor.MiddleCenter;
+                    existingTm.alignment = TextAlignment.Center;
+                    existingTm.characterSize = IslandLoreBoard.ComputeFittedCharacterSize(noteMessage, 0.35f, 0.20f);
                     DiegeticStoryBoardReader.ApplyFrontOnlyTextMaterial(existingTm, existingTm.color);
                 }
             }
@@ -142,22 +151,23 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
         AddBox(lidPivot, "LidBandL", new Vector3(-0.30f, 0.095f, 0.27f), new Vector3(0.065f, 0.20f, 0.60f), ironMat);
         AddBox(lidPivot, "LidBandR", new Vector3(0.30f, 0.095f, 0.27f), new Vector3(0.065f, 0.20f, 0.60f), ironMat);
 
-        // 1. Readable 3D Parchment Note resting tilted toward front (+Z) inside left tray
+        // 1. Readable 3D Parchment Note resting cleanly above the wooden chest tray tilted toward front (+Z)
         Material paperMat = new Material(urp) { color = new Color(0.92f, 0.86f, 0.70f) };
         paperMat.SetFloat("_Smoothness", 0.03f);
-        GameObject noteObj = AddBox(vis.transform, "InsideNotePaper", new Vector3(-0.14f, 0.46f, 0.03f), new Vector3(0.42f, 0.34f, 0.015f), paperMat);
-        noteObj.transform.localRotation = Quaternion.Euler(44f, 180f, 0f);
+        GameObject noteObj = AddBox(vis.transform, "InsideNotePaper", new Vector3(-0.14f, 0.56f, 0.02f), new Vector3(0.44f, 0.28f, 0.015f), paperMat);
+        noteObj.transform.localRotation = Quaternion.Euler(32f, 180f, 0f);
         insideNoteTransform = noteObj.transform;
 
         GameObject txtGo = new GameObject("ChestNote_3DText");
         txtGo.transform.SetParent(noteObj.transform, false);
-        txtGo.transform.localPosition = new Vector3(0f, 0f, -0.65f);
+        txtGo.transform.localPosition = new Vector3(0f, 0.02f, -0.75f);
         txtGo.transform.localRotation = Quaternion.identity;
-        txtGo.transform.localScale = new Vector3(0.042f / 0.42f, 0.042f / 0.34f, 1f);
+        txtGo.transform.localScale = new Vector3(0.042f / 0.44f, 0.042f / 0.28f, 1f);
         TextMesh tm = txtGo.AddComponent<TextMesh>();
         tm.text = noteMessage;
         tm.fontSize = 48;
-        tm.characterSize = IslandLoreBoard.ComputeFittedCharacterSize(noteMessage, 0.34f, 0.26f);
+        tm.lineSpacing = 0.90f;
+        tm.characterSize = IslandLoreBoard.ComputeFittedCharacterSize(noteMessage, 0.35f, 0.20f);
         tm.anchor = TextAnchor.MiddleCenter;
         tm.alignment = TextAlignment.Center;
         tm.fontStyle = FontStyle.Bold;

@@ -107,7 +107,7 @@ public static class AshboundInput
     public static bool Fullscreen { get; private set; } = true;
     public static bool VSyncEnabled { get; private set; } = false;
     public static int TargetFps { get; private set; } = 60;
-    public static float ActiveBubbleRadius { get; private set; } = 85f;
+    public static float ActiveBubbleRadius { get; private set; } = 150f;
     public static int DetailLevel { get; private set; } = 1; // 0=Simple, 1=Standard, 2=High
 
     // Live Hold/Click runtime state
@@ -152,7 +152,7 @@ public static class AshboundInput
         Fullscreen = PlayerPrefs.GetInt(PrefFullscreen, Screen.fullScreen ? 1 : 0) == 1;
         VSyncEnabled = PlayerPrefs.GetInt(PrefVSync, 0) == 1;
         TargetFps = PlayerPrefs.GetInt(PrefTargetFps, 60);
-        ActiveBubbleRadius = Mathf.Clamp(PlayerPrefs.GetFloat(PrefSimRadius, 85f), 45f, 150f);
+        ActiveBubbleRadius = Mathf.Clamp(PlayerPrefs.GetFloat(PrefSimRadius, 150f), 60f, 240f);
         DetailLevel = Mathf.Clamp(PlayerPrefs.GetInt(PrefDetailLevel, 1), 0, 2);
 
         ApplyAudioAndVideoRuntime();
@@ -231,7 +231,9 @@ public static class AshboundInput
             if (!IsKeyAssigned(KeyCode.LeftArrow) && Input.GetKey(KeyCode.LeftArrow)) x -= 1f;
         }
 
-        return new Vector2(Mathf.Clamp(x, -1f, 1f), Mathf.Clamp(z, -1f, 1f));
+        Vector2 v = new Vector2(Mathf.Clamp(x, -1f, 1f), Mathf.Clamp(z, -1f, 1f));
+        if (v.sqrMagnitude > 1f) v.Normalize();
+        return v;
     }
 
     public static bool IsCrouchActive(bool forceLowCeiling)
@@ -427,7 +429,7 @@ public static class AshboundInput
     public static void SetActiveBubbleRadius(float radius)
     {
         EnsureInitialized();
-        ActiveBubbleRadius = Mathf.Clamp(radius, 45f, 150f);
+        ActiveBubbleRadius = Mathf.Clamp(radius, 60f, 240f);
         PlayerPrefs.SetFloat(PrefSimRadius, ActiveBubbleRadius);
         PlayerPrefs.Save();
         ApplyAudioAndVideoRuntime();
@@ -509,7 +511,7 @@ public static class AshboundInput
         Camera mainCam = Camera.main;
         if (mainCam != null)
         {
-            mainCam.farClipPlane = ActiveBubbleRadius <= 60f ? 210f : (ActiveBubbleRadius <= 95f ? 340f : 560f);
+            mainCam.farClipPlane = ActiveBubbleRadius <= 110f ? 280f : (ActiveBubbleRadius <= 165f ? 420f : 650f);
         }
 
         if (Screen.fullScreen != Fullscreen)

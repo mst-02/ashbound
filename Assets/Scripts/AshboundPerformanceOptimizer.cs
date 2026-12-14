@@ -16,7 +16,7 @@ public class AshboundPerformanceOptimizer : MonoBehaviour
 
     private static Vector3 cachedPlayerPos;
     private static bool hasPlayerPos = false;
-    private static float cachedActiveRadiusSq = 85f * 85f;
+    private static float cachedActiveRadiusSq = 150f * 150f;
 
     private class TrackedCreature
     {
@@ -194,9 +194,18 @@ public class AshboundPerformanceOptimizer : MonoBehaviour
         float activeRSq = activeR * activeR;
         cachedActiveRadiusSq = activeRSq;
 
-        float cullR = activeR + 42f;
+        float cullR = activeR; // Hide distant non-essential entities cleanly beyond the active bubble (no frozen statues!)
         float cullRSq = cullR * cullR;
         bool simpleDetail = AshboundInput.DetailLevel == 0 || AshboundInput.QualityTier == 0;
+
+        // Soft distance horizon fog starting inside the active radius edge so entities vanish softly into haze
+        if (DayNightCycle.Instance == null || DayNightCycle.Instance.isDaytime)
+        {
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = activeR * 0.72f;
+            RenderSettings.fogEndDistance = activeR + 55f;
+        }
 
         for (int i = 0; i < FarmAnimalAI.AllLivestock.Count; i++)
         {
