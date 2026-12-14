@@ -1,15 +1,15 @@
 {
-    "version":  "1.7.0",
-    "tag":  "v1.7.0",
-    "patchFromVersion":  "1.6.0",
-    "patchAsset":  "Ashbound_Patch_v1.6.0_to_v1.7.0.zip",
-    "patchSizeBytes":  10956876,
+    "version":  "1.8.0",
+    "tag":  "v1.8.0",
+    "patchFromVersion":  "1.7.0",
+    "patchAsset":  "Ashbound_Patch_v1.7.0_to_v1.8.0.zip",
+    "patchSizeBytes":  13173802,
     "coreAsset":  "Ashbound_Delta_Core.zip",
-    "coreSizeBytes":  4426027,
+    "coreSizeBytes":  4458771,
     "assetsAsset":  "Ashbound_Delta_Assets.zip",
-    "assetsSizeBytes":  19933384,
+    "assetsSizeBytes":  19933446,
     "fullAsset":  "Ashbound_Standalone_Win64.zip",
-    "fullSizeBytes":  71729200,
+    "fullSizeBytes":  72151960,
     "files":  [
                   {
                       "path":  "Ashbound.exe",
@@ -25,20 +25,20 @@
                   },
                   {
                       "path":  "Ashbound_Data/boot.config",
-                      "sha256":  "5830B3D1947DF2533B6B4F3D9B22E65CFDB96C24E2FDE6DA0823B0618F6F37D3",
+                      "sha256":  "42ED8C3B55D15C4276107A507F5A7F04AE9F42B70113BA742C6492C2E083C3B8",
                       "size":  156,
                       "layer":  "core"
                   },
                   {
                       "path":  "Ashbound_Data/globalgamemanagers",
-                      "sha256":  "D9DCC2131AEBC133638488E1CA1F9DA18E39322F275B82CB8E384179F7B06703",
-                      "size":  488276,
+                      "sha256":  "B8517F3691FECBBFEB8305F768EBA76471ED51BD088B96E2D8F74AFA4A87CDAC",
+                      "size":  492740,
                       "layer":  "core"
                   },
                   {
                       "path":  "Ashbound_Data/globalgamemanagers.assets",
-                      "sha256":  "44B3D41C59E0A9AD7AA9259D963C1967749B11A71D57F410A64501AF93D2691F",
-                      "size":  1281112,
+                      "sha256":  "9B9CE80655FF2C9BD6A4A935E7CFBD8A0438AD124AE3BD5192F18FAF28A37392",
+                      "size":  1358728,
                       "layer":  "core"
                   },
                   {
@@ -49,21 +49,27 @@
                   },
                   {
                       "path":  "Ashbound_Data/level0",
-                      "sha256":  "C8A4D9972002568F8F6B4BF6EB34F43F752E17862637AD379812ED0BA52846A5",
+                      "sha256":  "9511803AB75FCE27A949B279E2293796A8ACFFE8E958C365D10BFDB78903D187",
                       "size":  12240,
                       "layer":  "core"
                   },
                   {
                       "path":  "Ashbound_Data/level1",
-                      "sha256":  "E4984FC5BD6F3C4D25A8E4EF976CC14217CACAFFA180BB2EDFDE22D9AFAE6B66",
+                      "sha256":  "72DA476DF0FE7BABC07DBB97038AF4F7E1D4C4B52A4C986A81B4E98D1D275D01",
                       "size":  1656736,
                       "layer":  "core"
                   },
                   {
                       "path":  "Ashbound_Data/Managed/Assembly-CSharp.dll",
-                      "sha256":  "277AA5C510B249AE1E4194B3F2E67C52E356E312953E4E38792C0404438104AE",
-                      "size":  889344,
+                      "sha256":  "E64E7A3FF2795F772964AB46D34D134EB09BFB753B8EB227F12402EF5A8A8E05",
+                      "size":  901632,
                       "layer":  "core"
+                  },
+                  {
+                      "path":  "Ashbound_Data/Managed/com.cqf.urpvolumetricfog.runtime.dll",
+                      "sha256":  "0FD9E339D36DBAAE450A25CBAA75B0726E64E420C330FC728E44B94B47DB4107",
+                      "size":  23040,
+                      "layer":  "engine"
                   },
                   {
                       "path":  "Ashbound_Data/Managed/Mono.Security.dll",
@@ -219,6 +225,36 @@
                       "path":  "Ashbound_Data/Managed/System.Xml.Linq.dll",
                       "sha256":  "EEE68BC1879F7A5007752AA31DB5640A6EC8F5F18AECD40C92D38989758F795B",
                       "size":  136704,
+                      "layer":  "engine"
+                  },
+                  {
+                      "path":  "Ashbound_Data/Managed/UniTask.Addressables.dll",
+                      "sha256":  "263ECBCF7279544281C6FD6C949FC415D04DD8B6A283674AF48B8EA9946CADFD",
+                      "size":  4096,
+                      "layer":  "engine"
+                  },
+                  {
+                      "path":  "Ashbound_Data/Managed/UniTask.dll",
+                      "sha256":  "007ABDABF501301CDBF7CCDEE3F787183C747F6B46310C92F1947A3D39E7D9D4",
+                      "size":  566272,
+                      "layer":  "engine"
+                  },
+                  {
+                      "path":  "Ashbound_Data/Managed/UniTask.DOTween.dll",
+                      "sha256":  "698DB10C7DD4DDB7F5D63BBC3B2BBB44AADF237896514D7A97A680F29B3A6441",
+                      "size":  4096,
+                      "layer":  "engine"
+                  },
+                  {
+                      "path":  "Ashbound_Data/Managed/UniTask.Linq.dll",
+                      "sha256":  "EC83F6D40D052A85BB69E873A7DAD3A91AADECCDDE25981D58180EF1804A8E97",
+                      "size":  701952,
+                      "layer":  "engine"
+                  },
+                  {
+                      "path":  "Ashbound_Data/Managed/UniTask.TextMeshPro.dll",
+                      "sha256":  "8E7E9E39E47889880FDC22A406F723D76F1CF6AAB8EC38C523EF351E2B4EC1E6",
+                      "size":  12800,
                       "layer":  "engine"
                   },
                   {
@@ -1111,8 +1147,8 @@
                   },
                   {
                       "path":  "Ashbound_Data/resources.assets",
-                      "sha256":  "EBF6501352598F041C9CFAB388CEF8A9686A81B279B011D4E835708858D6AFFB",
-                      "size":  34196544,
+                      "sha256":  "4AE347A638AEB8A36577B0FC9B85328ED090D391D54D0239DE0A90F8EB37BC1F",
+                      "size":  34196608,
                       "layer":  "assets"
                   },
                   {
@@ -1141,19 +1177,19 @@
                   },
                   {
                       "path":  "Ashbound_Data/RuntimeInitializeOnLoads.json",
-                      "sha256":  "6FCB12E5D879121887F7832EF39CA409602AD72E35F307692ED883A29F24B605",
-                      "size":  12581,
+                      "sha256":  "53D2BF11142168401BC91CD1C0B4EB1F77E82975250A89C2D884031146DF9ED7",
+                      "size":  12890,
                       "layer":  "core"
                   },
                   {
                       "path":  "Ashbound_Data/ScriptingAssemblies.json",
-                      "sha256":  "364920274331C50CBE22A90745EE98B4459F4F43C05F101B78E94508207327BF",
-                      "size":  5671,
+                      "sha256":  "A73EFDD90FDF5A0DEB7E9087FC19BDD5D4814EADEDF9A63376F608F30BF5CD29",
+                      "size":  5836,
                       "layer":  "core"
                   },
                   {
                       "path":  "Ashbound_Data/sharedassets0.assets",
-                      "sha256":  "ADE228538E0C9B58AAE19831AAB2413488000206BCAABFA7EA060FC8E288FFF9",
+                      "sha256":  "177C8A9F3901CAE60103F9A8B6A7F809DD5052235EC14C97AF47D27135A39981",
                       "size":  1850512,
                       "layer":  "core"
                   },
@@ -1165,7 +1201,7 @@
                   },
                   {
                       "path":  "Ashbound_Data/sharedassets1.assets",
-                      "sha256":  "10DD1917382E1EAEA027DB45036E2053A0844FF825971FA617817B00CDD37CCC",
+                      "sha256":  "211873ED378C79EDA8DCCF3416FBE1E06F0809B03634B34ED3B35B77566BF6D1",
                       "size":  29072,
                       "layer":  "core"
                   },
@@ -1323,6 +1359,12 @@
                       "path":  "MonoBleedingEdge/etc/mono/mconfig/config.xml",
                       "sha256":  "0C56E34C69124510FA8C19E7B4C2CA6C1C4FF460AE19F798DD0CA035809E396D",
                       "size":  25817,
+                      "layer":  "engine"
+                  },
+                  {
+                      "path":  "THIRD_PARTY_NOTICES.txt",
+                      "sha256":  "B64545EAF3607EB2F424DCDD2AD2658B04E4A9FFB9C57878ACFDDCCA35BBE508",
+                      "size":  3666,
                       "layer":  "engine"
                   },
                   {

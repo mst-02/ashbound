@@ -36,6 +36,7 @@ public class WildPredatorAI : MonoBehaviour
     private Vector3 wanderTarget;
     private float wanderTimer = 0f;
     private float attackTimer = 0f;
+    private float callCooldownTimer = 0f;
     private bool provoked = false;
 
     private Transform visualRoot;
@@ -138,6 +139,7 @@ public class WildPredatorAI : MonoBehaviour
         }
 
         if (attackTimer > 0f) attackTimer -= Time.deltaTime;
+        if (callCooldownTimer > 0f) callCooldownTimer -= Time.deltaTime;
 
         bool nightMutated = nightMutation != null && nightMutation.isNightMutated;
 
@@ -190,6 +192,7 @@ public class WildPredatorAI : MonoBehaviour
 
                 Vector3 chaseDir = (cachedPlayer.position - transform.position);
                 chaseDir.y = 0f;
+                TryPlayPredatorCall();
                 if (distToPlayer > 1.85f && chaseDir.sqrMagnitude > 0.01f)
                 {
                     float spd = nightMutated ? chaseSpeed * 1.15f : chaseSpeed;
@@ -243,6 +246,7 @@ public class WildPredatorAI : MonoBehaviour
             {
                 attackTimer = attackCooldown * 1.2f;
                 rig?.TriggerAttack();
+                TryPlayPredatorCall();
                 nearestPrey.TakeHit(transform.position, 1);
                 return;
             }
@@ -268,6 +272,19 @@ public class WildPredatorAI : MonoBehaviour
         if (cachedPlayer == null) return false;
         float r = (nightMutation != null && nightMutation.isNightMutated) ? nightAggroRange : dayAggroRange;
         return Vector3.Distance(transform.position, cachedPlayer.position) <= r;
+    }
+
+    private void TryPlayPredatorCall()
+    {
+        if (callCooldownTimer > 0f) return;
+        callCooldownTimer = Random.Range(4.8f, 8.8f);
+        WildlifeCallKind kind = species switch
+        {
+            PredatorSpecies.Bear => WildlifeCallKind.BearRoar,
+            PredatorSpecies.DesertLion => WildlifeCallKind.LionRoar,
+            _ => WildlifeCallKind.WolfHowl
+        };
+        AshboundAudioManager.PlayWildlifeCallAt(kind, transform.position);
     }
 
     private void MoveStep(Vector3 flatDir, float speed)

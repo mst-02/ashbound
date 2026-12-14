@@ -98,6 +98,12 @@ public class PlayerMovement : MonoBehaviour
     public bool IsSprinting => isSprinting;
     public bool IsCrouching => isCrouching;
     public float CrouchBlend => crouchBlend;
+    public float GaitPhase { get; private set; } = 0f;
+    public int StrideIndex => Mathf.FloorToInt(GaitPhase / Mathf.PI);
+
+    public static bool IsGameplayInputBlocked =>
+        (UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) ||
+        Cursor.lockState != CursorLockMode.Locked;
     public float VerticalVelocity => verticalVelocity;
     public float HorizontalSpeed => currentHorizontalVelocity.magnitude;
 
@@ -179,6 +185,7 @@ public class PlayerMovement : MonoBehaviour
         if (stats != null && stats.lifeState == PlayerLifeState.Dead)
         {
             if (ActiveMount != null) ActiveMount.DismountPlayer(false);
+            ResetMotionOnLock();
             ApplyGravityOnly();
             return;
         }
@@ -186,7 +193,8 @@ public class PlayerMovement : MonoBehaviour
         // Mounted riding still allows [V] camera toggling while LateUpdate handles third-person obstacle collision cleanly after MouseLook
         if (ActiveMount != null)
         {
-            if (!(UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) && Cursor.lockState == CursorLockMode.Locked)
+            ResetMotionOnLock(clearStanceToggles: false);
+            if (!IsGameplayInputBlocked)
             {
                 if (AshboundInput.GetActionDown(GameAction.CameraToggle))
                 {
@@ -195,12 +203,18 @@ public class PlayerMovement : MonoBehaviour
                     IsThirdPersonActive = isThirdPersonCamera;
                 }
             }
+            else
+            {
+                AshboundAudioManager.StopAllMovementLoopsImmediate();
+            }
             return;
         }
 
-        // 2. Isolate movement when UI / Modals / Cursor are open
-        if ((UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) || Cursor.lockState != CursorLockMode.Locked)
+        // 2. Isolate movement & silence motion audio immediately when UI / Modals / Cursor are open
+        if (IsGameplayInputBlocked)
         {
+            ResetMotionOnLock();
+            AshboundAudioManager.StopAllMovementLoopsImmediate();
             ApplyGravityOnly();
             return;
         }
@@ -228,8 +242,10 @@ public class PlayerMovement : MonoBehaviour
     {
         if (!NetworkGameBridge.IsLocalOwner(gameObject)) return;
         if (stats != null && stats.lifeState == PlayerLifeState.Dead) return;
-        if (ActiveMount == null && ((UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) || Cursor.lockState != CursorLockMode.Locked))
+        if (ActiveMount == null && IsGameplayInputBlocked)
         {
+            if (playerCamera != null && enableFOVKick)
+                playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, AshboundInput.FieldOfView, 12f * Time.unscaledDeltaTime);
             if (isDiegeticKneeling || crouchBlend > 0.001f)
             {
                 HandleHeadBobAndFOV();
@@ -443,6 +459,14 @@ public class PlayerMovement : MonoBehaviour
         );
 
         controller.Move(finalMovement * Time.deltaTime);
+
+        // Advance authoritative physical stride phase locked to HorizontalSpeed & grounded state
+        float horizSpd = HorizontalSpeed;
+        if (isGrounded && horizSpd > 0.25f)
+        {
+            float strideRate = Mathf.Clamp(horizSpd * 1.95f, 0f, 13.5f);
+            GaitPhase += Time.deltaTime * strideRate;
+        }
     }
 
     private void HandleSwimmingLocomotion()
@@ -566,13 +590,12 @@ public class PlayerMovement : MonoBehaviour
             float horizontalSpeed = currentHorizontalVelocity.magnitude;
             landingCushion = Mathf.Lerp(landingCushion, 0f, 10f * Time.deltaTime);
 
-            if (isGrounded && horizontalSpeed > 0.4f)
+            if (isGrounded && horizontalSpeed > 0.35f)
             {
-                float freq = isSprinting ? sprintBobFrequency : walkBobFrequency;
-                float amount = isSprinting ? sprintBobAmount : walkBobAmount;
-                bobTimer += Time.deltaTime * freq;
-                float verticalSway = Mathf.Sin(bobTimer) * amount;
-                float horizontalSway = Mathf.Cos(bobTimer * 0.5f) * (amount * 0.6f);
+                float amount = isSprinting ? sprintBobAmount : (isCrouching ? walkBobAmount * 0.55f : walkBobAmount);
+                float bobSin = Mathf.Sin(GaitPhase);
+                float verticalSway = -Mathf.Abs(bobSin) * amount;
+                float horizontalSway = Mathf.Cos(GaitPhase * 0.5f) * (amount * 0.65f);
                 targetBobOffset = new Vector3(horizontalSway, verticalSway - landingCushion, 0f);
             }
             else if (isGrounded)
@@ -743,8 +766,21 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    private void ResetMotionOnLock(bool clearStanceToggles = true)
+    {
+        currentHorizontalVelocity = Vector3.zero;
+        targetSpeed = 0f;
+        isSprinting = false;
+        if (clearStanceToggles)
+        {
+            AshboundInput.ClearStanceToggles();
+            isCrouching = isDiegeticKneeling || HasLowCeilingAbove();
+        }
+    }
+
     private void ApplyGravityOnly()
     {
+        if (controller == null || !controller.enabled) return;
         verticalVelocity += gravity * Time.deltaTime;
         controller.Move(Vector3.up * (verticalVelocity * Time.deltaTime));
     }
@@ -758,6 +794,9 @@ public class PlayerMovement : MonoBehaviour
         transform.position = position;
         currentHorizontalVelocity = Vector3.zero;
         verticalVelocity = 0f;
+        isSprinting = false;
+        GaitPhase = 0f;
+        AshboundAudioManager.StopAllMovementLoopsImmediate();
         if (controller != null) controller.enabled = true;
     }
 }

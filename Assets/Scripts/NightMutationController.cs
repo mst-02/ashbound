@@ -24,6 +24,7 @@ public class NightMutationController : MonoBehaviour
     private Vector3 originalLocalScale = Vector3.one;
     private bool scaleCached = false;
     private bool visualsCached = false;
+    private static float lastNightStingTime = -999f;
 
     void Awake()
     {
@@ -64,6 +65,11 @@ public class NightMutationController : MonoBehaviour
     private void HandlePhaseChanged(TimePhase phase)
     {
         bool night = phase == TimePhase.DarkNight || phase == TimePhase.Sunrise;
+        if (phase == TimePhase.DarkNight && Time.unscaledTime - lastNightStingTime > 8f)
+        {
+            lastNightStingTime = Time.unscaledTime;
+            AshboundAudioManager.PlayNightStingSound();
+        }
         SetMutated(night);
     }
 

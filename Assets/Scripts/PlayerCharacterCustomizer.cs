@@ -465,9 +465,17 @@ public class PlayerCharacterCustomizer : MonoBehaviour
             visualRoot.localRotation = Quaternion.Slerp(visualRoot.localRotation, Quaternion.Euler(0f, targetYaw, 0f), dt * 10f);
         }
 
-        // Compute gait phase from live horizontal speed
-        float strideRate = Mathf.Clamp(speed * 1.95f, 0f, 13.5f);
-        if (speed > 0.2f && grounded) gaitPhase += dt * strideRate;
+        // Compute gait phase synced directly with PlayerMovement stride & footsteps
+        if (cachedMovement != null)
+        {
+            speed = PlayerMovement.IsGameplayInputBlocked ? 0f : speed;
+            gaitPhase = cachedMovement.GaitPhase;
+        }
+        else if (speed > 0.2f && grounded)
+        {
+            float strideRate = Mathf.Clamp(speed * 1.95f, 0f, 13.5f);
+            gaitPhase += dt * strideRate;
+        }
         float moveWeight = Mathf.Clamp01(speed / 4.2f);
 
         float swing = Mathf.Sin(gaitPhase) * (34f * moveWeight + (speed > 5.5f ? 14f : 0f));

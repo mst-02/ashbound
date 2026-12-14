@@ -1,0 +1,75 @@
+ASHBOUND - THIRD-PARTY SOFTWARE NOTICES AND LICENSES
+=======================================================
+
+Ashbound incorporates the following open-source libraries that are licensed under
+permissive terms compatible with commercial distribution (including Steam).
+GPL tools referenced during development (such as Audacity, Blockbench, or Material
+Maker) are used strictly offline to author standalone assets and are NOT linked or
+distributed in any game executable or runtime binary.
+
+------------------------------------------------------------------------
+1. URP Volumetric Fog (Unity-URP-Volumetric-Light) v0.5.91
+Package: com.cqf.urpvolumetricfog
+Source: https://github.com/CristianQiu/Unity-URP-Volumetric-Light
+License: MIT License
+
+MIT License
+
+Copyright (c) 2024-2026 Cristian Qiu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------
+2. UniTask v2.5.11
+Package: com.cysharp.unitask
+Source: https://github.com/Cysharp/UniTask
+License: MIT License
+
+The MIT License (MIT)
+
+Copyright (c) 2019 Yoshifumi Kawai / Cysharp, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------
+3. Unity Netcode for GameObjects v2.14.0 & Unity Engine Packages
+Package: com.unity.netcode.gameobjects
+License: Unity Companion License (Unity Technologies)
+URL: https://unity.com/legal/licenses/unity-companion-license
+
+------------------------------------------------------------------------
+4. Royalty-Free CC0 Audio & Asset Resources
+Sound effects under Resources/Audio/ include original procedural synthesis
+and CC0 1.0 Public Domain environmental recordings (Kenney / Freesound CC0).

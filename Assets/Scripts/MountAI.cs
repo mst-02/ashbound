@@ -145,12 +145,13 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
             return;
         }
 
-        if ((UIManager.Instance != null && UIManager.Instance.IsAnyModalOpen) || Cursor.lockState != CursorLockMode.Locked)
+        if (PlayerMovement.IsGameplayInputBlocked)
         {
             CurrentMountSpeed = 0f;
             IsGalloping = false;
             SyncRiderOnSaddle();
             AnimateGait(0f);
+            AshboundAudioManager.StopAllMovementLoopsImmediate();
             return;
         }
 
@@ -455,6 +456,9 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         }
 
         IsMounted = false;
+        CurrentMountSpeed = 0f;
+        IsGalloping = false;
+        AshboundAudioManager.StopAllMovementLoopsImmediate();
         if (PlayerMovement.ActiveMount == this) PlayerMovement.ActiveMount = null;
         riderTransform = null;
         riderStats = null;
@@ -551,6 +555,8 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
             transform.position = p;
         }
     }
+
+    public int MountStrideIndex => Mathf.FloorToInt(gaitTimer / Mathf.PI);
 
     private void AnimateGait(float speed)
     {

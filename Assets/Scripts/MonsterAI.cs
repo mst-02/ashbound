@@ -298,6 +298,7 @@ public class MonsterAI : MonoBehaviour
                 playerStats.TakeDamage(damage, knockbackOnPlayer, $"Slain by {gameObject.name}");
                 lastAttackTime = Time.time;
                 animRig?.TriggerAttack();
+                AshboundAudioManager.PlayMonsterRoarAt(transform.position);
                 Debug.Log($"[{gameObject.name}] Attacked player for {damage} damage!");
             }
         }

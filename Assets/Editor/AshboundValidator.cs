@@ -38,6 +38,7 @@ public static class AshboundValidator
 
         AshboundPhase2CookPotSetup.SetupCookingPotMenu(silent: true);
         AshboundPhase3WoodSetup.SetupWoodAssets(true);
+        AshboundVolumetricSetup.EnsureVolumetricFogFeature(silent: true);
         int missingFixedScripts = AuditAndCleanScenes();
         int generatedIcons = EnsureAllItemAndBuildableIcons();
 
@@ -68,6 +69,7 @@ public static class AshboundValidator
         AshboundDestructibleMeshSetup.EnsureReadableMeshes();
         AshboundPhase2CookPotSetup.SetupCookingPotMenu(silent: true);
         AshboundPhase3WoodSetup.SetupWoodAssets(true);
+        AshboundVolumetricSetup.EnsureVolumetricFogFeature(silent: true);
         int missingFixedScripts = AuditAndCleanScenes();
         int generatedIcons = EnsureAllItemAndBuildableIcons();
 

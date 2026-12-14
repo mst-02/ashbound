@@ -37,6 +37,7 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
     {
         if (currentHealth >= maxHealth) return;
         currentHealth = Mathf.Min(maxHealth, currentHealth + Mathf.Max(1f, amount));
+        AshboundAudioManager.PlayRepairPingSound();
         AshboundVfxAndAnim.PlayPulseBounce(this, transform, 1.06f, 0.18f);
         UIManager.Instance?.ShowTemporaryPrompt($"🔨 Repaired {buildData?.buildableName ?? "Structure"} ({Mathf.RoundToInt(currentHealth)}/{Mathf.RoundToInt(maxHealth)} HP)", 1.8f);
     }
@@ -106,6 +107,7 @@ public class BuildableStructure : MonoBehaviour, IInteractable, IUpgradable
         nextBs.currentHealth = nextBs.maxHealth;
 
         AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
+        AshboundAudioManager.PlayRepairPingSound();
         AshboundVfxAndAnim.PlayPulseBounce(nextBs, upgradedObj.transform, 1.14f, 0.28f);
         AshboundVfxAndAnim.SpawnImpactBurst(transform.position + Vector3.up * 1.1f, Vector3.up,
             toIron ? new Color(0.75f, 0.85f, 1.0f) : new Color(0.65f, 0.65f, 0.62f), Color.white, 14, 3.6f, 0.08f);

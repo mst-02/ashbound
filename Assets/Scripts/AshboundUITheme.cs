@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
@@ -89,6 +90,7 @@ public static class AshboundUITheme
         {
             StyleModernText(t, TextPrimary, true);
         }
+        if (btn.GetComponent<AshboundUIHoverRelay>() == null) btn.gameObject.AddComponent<AshboundUIHoverRelay>();
     }
 
     public static void StyleGlassPanel(GameObject go, Color? bgColor = null, Color? borderColor = null, float borderPx = 1.5f)
@@ -149,6 +151,7 @@ public static class AshboundUITheme
         {
             StyleModernText(t, TextPrimary, true);
         }
+        if (btn.GetComponent<AshboundUIHoverRelay>() == null) btn.gameObject.AddComponent<AshboundUIHoverRelay>();
     }
 
     public static void StyleModernText(Text t, Color? col = null, bool addShadow = true)
@@ -238,5 +241,17 @@ public static class AshboundUITheme
             yield return null;
         }
         if (target != null) target.localScale = Vector3.one;
+    }
+}
+
+public class AshboundUIHoverRelay : MonoBehaviour, IPointerEnterHandler
+{
+    private static float lastHoverTime = -999f;
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (Time.unscaledTime - lastHoverTime < 0.06f) return;
+        lastHoverTime = Time.unscaledTime;
+        AshboundAudioManager.PlayUIHover();
     }
 }

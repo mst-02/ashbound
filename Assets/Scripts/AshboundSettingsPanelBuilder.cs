@@ -56,6 +56,7 @@ public class AshboundSettingsPanelUI : MonoBehaviour
     private Button fpsLimitBtn;
     private Button detailLevelBtn;
     private Button activeBubbleBtn;
+    private Button volumetricFogBtn;
     private Button fullscreenBtn;
     private Button vsyncBtn;
 
@@ -544,7 +545,7 @@ public class AshboundSettingsPanelUI : MonoBehaviour
                 }, pill: true);
         }
 
-        fpsLimitBtn = CreateOptionCycleRow(panel.transform, 94f, "FPS Limit", () =>
+        fpsLimitBtn = CreateOptionCycleRow(panel.transform, 102f, "FPS Limit", () =>
         {
             int idx = System.Array.IndexOf(FpsOptions, AshboundInput.TargetFps);
             int next = FpsOptions[(idx + 1 + FpsOptions.Length) % FpsOptions.Length];
@@ -552,14 +553,14 @@ public class AshboundSettingsPanelUI : MonoBehaviour
             RefreshAllValues();
         });
 
-        detailLevelBtn = CreateOptionCycleRow(panel.transform, 40f, "Model & Shadows", () =>
+        detailLevelBtn = CreateOptionCycleRow(panel.transform, 56f, "Model & Shadows", () =>
         {
             int next = (AshboundInput.DetailLevel + 1) % DetailLabels.Length;
             AshboundInput.SetDetailLevel(next);
             RefreshAllValues();
         });
 
-        activeBubbleBtn = CreateOptionCycleRow(panel.transform, -14f, "Active World Bubble", () =>
+        activeBubbleBtn = CreateOptionCycleRow(panel.transform, 10f, "Active World Bubble", () =>
         {
             int bestIdx = 1;
             float bestDiff = float.MaxValue;
@@ -572,13 +573,19 @@ public class AshboundSettingsPanelUI : MonoBehaviour
             RefreshAllValues();
         });
 
-        fullscreenBtn = CreateOptionCycleRow(panel.transform, -68f, "Fullscreen", () =>
+        volumetricFogBtn = CreateOptionCycleRow(panel.transform, -36f, "Volumetric Fog", () =>
+        {
+            AshboundInput.SetVolumetricFogEnabled(!AshboundInput.VolumetricFogEnabled);
+            RefreshAllValues();
+        });
+
+        fullscreenBtn = CreateOptionCycleRow(panel.transform, -82f, "Fullscreen", () =>
         {
             AshboundInput.SetVideoSettings(AshboundInput.QualityTier, !AshboundInput.Fullscreen, AshboundInput.VSyncEnabled);
             RefreshAllValues();
         });
 
-        vsyncBtn = CreateOptionCycleRow(panel.transform, -122f, "VSync", () =>
+        vsyncBtn = CreateOptionCycleRow(panel.transform, -128f, "VSync", () =>
         {
             AshboundInput.SetVideoSettings(AshboundInput.QualityTier, AshboundInput.Fullscreen, !AshboundInput.VSyncEnabled);
             RefreshAllValues();
@@ -651,6 +658,11 @@ public class AshboundSettingsPanelUI : MonoBehaviour
         }
         SetButtonTextAndColor(activeBubbleBtn, BubbleLabels[bIdx],
             bIdx == 0 ? AshboundUITheme.EmeraldOk : (bIdx == 1 ? AshboundUITheme.FrostCyan : AshboundUITheme.EmberFlame));
+
+        bool lowTierBlocksVol = AshboundInput.QualityTier == 0 || AshboundInput.DetailLevel == 0;
+        string volTxt = lowTierBlocksVol ? "Off (Low Tier)" : (AshboundInput.VolumetricFogEnabled ? "On" : "Off");
+        Color volCol = (!lowTierBlocksVol && AshboundInput.VolumetricFogEnabled) ? AshboundUITheme.EmeraldOk : new Color(0.20f, 0.22f, 0.27f);
+        SetButtonTextAndColor(volumetricFogBtn, volTxt, volCol);
 
         SetButtonTextAndColor(fullscreenBtn, AshboundInput.Fullscreen ? "On" : "Off",
             AshboundInput.Fullscreen ? AshboundUITheme.EmeraldOk : new Color(0.20f, 0.22f, 0.27f));

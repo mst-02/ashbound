@@ -225,6 +225,7 @@ public class CaveMonsterAI : MonoBehaviour
                 {
                     attackTimer = 1.85f;
                     rig?.TriggerAttack();
+                    AshboundAudioManager.PlayMonsterRoarAt(transform.position);
                     ps?.TakeDamage(attackDamage, (cachedPlayer.position - transform.position).normalized, monsterTitle);
                 }
                 return;

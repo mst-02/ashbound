@@ -82,6 +82,7 @@ public static class AshboundInput
     private const string PrefTargetFps = "Ashbound_TargetFps";
     private const string PrefSimRadius = "Ashbound_SimRadius";
     private const string PrefDetailLevel = "Ashbound_DetailLevel";
+    private const string PrefVolumetricFog = "Ashbound_VolumetricFog";
 
     private static readonly Dictionary<GameAction, KeyCode> bindings = new Dictionary<GameAction, KeyCode>();
     private static bool initialized = false;
@@ -109,6 +110,7 @@ public static class AshboundInput
     public static int TargetFps { get; private set; } = 60;
     public static float ActiveBubbleRadius { get; private set; } = 150f;
     public static int DetailLevel { get; private set; } = 1; // 0=Simple, 1=Standard, 2=High
+    public static bool VolumetricFogEnabled { get; private set; } = true;
 
     // Live Hold/Click runtime state
     private static bool crouchToggleState = false;
@@ -154,6 +156,7 @@ public static class AshboundInput
         TargetFps = PlayerPrefs.GetInt(PrefTargetFps, 60);
         ActiveBubbleRadius = Mathf.Clamp(PlayerPrefs.GetFloat(PrefSimRadius, 150f), 60f, 240f);
         DetailLevel = Mathf.Clamp(PlayerPrefs.GetInt(PrefDetailLevel, 1), 0, 2);
+        VolumetricFogEnabled = PlayerPrefs.GetInt(PrefVolumetricFog, 1) == 1;
 
         ApplyAudioAndVideoRuntime();
     }
@@ -446,6 +449,16 @@ public static class AshboundInput
         OnSettingsChanged?.Invoke();
     }
 
+    public static void SetVolumetricFogEnabled(bool enabled)
+    {
+        EnsureInitialized();
+        VolumetricFogEnabled = enabled;
+        PlayerPrefs.SetInt(PrefVolumetricFog, enabled ? 1 : 0);
+        PlayerPrefs.Save();
+        ApplyAudioAndVideoRuntime();
+        OnSettingsChanged?.Invoke();
+    }
+
     public static void ApplyAudioAndVideoRuntime()
     {
         AudioListener.volume = Muted ? 0f : MasterVolume;
@@ -518,6 +531,7 @@ public static class AshboundInput
             Screen.fullScreen = Fullscreen;
 
         AshboundPerformanceOptimizer.NotifySettingsUpdated();
+        AshboundAtmosphereVolumetrics.NotifySettingsChanged();
     }
 
     public static void ResetAllToDefaults()
@@ -547,6 +561,7 @@ public static class AshboundInput
         QualityTier = 2;
         Fullscreen = true;
         VSyncEnabled = true;
+        VolumetricFogEnabled = true;
 
         PlayerPrefs.SetInt(PrefCrouchToggle, 0);
         PlayerPrefs.SetInt(PrefSprintToggle, 0);
@@ -564,6 +579,7 @@ public static class AshboundInput
         PlayerPrefs.SetInt(PrefQualityTier, QualityTier);
         PlayerPrefs.SetInt(PrefFullscreen, 1);
         PlayerPrefs.SetInt(PrefVSync, 1);
+        PlayerPrefs.SetInt(PrefVolumetricFog, 1);
         PlayerPrefs.Save();
 
         crouchToggleState = false;

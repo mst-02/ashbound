@@ -1,8 +1,8 @@
 {
-    "version":  "1.7.0",
-    "tag":  "v1.7.0",
+    "version":  "1.8.0",
+    "tag":  "v1.8.0",
     "assetName":  "Ashbound_Standalone_Win64.zip",
-    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.7.0/Ashbound_Standalone_Win64.zip",
-    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.7.0/build_manifest.json",
-    "notes":  "Cave V8 Geometry Fix: Dry underground Shovel Cave (no water leak, no surface slab), smooth continuous descent ramps, wider inner crouch/crevice passages, and plugged Pickaxe hill opening"
+    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.8.0/Ashbound_Standalone_Win64.zip",
+    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.8.0/build_manifest.json",
+    "notes":  "v1.8.0: Movement-Synced Audio \u0026 Modal State Fixes (Backpack/Book/Map/Pause immediately silence footsteps, 40s walk-clip PlayOneShot overlap fixed, 1:1 Player \u0026 Mount gait/bob/audio phase lock, 3D raycast wall occlusion + cave reverb, wildlife/predator/monster/repair/hover/night-fall sounds); Commercial-Safe MIT Integration (Unity-URP-Volumetric-Light with biome/cave/campfire volumetric rays + Video toggle, UniTask async core, THIRD_PARTY_NOTICES.txt)."
 }

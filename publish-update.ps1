@@ -132,6 +132,11 @@ if (-not (Test-Path $exeFile)) {
     throw "Build executable missing at $exeFile"
 }
 
+$noticesFile = Join-Path $PSScriptRoot "THIRD_PARTY_NOTICES.txt"
+if (Test-Path $noticesFile) {
+    Copy-Item -Path $noticesFile -Destination (Join-Path $BuildDir "THIRD_PARTY_NOTICES.txt") -Force
+}
+
 # 3. Hash all runtime files and generate Delta Layers + Patch ZIP + Full ZIP
 Write-Host "Hashing build files & packaging Delta Layers..." -ForegroundColor Yellow
 $currEntries = Get-RuntimeFileEntries $BuildDir

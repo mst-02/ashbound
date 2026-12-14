@@ -162,10 +162,17 @@ public class PlayerCombat : MonoBehaviour
             return;
         }
 
-        // Only handle gameplay inputs if cursor is locked (gameplay view)
-        if (Cursor.lockState != CursorLockMode.Locked)
+        // Only handle gameplay inputs if cursor is locked & no modal UI is open
+        if (PlayerMovement.IsGameplayInputBlocked)
         {
             IsBlocking = false;
+            torchIgniteHoldTimer = 0f;
+            ClearConsumeVisuals();
+            if (activeFishingRoutine != null)
+            {
+                StopCoroutine(activeFishingRoutine);
+                activeFishingRoutine = null;
+            }
             return;
         }
 
@@ -747,7 +754,7 @@ public class PlayerCombat : MonoBehaviour
         GetComponentInParent<PlayerCharacterCustomizer>()?.TriggerAttackPose(isChoppingTool, 0.36f);
         if (isChoppingTool) animRig?.TriggerChop();
         else animRig?.TriggerAttack();
-        AshboundAudioManager.PlaySwingWhooshSound();
+        StartCoroutine(PlaySwingWhooshDelayed(0.08f));
 
         // Aim strictly IN FRONT of the Hero's eye/torso along camera crosshair (never hit trees/objects behind your back!)
         Vector3 camFwd = playerCamera.forward;
@@ -1117,11 +1124,13 @@ public class PlayerCombat : MonoBehaviour
         }
 
         UIManager.Instance?.ShowTemporaryPrompt("🎣 Line cast! Waiting for a bite...", 2.0f);
+        AshboundAudioManager.PlayFishingCastSound();
         yield return new WaitForSeconds(2.1f);
         ItemData rawFish = AshboundAssetRegistry.GetItem("raw_fish");
         if (rawFish != null && Inventory.Instance != null)
         {
             Inventory.Instance.AddItemReturningAdded(rawFish, 1);
+            AshboundAudioManager.PlayWaterSplash();
             AshboundAudioManager.PlayPickupSound();
             UIManager.Instance?.ShowTemporaryPrompt("🐟 Caught a Fresh Fish with your Fishing Rod!", 2.4f);
         }
@@ -1153,7 +1162,7 @@ public class PlayerCombat : MonoBehaviour
                         heal = 70f;
 
                     bs.Repair(heal);
-                    AshboundAudioManager.PlayToolImpact(ToolImpactKind.BuildThud);
+                    AshboundAudioManager.PlayRepairPingSound();
                 }
                 else
                 {
@@ -2036,6 +2045,13 @@ public class PlayerCombat : MonoBehaviour
 
         handAnchor.localPosition = Vector3.Lerp(handAnchor.localPosition, targetPos, 14f * Time.deltaTime);
         handAnchor.localRotation = Quaternion.Slerp(handAnchor.localRotation, targetRot, 14f * Time.deltaTime);
+    }
+
+    private IEnumerator PlaySwingWhooshDelayed(float delaySeconds)
+    {
+        yield return new WaitForSeconds(delaySeconds);
+        if (!PlayerMovement.IsGameplayInputBlocked)
+            AshboundAudioManager.PlaySwingWhooshSound();
     }
 
     private IEnumerator PickAttackRoutine(ItemData tool)

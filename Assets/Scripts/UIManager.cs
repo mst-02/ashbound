@@ -139,11 +139,14 @@ public class UIManager : MonoBehaviour
         (settingsModal != null && settingsModal.activeSelf) ||
         (inventoryModal != null && inventoryModal.activeSelf) ||
         (survivalBookModal != null && survivalBookModal.activeSelf) ||
+        (victoryPanel != null && victoryPanel.activeSelf) ||
         DiegeticBookController.IsOpen ||
         DiegeticStoryBoardReader.IsOpen ||
         DiegeticBackpackController.IsOpen ||
         (deathModal != null && deathModal.activeSelf) ||
-        (WorldMapUI.Instance != null && WorldMapUI.Instance.IsOpen);
+        (WorldMapUI.Instance != null && WorldMapUI.Instance.IsOpen) ||
+        (GameManager.Instance != null && (GameManager.Instance.isGameOver || GameManager.Instance.isVictory)) ||
+        (BuildableEscapeShip.Instance != null && BuildableEscapeShip.Instance.isSailingCutsceneActive);
 
     void Awake()
     {

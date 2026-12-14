@@ -98,6 +98,7 @@ public static class AshboundDiscoveryManager
         string hint = GetDiscoveryTip(id, item.itemName);
         if (!string.IsNullOrEmpty(hint) && Application.isPlaying)
         {
+            AshboundAudioManager.PlayDiscoveryUnlockSound();
             UIManager.Instance?.ShowTemporaryPrompt($"📖 Field Book Updated: {hint}", 4.0f);
         }
         OnDiscoveryUnlocked?.Invoke(id);
