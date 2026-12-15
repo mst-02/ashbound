@@ -1,8 +1,8 @@
 {
-    "version":  "1.8.0",
-    "tag":  "v1.8.0",
+    "version":  "1.8.1",
+    "tag":  "v1.8.1",
     "assetName":  "Ashbound_Standalone_Win64.zip",
-    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.8.0/Ashbound_Standalone_Win64.zip",
-    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.8.0/build_manifest.json",
-    "notes":  "v1.8.0: Movement-Synced Audio \u0026 Modal State Fixes (Backpack/Book/Map/Pause immediately silence footsteps, 40s walk-clip PlayOneShot overlap fixed, 1:1 Player \u0026 Mount gait/bob/audio phase lock, 3D raycast wall occlusion + cave reverb, wildlife/predator/monster/repair/hover/night-fall sounds); Commercial-Safe MIT Integration (Unity-URP-Volumetric-Light with biome/cave/campfire volumetric rays + Video toggle, UniTask async core, THIRD_PARTY_NOTICES.txt)."
+    "downloadUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.8.1/Ashbound_Standalone_Win64.zip",
+    "manifestUrl":  "https://github.com/mst-02/ashbound/releases/download/v1.8.1/build_manifest.json",
+    "notes":  "v1.8.1: Clean Sand Shore Audio \u0026 Parchment Book Flip, Soft Main Menu Lighting, Book Hands Grip Fix, Full Save Sync (Pickups/Chests/Barrels/RainCollectors/Mounts/Discoveries), Cave/Drop Non-Overlap \u0026 Creature HealthBars, Horse Saddle \u0026 Realistic Gait Fix, Snappy Player Movement, Purifying Butcher Knife, Left Armor \u0026 Stats Paperdoll (+MaxHP Bonus) \u0026 Floating Mouse Hover Tooltip."
 }
