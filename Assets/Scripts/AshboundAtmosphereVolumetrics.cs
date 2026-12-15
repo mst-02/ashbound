@@ -139,7 +139,9 @@ public class AshboundAtmosphereVolumetrics : MonoBehaviour
         if (fogComp == null) return;
         AshboundInput.EnsureInitialized();
 
-        bool allowVolumetrics = AshboundInput.VolumetricFogEnabled
+        bool isMenu = string.Equals(SceneManager.GetActiveScene().name, "MainMenu", System.StringComparison.OrdinalIgnoreCase);
+        bool allowVolumetrics = !isMenu
+            && AshboundInput.VolumetricFogEnabled
             && AshboundInput.QualityTier >= 1
             && AshboundInput.DetailLevel >= 1;
 
@@ -160,6 +162,12 @@ public class AshboundAtmosphereVolumetrics : MonoBehaviour
         EnsureCameraPostProcessing();
 
         bool isMenu = string.Equals(SceneManager.GetActiveScene().name, "MainMenu", System.StringComparison.OrdinalIgnoreCase);
+        if (isMenu)
+        {
+            if (fogComp.enabled.value) fogComp.enabled.value = false;
+            if (globalVolume != null && globalVolume.enabled) globalVolume.enabled = false;
+            return;
+        }
         float targetDensity = 0.09f;
         float targetDistance = 105f;
         float targetScattering = 0.18f;
@@ -167,15 +175,6 @@ public class AshboundAtmosphereVolumetrics : MonoBehaviour
         float targetBaseH = 0f;
         Color targetTint = new Color(0.86f, 0.92f, 0.98f, 1f);
 
-        if (isMenu)
-        {
-            targetDensity = 0.14f;
-            targetDistance = 58f;
-            targetScattering = 0.26f;
-            targetMaxH = 26f;
-            targetTint = new Color(0.72f, 0.78f, 0.88f, 1f);
-        }
-        else
         {
             Vector3 refPos = PlayerStats.LocalPlayer != null
                 ? PlayerStats.LocalPlayer.transform.position

@@ -227,7 +227,7 @@ public class BiomeBirdAI : MonoBehaviour
         if (isDead) return;
         isDead = true;
 
-        bool mutated = nightMutation != null && nightMutation.isNightMutated;
+        bool mutated = nightMutation != null && nightMutation.isNightMutated && !PlayerCombat.IsLocalPlayerHoldingPurifyingKnife();
         ItemData meat = mutated
             ? MeatDataHelper.GetMeatItem(MeatSpecies.Poultry, MeatState.Corrupted)
             : MeatDataHelper.GetMeatItem(MeatSpecies.Poultry, MeatState.Raw);

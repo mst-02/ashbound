@@ -579,7 +579,8 @@ public class Fish : MonoBehaviour, IInteractable
 
     public void CollectFish()
     {
-        ItemData yieldItem = (nightMutation != null && nightMutation.isNightMutated)
+        bool corrupted = nightMutation != null && nightMutation.isNightMutated && !PlayerCombat.IsLocalPlayerHoldingPurifyingKnife();
+        ItemData yieldItem = corrupted
             ? (MeatDataHelper.GetMeatItem(MeatSpecies.Fish, MeatState.Corrupted) ?? fishItemData)
             : (MeatDataHelper.GetMeatItem(MeatSpecies.Fish, MeatState.Raw) ?? fishItemData);
 

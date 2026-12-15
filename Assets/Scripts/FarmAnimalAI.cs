@@ -560,7 +560,7 @@ public class FarmAnimalAI : MonoBehaviour, IInteractable
         if (isDead) return;
         isDead = true;
 
-        bool mutated = nightMutation != null && nightMutation.isNightMutated;
+        bool mutated = nightMutation != null && nightMutation.isNightMutated && !PlayerCombat.IsLocalPlayerHoldingPurifyingKnife();
         MeatSpecies meatSpecies = species == FarmAnimalSpecies.Cow ? MeatSpecies.Beef : MeatSpecies.Game;
         ItemData meat = mutated
             ? MeatDataHelper.GetMeatItem(meatSpecies, MeatState.Corrupted)

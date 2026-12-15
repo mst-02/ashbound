@@ -174,7 +174,7 @@ public class Island1Completer : MonoBehaviour
 
         // Spawn pickable Shovel next to the wreck cargo crate so players can excavate Cave #2
         ItemData shovelItem = AshboundAssetRegistry.GetItem("shovel");
-        if (shovelItem != null && shovelItem.worldDropPrefab != null)
+        if (shovelItem != null && shovelItem.worldDropPrefab != null && !AshboundSaveSystem.IsPersistentPickupCollected("Island1_Wreck_Shovel"))
         {
             Vector3 shPos = FindNearestDryShoreSpot(new Vector2(wreckPos.x + 2.4f, wreckPos.z + 3.4f), 1.0f, 5.0f);
             GameObject shGo = Instantiate(shovelItem.worldDropPrefab, wreckSite.transform);
@@ -185,6 +185,7 @@ public class Island1Completer : MonoBehaviour
             WorldPickup wp = shGo.GetComponent<WorldPickup>() ?? shGo.AddComponent<WorldPickup>();
             wp.itemData = shovelItem;
             wp.amount = 1;
+            wp.persistentPickupId = "Island1_Wreck_Shovel";
         }
 
         // Soft warm Wreck Lantern so players spot the corpse & chest easily at dusk/night

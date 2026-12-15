@@ -14,6 +14,22 @@ public class AshboundSaveSystem : MonoBehaviour
 {
     public static bool PendingLoadSave { get; set; }
     private static AshboundSaveSystem instance;
+    private static readonly HashSet<string> collectedPersistentIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    public static void ResetSessionPersistentTracking()
+    {
+        collectedPersistentIds.Clear();
+    }
+
+    public static void MarkPersistentPickupCollected(string id)
+    {
+        if (!string.IsNullOrEmpty(id)) collectedPersistentIds.Add(id);
+    }
+
+    public static bool IsPersistentPickupCollected(string id)
+    {
+        return !string.IsNullOrEmpty(id) && collectedPersistentIds.Contains(id);
+    }
 
     private static string SaveFilePath =>
         Path.Combine(Application.persistentDataPath, "ashbound_save.json");
@@ -89,6 +105,30 @@ public class AshboundSaveSystem : MonoBehaviour
     }
 
     [Serializable]
+    public class SavedContainerData
+    {
+        public Vector3 position;
+        public List<SavedSlotData> items = new List<SavedSlotData>();
+    }
+
+    [Serializable]
+    public class SavedRainCollectorData
+    {
+        public Vector3 position;
+        public int charges;
+        public float fillTimer;
+    }
+
+    [Serializable]
+    public class SavedMountData
+    {
+        public int species;
+        public Vector3 position;
+        public float yaw;
+        public List<SavedSlotData> cargo = new List<SavedSlotData>();
+    }
+
+    [Serializable]
     public class AshboundSaveData
     {
         public int saveVersion = 1;
@@ -105,10 +145,17 @@ public class AshboundSaveSystem : MonoBehaviour
         public bool hasPackedCampfire;
         public float packedCampfireFuel;
         public int packedCampfireLevel;
+        public bool hasArmorTint;
+        public Color armorTint = Color.white;
 
         public int currentDay;
         public float currentTimeInCycle;
         public bool sailorLighterClaimed;
+        public bool wreckChestOpened;
+
+        public List<string> collectedPersistentPickups = new List<string>();
+        public List<string> discoveredItems = new List<string>();
+        public List<SavedDigCaveData> pickaxeCaves = new List<SavedDigCaveData>();
 
         public int activeHotbarIndex;
         public List<SavedSlotData> hotbarSlots = new List<SavedSlotData>();
@@ -123,6 +170,10 @@ public class AshboundSaveSystem : MonoBehaviour
         public List<SavedBridgeData> bridges = new List<SavedBridgeData>();
         public List<SavedDigCaveData> digCaves = new List<SavedDigCaveData>();
         public List<SavedFarmPlotData> farmPlots = new List<SavedFarmPlotData>();
+        public List<SavedContainerData> chests = new List<SavedContainerData>();
+        public List<SavedContainerData> barrels = new List<SavedContainerData>();
+        public List<SavedRainCollectorData> rainCollectors = new List<SavedRainCollectorData>();
+        public List<SavedMountData> mounts = new List<SavedMountData>();
         public SavedEscapeShipData escapeShip = new SavedEscapeShipData();
     }
 
@@ -208,6 +259,8 @@ public class AshboundSaveSystem : MonoBehaviour
                 data.hasPackedCampfire = ps.hasPackedCampfireState;
                 data.packedCampfireFuel = ps.packedCampfireFuel;
                 data.packedCampfireLevel = ps.packedCampfireLevel;
+                data.hasArmorTint = ps.hasArmorTint;
+                data.armorTint = ps.equippedArmorTint;
             }
 
             if (BiomeAtmosphereAndSurvival.Instance != null)
@@ -221,6 +274,10 @@ public class AshboundSaveSystem : MonoBehaviour
 
             SailorIntroNote note = FindAnyObjectByType<SailorIntroNote>();
             if (note != null) data.sailorLighterClaimed = note.lighterClaimed;
+            WreckChestInteractable wreckChest = FindAnyObjectByType<WreckChestInteractable>();
+            if (wreckChest != null) data.wreckChestOpened = wreckChest.IsOpened;
+            data.collectedPersistentPickups.AddRange(collectedPersistentIds);
+            data.discoveredItems.AddRange(AshboundDiscoveryManager.GetDiscoveredSnapshot());
 
             Inventory inv = Inventory.Instance;
             if (inv != null)
@@ -302,6 +359,17 @@ public class AshboundSaveSystem : MonoBehaviour
                 });
             }
 
+            foreach (var pc in FindObjectsByType<PickaxeCaveSeal>(FindObjectsSortMode.None))
+            {
+                if (pc == null) continue;
+                data.pickaxeCaves.Add(new SavedDigCaveData
+                {
+                    position = pc.transform.position,
+                    currentDigs = pc.currentHits,
+                    isCleared = pc.isCleared
+                });
+            }
+
             foreach (var fp in FarmPlotInteractable.AllPlots)
             {
                 if (fp == null) continue;
@@ -313,6 +381,56 @@ public class AshboundSaveSystem : MonoBehaviour
                     growthProgress = fp.growthProgress,
                     moistureSeconds = fp.moistureSeconds
                 });
+            }
+
+            foreach (var chest in FindObjectsByType<StorageChestInteractable>(FindObjectsSortMode.None))
+            {
+                if (chest == null) continue;
+                var sc = new SavedContainerData { position = chest.transform.position };
+                foreach (var s in chest.storedItems)
+                {
+                    if (s != null && s.item != null && s.quantity > 0) sc.items.Add(ToSavedSlot(s));
+                }
+                data.chests.Add(sc);
+            }
+
+            foreach (var barrel in FindObjectsByType<BarrelStorage>(FindObjectsSortMode.None))
+            {
+                if (barrel == null) continue;
+                var sb = new SavedContainerData { position = barrel.transform.position };
+                if (barrel.storedItem != null && barrel.storedCount > 0)
+                    sb.items.Add(new SavedSlotData { itemId = barrel.storedItem.itemId, quantity = barrel.storedCount });
+                data.barrels.Add(sb);
+            }
+
+            foreach (var rc in RainCollectorInteractable.AllCollectors)
+            {
+                if (rc == null) continue;
+                data.rainCollectors.Add(new SavedRainCollectorData
+                {
+                    position = rc.transform.position,
+                    charges = rc.waterCharges,
+                    fillTimer = rc.CurrentFillTimer
+                });
+            }
+
+            foreach (var m in MountAI.AllMounts)
+            {
+                if (m == null) continue;
+                var sm = new SavedMountData
+                {
+                    species = (int)m.species,
+                    position = m.transform.position,
+                    yaw = m.transform.eulerAngles.y
+                };
+                if (m.cargoItems != null)
+                {
+                    foreach (var s in m.cargoItems)
+                    {
+                        if (s != null && s.item != null && s.quantity > 0) sm.cargo.Add(ToSavedSlot(s));
+                    }
+                }
+                data.mounts.Add(sm);
             }
 
             if (BuildableEscapeShip.Instance != null)
@@ -372,6 +490,9 @@ public class AshboundSaveSystem : MonoBehaviour
                 ps.hasPackedCampfireState = data.hasPackedCampfire;
                 ps.packedCampfireFuel = data.packedCampfireFuel;
                 ps.packedCampfireLevel = Mathf.Max(1, data.packedCampfireLevel);
+                ps.hasArmorTint = data.hasArmorTint;
+                ps.equippedArmorTint = data.armorTint;
+                ps.GetComponent<PlayerCharacterCustomizer>()?.BuildOrRefreshVisuals(true);
             }
 
             if (BiomeAtmosphereAndSurvival.Instance != null)
@@ -382,6 +503,40 @@ public class AshboundSaveSystem : MonoBehaviour
 
             SailorIntroNote note = FindAnyObjectByType<SailorIntroNote>();
             if (note != null) note.lighterClaimed = data.sailorLighterClaimed;
+
+            WreckChestInteractable wreckChest = FindAnyObjectByType<WreckChestInteractable>();
+            if (wreckChest != null) wreckChest.RestoreSavedState(data.wreckChestOpened || data.sailorLighterClaimed, data.sailorLighterClaimed);
+
+            collectedPersistentIds.Clear();
+            if (data.collectedPersistentPickups != null)
+            {
+                foreach (string pid in data.collectedPersistentPickups)
+                {
+                    if (!string.IsNullOrEmpty(pid)) collectedPersistentIds.Add(pid);
+                }
+            }
+            if (data.sailorLighterClaimed) collectedPersistentIds.Add("Lighter_1");
+            if (data.discoveredItems != null && data.discoveredItems.Count > 0)
+            {
+                AshboundDiscoveryManager.RestoreFromSave(data.discoveredItems);
+            }
+
+            // Remove any already-claimed pre-placed pickups/lighters/cores cleanly from the scene on Continue
+            foreach (var wp in FindObjectsByType<WorldPickup>(FindObjectsSortMode.None))
+            {
+                if (wp != null && IsPersistentPickupCollected(wp.persistentPickupId))
+                    Destroy(wp.gameObject);
+            }
+            foreach (var lp in FindObjectsByType<LighterWorldPickup>(FindObjectsSortMode.None))
+            {
+                if (lp != null && IsPersistentPickupCollected(lp.PersistentId))
+                    Destroy(lp.gameObject);
+            }
+            foreach (var sc in FindObjectsByType<ShipCorePickup>(FindObjectsSortMode.None))
+            {
+                if (sc != null && IsPersistentPickupCollected(sc.PersistentId))
+                    Destroy(sc.gameObject);
+            }
 
             Inventory inv = Inventory.Instance;
             if (inv != null)
@@ -410,6 +565,11 @@ public class AshboundSaveSystem : MonoBehaviour
                     AshboundAssetRegistry.GetItem(data.equippedOffHandId),
                     AshboundAssetRegistry.GetItem(data.equippedHeadId),
                     AshboundAssetRegistry.GetItem(data.equippedChestId));
+                if (ps != null)
+                {
+                    ps.RecalculateMaxHealthFromEquipment(adjustCurrentHealth: false);
+                    ps.currentHealth = Mathf.Clamp(data.health, 5f, ps.maxHealth);
+                }
             }
 
             // Restore Bridges
@@ -439,6 +599,23 @@ public class AshboundSaveSystem : MonoBehaviour
                         if (dc != null && Vector3.Distance(dc.transform.position, savedCave.position) < 4f)
                         {
                             dc.RestoreSavedDigs(savedCave.currentDigs, savedCave.isCleared);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Restore Pickaxe-Sealed Caves
+            if (data.pickaxeCaves != null)
+            {
+                var pCaves = FindObjectsByType<PickaxeCaveSeal>(FindObjectsSortMode.None);
+                foreach (var savedCave in data.pickaxeCaves)
+                {
+                    foreach (var pc in pCaves)
+                    {
+                        if (pc != null && Vector3.Distance(pc.transform.position, savedCave.position) < 4f)
+                        {
+                            pc.RestoreSavedHits(savedCave.currentDigs, savedCave.isCleared);
                             break;
                         }
                     }
@@ -517,6 +694,116 @@ public class AshboundSaveSystem : MonoBehaviour
                         {
                             fp.RestoreSavedState(savedFp.stateInt, savedFp.seedId, savedFp.growthProgress, savedFp.moistureSeconds);
                             break;
+                        }
+                    }
+                }
+            }
+
+            // Restore Storage Chests, Barrels & Rain Collectors (after structures have been restored)
+            if (data.chests != null && data.chests.Count > 0)
+            {
+                var sceneChests = FindObjectsByType<StorageChestInteractable>(FindObjectsSortMode.None);
+                foreach (var sc in data.chests)
+                {
+                    StorageChestInteractable best = null;
+                    float bestD = 1.6f;
+                    foreach (var ch in sceneChests)
+                    {
+                        if (ch == null) continue;
+                        float d = Vector3.Distance(ch.transform.position, sc.position);
+                        if (d < bestD) { bestD = d; best = ch; }
+                    }
+                    if (best != null)
+                    {
+                        best.storedItems.Clear();
+                        foreach (var s in sc.items)
+                        {
+                            InventorySlot slot = FromSavedSlot(s);
+                            if (slot.item != null && slot.quantity > 0) best.storedItems.Add(slot);
+                        }
+                    }
+                }
+            }
+
+            if (data.barrels != null && data.barrels.Count > 0)
+            {
+                var sceneBarrels = FindObjectsByType<BarrelStorage>(FindObjectsSortMode.None);
+                foreach (var sb in data.barrels)
+                {
+                    BarrelStorage best = null;
+                    float bestD = 1.6f;
+                    foreach (var b in sceneBarrels)
+                    {
+                        if (b == null) continue;
+                        float d = Vector3.Distance(b.transform.position, sb.position);
+                        if (d < bestD) { bestD = d; best = b; }
+                    }
+                    if (best != null)
+                    {
+                        if (sb.items != null && sb.items.Count > 0)
+                        {
+                            InventorySlot s = FromSavedSlot(sb.items[0]);
+                            best.storedItem = s.item;
+                            best.storedCount = s.quantity;
+                        }
+                        else
+                        {
+                            best.storedItem = null;
+                            best.storedCount = 0;
+                        }
+                        best.UpdateVisualStack();
+                    }
+                }
+            }
+
+            if (data.rainCollectors != null && data.rainCollectors.Count > 0)
+            {
+                foreach (var src in data.rainCollectors)
+                {
+                    RainCollectorInteractable best = null;
+                    float bestD = 1.6f;
+                    foreach (var rc in RainCollectorInteractable.AllCollectors)
+                    {
+                        if (rc == null) continue;
+                        float d = Vector3.Distance(rc.transform.position, src.position);
+                        if (d < bestD) { bestD = d; best = rc; }
+                    }
+                    if (best != null) best.RestoreSavedState(src.charges, src.fillTimer);
+                }
+            }
+
+            // Restore Mount positions & Camel cargo
+            if (data.mounts != null && data.mounts.Count > 0)
+            {
+                int idx = 0;
+                foreach (var m in MountAI.AllMounts)
+                {
+                    if (m == null) continue;
+                    SavedMountData match = null;
+                    if (idx < data.mounts.Count && data.mounts[idx].species == (int)m.species)
+                    {
+                        match = data.mounts[idx];
+                    }
+                    else
+                    {
+                        foreach (var sm in data.mounts)
+                        {
+                            if (sm.species == (int)m.species) { match = sm; break; }
+                        }
+                    }
+                    idx++;
+                    if (match != null)
+                    {
+                        m.transform.position = match.position;
+                        m.transform.rotation = Quaternion.Euler(0f, match.yaw, 0f);
+                        if (m.cargoItems != null)
+                        {
+                            m.cargoItems.Clear();
+                            foreach (var cs in match.cargo)
+                            {
+                                InventorySlot slot = FromSavedSlot(cs);
+                                if (slot.item != null && slot.quantity > 0) m.cargoItems.Add(slot);
+                            }
                         }
                     }
                 }

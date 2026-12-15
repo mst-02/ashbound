@@ -87,6 +87,7 @@ public class AshboundMainMenuController : MonoBehaviour
 
         EnsureEventSystem();
         DecorateMainMenuCove();
+        ApplyCleanMenuAtmosphere();
         SpawnHeroShowcase();
         BuildMainMenuUI();
         RefreshModeSelectionUI();
@@ -128,8 +129,8 @@ public class AshboundMainMenuController : MonoBehaviour
 
         if (campfireFlickerLight != null)
         {
-            float flicker = Application.isPlaying ? Mathf.PerlinNoise(Time.time * 5.2f, 0.3f) * 1.35f : 0.7f;
-            campfireFlickerLight.intensity = 3.8f + flicker;
+            float flicker = Application.isPlaying ? Mathf.PerlinNoise(Time.time * 4.8f, 0.3f) * 0.55f : 0.28f;
+            campfireFlickerLight.intensity = 1.65f + flicker;
         }
     }
 
@@ -341,9 +342,51 @@ public class AshboundMainMenuController : MonoBehaviour
 
         if (campfireFlickerLight != null)
         {
-            campfireFlickerLight.color = new Color(1.0f, 0.56f, 0.22f);
-            campfireFlickerLight.intensity = 4.2f;
-            campfireFlickerLight.range = 16f;
+            campfireFlickerLight.color = new Color(1.0f, 0.58f, 0.24f);
+            campfireFlickerLight.intensity = 1.85f;
+            campfireFlickerLight.range = 12f;
+        }
+    }
+
+    private void ApplyCleanMenuAtmosphere()
+    {
+        // Remove volumetric fog / heavy atmospheric glare on the Main Menu while preserving crisp twilight firelight
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = 0.0042f;
+        RenderSettings.fogColor = new Color(0.11f, 0.14f, 0.21f, 1f);
+        RenderSettings.ambientIntensity = 0.85f;
+
+        GameObject duskSun = GameObject.Find("DuskSun");
+        if (duskSun != null)
+        {
+            Light dl = duskSun.GetComponent<Light>();
+            if (dl != null)
+            {
+                dl.intensity = 0.72f;
+                dl.color = new Color(0.95f, 0.64f, 0.42f);
+            }
+        }
+        GameObject campLight = GameObject.Find("CampfireLight");
+        if (campLight != null)
+        {
+            Light cl = campLight.GetComponent<Light>();
+            if (cl != null)
+            {
+                cl.intensity = 1.75f;
+                cl.range = 12f;
+            }
+        }
+        foreach (var vol in FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
+        {
+            if (vol == null || vol.sharedProfile == null) continue;
+            if (vol.sharedProfile.TryGet<UnityEngine.Rendering.Universal.Bloom>(out var bloom))
+            {
+                bloom.intensity.overrideState = true;
+                bloom.intensity.value = 0.12f;
+                bloom.threshold.overrideState = true;
+                bloom.threshold.value = 1.25f;
+            }
         }
     }
 
@@ -987,7 +1030,9 @@ public class AshboundMainMenuController : MonoBehaviour
     {
         if (isBusy) return;
         isBusy = true;
+        AshboundSaveSystem.ResetSessionPersistentTracking();
         AshboundSaveSystem.PendingLoadSave = false;
+        AshboundDiscoveryManager.ResetForNewGame();
         SetStatus($"Launching {AshboundGameModeManager.ModeDisplayName}...");
         NetworkGameBridge.Instance?.StartSoloOffline();
         SceneManager.LoadScene(gameplaySceneName);
@@ -1007,6 +1052,9 @@ public class AshboundMainMenuController : MonoBehaviour
     {
         if (isBusy) return;
         isBusy = true;
+        AshboundSaveSystem.PendingLoadSave = false;
+        AshboundSaveSystem.ResetSessionPersistentTracking();
+        AshboundDiscoveryManager.ResetForNewGame();
         SetStatus("Starting LAN Host...");
         if (NetworkGameBridge.Instance != null && NetworkGameBridge.Instance.StartLanHost())
         {
@@ -1023,6 +1071,9 @@ public class AshboundMainMenuController : MonoBehaviour
     {
         if (isBusy || NetworkGameBridge.Instance == null) return;
         isBusy = true;
+        AshboundSaveSystem.PendingLoadSave = false;
+        AshboundSaveSystem.ResetSessionPersistentTracking();
+        AshboundDiscoveryManager.ResetForNewGame();
         SetStatus("Creating Unity Relay Session...");
         string code = await NetworkGameBridge.Instance.HostRelaySessionAsync();
         if (!string.IsNullOrEmpty(code))
@@ -1155,6 +1206,11 @@ public class AshboundMainMenuController : MonoBehaviour
         Image bi = bar.GetComponent<Image>();
         bi.color = accentColor;
         bi.raycastTarget = false;
+
+        Outline ol = go.GetComponent<Outline>() ?? go.AddComponent<Outline>();
+        ol.effectColor = new Color(accentColor.r, accentColor.g, accentColor.b, 0.25f);
+        ol.effectDistance = new Vector2(1.4f, -1.4f);
+        if (go.GetComponent<AshboundUIHoverRelay>() == null) go.AddComponent<AshboundUIHoverRelay>();
 
         CreateText("Lbl", go.transform, new Vector2(12f, 0f), new Vector2(360f, 48f),
             label, 19, FontStyle.Bold, AshboundUITheme.TextPrimary, TextAnchor.MiddleLeft);

@@ -12,6 +12,15 @@ public class LighterWorldPickup : MonoBehaviour, IInteractable
     public string discoveryNote = "Found a Sailor's Lighter! Strike it once on an extinguished Campfire to ignite the Sacred Flame.";
 
     private bool collected = false;
+    public string PersistentId => $"Lighter_{lighterIndex}";
+
+    private void Start()
+    {
+        if (AshboundSaveSystem.IsPersistentPickupCollected(PersistentId))
+        {
+            Destroy(gameObject);
+        }
+    }
 
     public string GetInteractionPrompt()
     {
@@ -43,6 +52,7 @@ public class LighterWorldPickup : MonoBehaviour, IInteractable
         }
 
         collected = true;
+        AshboundSaveSystem.MarkPersistentPickupCollected(PersistentId);
         if (UIManager.Instance != null)
         {
             UIManager.Instance.ShowTemporaryPrompt($"🔥 {discoveryNote}", 4.0f);

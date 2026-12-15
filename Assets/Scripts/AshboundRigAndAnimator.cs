@@ -127,26 +127,33 @@ public class ProceduralAnimationRig : MonoBehaviour
         {
             if (speed > 0.2f)
             {
-                bool galloping = speed > 5.2f;
-                gaitPhase += dt * Mathf.Clamp(speed * (galloping ? 2.6f : 2.3f), 4f, 20f);
-                float maxAmp = galloping ? 38f : 28f;
-                float swing = Mathf.Sin(gaitPhase) * maxAmp;
+                bool galloping = speed > 5.0f;
+                gaitPhase += dt * Mathf.Clamp(speed * (galloping ? 2.15f : 1.75f), 3.6f, 16f);
+                float maxAmp = galloping ? 36f : 24f;
                 if (galloping)
                 {
-                    // Front pair vs back pair bounding gallop
-                    float front = Mathf.Sin(gaitPhase) * maxAmp;
-                    float back = Mathf.Sin(gaitPhase + 2.3f) * maxAmp;
-                    if (legFL != null) legFL.localRotation = Quaternion.Euler(front, 0f, 0f);
-                    if (legFR != null) legFR.localRotation = Quaternion.Euler(front * 0.88f, 0f, 0f);
-                    if (legBL != null) legBL.localRotation = Quaternion.Euler(back, 0f, 0f);
-                    if (legBR != null) legBR.localRotation = Quaternion.Euler(back * 0.88f, 0f, 0f);
+                    // Realistic asymmetrical 4-beat canter/gallop stride
+                    float fl = Mathf.Sin(gaitPhase) * maxAmp;
+                    float fr = Mathf.Sin(gaitPhase - 0.85f) * (maxAmp * 0.94f);
+                    float bl = Mathf.Sin(gaitPhase - 2.35f) * (maxAmp * 1.02f);
+                    float br = Mathf.Sin(gaitPhase - 3.15f) * (maxAmp * 0.96f);
+                    if (legFL != null) legFL.localRotation = Quaternion.Euler(fl, 0f, 0f);
+                    if (legFR != null) legFR.localRotation = Quaternion.Euler(fr, 0f, 0f);
+                    if (legBL != null) legBL.localRotation = Quaternion.Euler(bl, 0f, 0f);
+                    if (legBR != null) legBR.localRotation = Quaternion.Euler(br, 0f, 0f);
                 }
                 else
                 {
-                    if (legFL != null) legFL.localRotation = Quaternion.Euler(swing, 0f, 0f);
-                    if (legBR != null) legBR.localRotation = Quaternion.Euler(swing, 0f, 0f);
-                    if (legFR != null) legFR.localRotation = Quaternion.Euler(-swing, 0f, 0f);
-                    if (legBL != null) legBL.localRotation = Quaternion.Euler(-swing, 0f, 0f);
+                    // Smooth 4-beat equine walk / diagonal trot blend
+                    float tDiag = Mathf.Clamp01((speed - 2.4f) / 2.6f);
+                    float fl = Mathf.Sin(gaitPhase) * maxAmp;
+                    float br = Mathf.Sin(gaitPhase + Mathf.Lerp(1.57f, 0f, tDiag)) * maxAmp;
+                    float fr = Mathf.Sin(gaitPhase + Mathf.PI) * maxAmp;
+                    float bl = Mathf.Sin(gaitPhase + Mathf.PI + Mathf.Lerp(1.57f, 0f, tDiag)) * maxAmp;
+                    if (legFL != null) legFL.localRotation = Quaternion.Euler(fl, 0f, 0f);
+                    if (legBR != null) legBR.localRotation = Quaternion.Euler(br, 0f, 0f);
+                    if (legFR != null) legFR.localRotation = Quaternion.Euler(fr, 0f, 0f);
+                    if (legBL != null) legBL.localRotation = Quaternion.Euler(bl, 0f, 0f);
                 }
             }
             else
@@ -206,7 +213,10 @@ public class ProceduralAnimationRig : MonoBehaviour
             }
             else
             {
-                headTr.localRotation = Quaternion.Slerp(headTr.localRotation, Quaternion.identity, dt * 8f);
+                bool galloping = speed > 5.0f;
+                float moveNod = Mathf.Sin(gaitPhase) * (galloping ? 8.5f : 5.2f);
+                float moveReach = galloping ? 10f : 3.5f;
+                headTr.localRotation = Quaternion.Slerp(headTr.localRotation, Quaternion.Euler(moveReach + moveNod, 0f, 0f), dt * 9f);
             }
         }
     }

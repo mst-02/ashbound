@@ -28,6 +28,8 @@ public static class WorldDropHelper
         if (selfRoot != null && col.transform.root == selfRoot) return true;
         if (IsWaterCollider(col)) return true;
 
+        if (col.GetComponentInParent<PickaxeCaveSeal>() != null || col.GetComponentInParent<ShovelDiggableCaveEntrance>() != null ||
+            col.GetComponentInParent<CaveSqueezePassage>() != null) return true;
         if (col.GetComponentInParent<TreeGathering>() != null) return true;
         if (col.GetComponentInParent<StoneGathering>() != null) return true;
         if (col.GetComponentInParent<BerryBush>() != null) return true;
@@ -56,7 +58,7 @@ public static class WorldDropHelper
             cName.Contains("rock") || cName.Contains("boulder") || cName.Contains("stone") || cName.Contains("bush") ||
             cName.Contains("wreck") || cName.Contains("hull") || cName.Contains("crate") || cName.Contains("chest") ||
             cName.Contains("barrel") || cName.Contains("sailor") || cName.Contains("fence") || cName.Contains("wall") ||
-            cName.Contains("campfire"))
+            cName.Contains("campfire") || cName.Contains("cragmound") || cName.Contains("boulderarch") || cName.Contains("hillside_collar"))
             return true;
 
         return false;
@@ -174,14 +176,27 @@ public static class WorldDropHelper
             if (selfRoot != null && c.transform.root == selfRoot) continue;
             if (IsWaterCollider(c)) continue;
             string ln = c.gameObject.name.ToLowerInvariant();
-            if (ln.Contains("tree") || ln.Contains("leaves") || ln.Contains("branch")) continue;
-            if (c.GetComponentInParent<TreeGathering>() != null || c.GetComponentInParent<PickaxeCaveSeal>() != null) continue;
+            if (ln.Contains("tree") || ln.Contains("leaves") || ln.Contains("branch") || ln.Contains("pickup") || ln.Contains("drop")) continue;
+            if (c.GetComponentInParent<TreeGathering>() != null ||
+                c.GetComponentInParent<PickaxeCaveSeal>() != null ||
+                c.GetComponentInParent<ShovelDiggableCaveEntrance>() != null ||
+                c.GetComponentInParent<PlayerMovement>() != null ||
+                c.GetComponentInParent<MountAI>() != null ||
+                c.GetComponentInParent<FarmAnimalAI>() != null ||
+                c.GetComponentInParent<ChickenAI>() != null ||
+                c.GetComponentInParent<MonsterAI>() != null ||
+                c.GetComponentInParent<WildPredatorAI>() != null ||
+                c.GetComponentInParent<BiomeHazardCreatureAI>() != null ||
+                c.GetComponentInParent<MissingBiomeCreatureAI>() != null ||
+                c.GetComponentInParent<CaveMonsterAI>() != null ||
+                c.GetComponentInParent<WorldPickup>() != null ||
+                c.GetComponentInParent<LighterWorldPickup>() != null) continue;
             return true;
         }
         return false;
     }
 
-    public static void SnapTransformToGround(Transform target, float yOffset = 0.04f)
+    public static void SnapTransformToGround(Transform target, float yOffset = 0.03f)
     {
         if (target == null) return;
 
@@ -193,9 +208,23 @@ public static class WorldDropHelper
             ownCols[i].enabled = false;
         }
 
+        // Measure visual bottom relative to pivot so objects rest flush atop soil (never floating or sunken!)
+        float pivotToBottom = 0f;
+        Renderer[] rends = target.GetComponentsInChildren<Renderer>(true);
+        if (rends.Length > 0)
+        {
+            Bounds combined = rends[0].bounds;
+            for (int r = 1; r < rends.Length; r++)
+            {
+                if (rends[r] != null && !(rends[r] is ParticleSystemRenderer))
+                    combined.Encapsulate(rends[r].bounds);
+            }
+            pivotToBottom = Mathf.Clamp(target.position.y - combined.min.y, 0f, 0.75f);
+        }
+
         if (TrySampleSolidGround(target.position, target.root, out Vector3 ground))
         {
-            target.position = new Vector3(target.position.x, ground.y + yOffset, target.position.z);
+            target.position = new Vector3(target.position.x, ground.y + pivotToBottom + yOffset, target.position.z);
         }
 
         for (int i = 0; i < ownCols.Length; i++)
@@ -204,29 +233,61 @@ public static class WorldDropHelper
         }
     }
 
+    public static Vector3 ResolveNonOverlappingDropSpot(Vector3 origin, float minSpacing = 0.72f, Vector3? safeLandOrigin = null)
+    {
+        Vector3 best = origin;
+        const float goldenAngle = 2.3999632f;
+
+        for (int attempt = 0; attempt < 18; attempt++)
+        {
+            float rad = attempt == 0 ? 0.35f : (minSpacing * (0.85f + 0.42f * Mathf.Sqrt(attempt)));
+            float ang = attempt * goldenAngle + Random.Range(-0.25f, 0.25f);
+            Vector3 probeXZ = new Vector3(origin.x + Mathf.Cos(ang) * rad, origin.y, origin.z + Mathf.Sin(ang) * rad);
+
+            Vector3 resolved = probeXZ;
+            bool onGround = false;
+            if (TrySampleSolidGround(probeXZ, null, out Vector3 ground))
+            {
+                if (ground.y < SeaLevelY && safeLandOrigin.HasValue)
+                {
+                    Vector3 nearSafe = safeLandOrigin.Value + new Vector3(Mathf.Cos(ang) * 0.65f, 0.3f, Mathf.Sin(ang) * 0.65f);
+                    resolved = TrySampleSolidGround(nearSafe, null, out Vector3 sg) ? sg + Vector3.up * 0.04f : safeLandOrigin.Value;
+                    onGround = true;
+                }
+                else if (ground.y >= SeaLevelY || SeamlessCaveSystem.IsInsideSubterraneanCave(ground))
+                {
+                    resolved = ground + Vector3.up * 0.04f;
+                    onGround = true;
+                }
+            }
+            if (!onGround) continue;
+
+            bool tooClose = false;
+            for (int i = 0; i < WorldPickup.AllPickups.Count; i++)
+            {
+                WorldPickup wp = WorldPickup.AllPickups[i];
+                if (wp == null) continue;
+                Vector3 wpPos = wp.transform.position;
+                float dx = wpPos.x - resolved.x;
+                float dz = wpPos.z - resolved.z;
+                if ((dx * dx + dz * dz) < (minSpacing * minSpacing) && Mathf.Abs(wpPos.y - resolved.y) < 1.5f)
+                {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (!tooClose) return resolved;
+            best = resolved;
+        }
+        return best;
+    }
+
     public static GameObject SpawnDrop(ItemData item, int amount, Vector3 origin, float scatterRadius = 0.65f, Vector3? safeLandOrigin = null)
     {
         if (item == null || amount <= 0) return null;
 
-        Vector2 offset2D = scatterRadius > 0.01f ? Random.insideUnitCircle * scatterRadius : Vector2.zero;
-        Vector3 candidate = new Vector3(origin.x + offset2D.x, origin.y, origin.z + offset2D.y);
-
-        // Guard against spawning over deep ocean when a shore anchor is known
-        if (TrySampleSolidGround(candidate, null, out Vector3 ground))
-        {
-            if (ground.y < SeaLevelY && safeLandOrigin.HasValue)
-            {
-                candidate = safeLandOrigin.Value + new Vector3(offset2D.x * 0.4f, 0.25f, offset2D.y * 0.4f);
-            }
-            else
-            {
-                candidate = ground + Vector3.up * 0.05f;
-            }
-        }
-        else if (safeLandOrigin.HasValue)
-        {
-            candidate = safeLandOrigin.Value + Vector3.up * 0.25f;
-        }
+        float spacing = Mathf.Clamp(scatterRadius, 0.58f, 1.05f);
+        Vector3 candidate = ResolveNonOverlappingDropSpot(origin, spacing, safeLandOrigin);
 
         GameObject prefab = item.worldDropPrefab;
         if (prefab == null && !string.IsNullOrEmpty(item.itemId))
@@ -264,7 +325,7 @@ public static class WorldDropHelper
         wp.amount = amount;
         wp.enableAutoPickup = false;
 
-        SnapTransformToGround(dropObj.transform);
+        SnapTransformToGround(dropObj.transform, 0.02f);
         return dropObj;
     }
 

@@ -353,7 +353,7 @@ public class WildPredatorAI : MonoBehaviour
         if (isDead) return;
         isDead = true;
 
-        bool mutated = nightMutation != null && nightMutation.isNightMutated;
+        bool mutated = nightMutation != null && nightMutation.isNightMutated && !PlayerCombat.IsLocalPlayerHoldingPurifyingKnife();
         ItemData meat = mutated
             ? MeatDataHelper.GetMeatItem(MeatSpecies.Game, MeatState.Corrupted)
             : MeatDataHelper.GetMeatItem(MeatSpecies.Game, MeatState.Raw);

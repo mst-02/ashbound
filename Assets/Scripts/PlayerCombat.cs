@@ -14,6 +14,19 @@ public class PlayerCombat : MonoBehaviour
     public static bool IsLocalPlayerHoldingLitTorch { get; private set; }
     public static PlayerCombat LocalInstance { get; private set; }
 
+    public static bool IsItemPurifyingKnife(ItemData item)
+    {
+        return item != null && !string.IsNullOrEmpty(item.itemId) &&
+               item.itemId.IndexOf("purifying_knife", System.StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    public static bool IsLocalPlayerHoldingPurifyingKnife()
+    {
+        if (Inventory.Instance == null) return false;
+        if (IsItemPurifyingKnife(Inventory.Instance.GetActiveHotbarItem())) return true;
+        return IsItemPurifyingKnife(Inventory.Instance.GetActiveMainHandItem());
+    }
+
     private float lastAttackTime;
     private float lastEatTime;
     private PlayerStats stats;
@@ -305,6 +318,15 @@ public class PlayerCombat : MonoBehaviour
             if (AshboundInput.GetActionDown(GameAction.Secondary))
             {
                 TryUseLighterRightClick();
+            }
+            UpdateIdleOrCarryHandPose(activeItem);
+        }
+        else if (IsItemPurifyingKnife(activeItem))
+        {
+            IsBlocking = false;
+            if (AshboundInput.GetActionDown(GameAction.Secondary))
+            {
+                TryUsePurifyingKnife();
             }
             UpdateIdleOrCarryHandPose(activeItem);
         }
@@ -1189,6 +1211,85 @@ public class PlayerCombat : MonoBehaviour
         UIManager.Instance?.ShowTemporaryPrompt("🔨 [LMB] Repair damaged structure/trap | [RMB] Upgrade Wood -> Stone -> Iron!", 2.2f);
     }
 
+    private void TryUsePurifyingKnife()
+    {
+        if (Inventory.Instance == null) return;
+        Inventory inv = Inventory.Instance;
+        bool purifyAll = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+
+        ItemData targetCorrupted = null;
+        MeatSpecies targetSpecies = MeatSpecies.Game;
+
+        if (inv.hotbarSlots != null)
+        {
+            for (int i = 0; i < inv.hotbarSlots.Length; i++)
+            {
+                var s = inv.hotbarSlots[i];
+                if (s != null && s.item != null && s.quantity > 0 &&
+                    MeatDataHelper.ResolveMeatInfo(s.item, out MeatSpecies sp, out MeatState st) &&
+                    st == MeatState.Corrupted)
+                {
+                    targetCorrupted = s.item;
+                    targetSpecies = sp;
+                    break;
+                }
+            }
+        }
+
+        if (targetCorrupted == null && inv.Slots != null)
+        {
+            for (int i = 0; i < inv.Slots.Count; i++)
+            {
+                var s = inv.Slots[i];
+                if (s != null && s.item != null && s.quantity > 0 &&
+                    MeatDataHelper.ResolveMeatInfo(s.item, out MeatSpecies sp, out MeatState st) &&
+                    st == MeatState.Corrupted)
+                {
+                    targetCorrupted = s.item;
+                    targetSpecies = sp;
+                    break;
+                }
+            }
+        }
+
+        if (targetCorrupted == null)
+        {
+            UIManager.Instance?.ShowTemporaryPrompt("🔪 No Corrupted Meat in Backpack — carry Corrupted Meat & press [RMB] (Shift: All) to purify!", 2.3f);
+            return;
+        }
+
+        ItemData cleanMeat = MeatDataHelper.GetMeatItem(targetSpecies, MeatState.Raw);
+        if (cleanMeat == null) return;
+
+        int available = inv.GetTotalItemCount(targetCorrupted);
+        int toPurify = purifyAll ? available : Mathf.Min(1, available);
+        int removed = inv.RemoveFromTotalInventory(targetCorrupted, toPurify);
+        if (removed <= 0) return;
+
+        int added = inv.AddItemReturningAdded(cleanMeat, removed);
+        if (added < removed)
+        {
+            WorldDropHelper.SpawnDrop(cleanMeat, removed - added, transform.position + transform.forward * 1.0f + Vector3.up * 0.4f, 0.35f);
+        }
+
+        if (currentAnimCoroutine != null) StopCoroutine(currentAnimCoroutine);
+        currentAnimCoroutine = StartCoroutine(PickAttackRoutine(inv.GetActiveHotbarItem()));
+        GetComponentInParent<PlayerCharacterCustomizer>()?.TriggerAttackPose(false, 0.28f);
+        AshboundAudioManager.PlayRepairPingSound();
+        AshboundVfxAndAnim.SpawnImpactBurst(
+            transform.position + transform.forward * 0.7f + Vector3.up * 1.15f,
+            Vector3.up,
+            new Color(0.26f, 0.94f, 0.88f),
+            new Color(1f, 0.88f, 0.40f),
+            12,
+            2.4f,
+            0.05f);
+
+        UIManager.Instance?.RefreshInventoryUI();
+        UIManager.Instance?.RefreshHotbarUI();
+        UIManager.Instance?.ShowTemporaryPrompt($"✨ Purified {removed}x {targetCorrupted.itemName} -> {cleanMeat.itemName}!", 2.2f);
+    }
+
     public int GetPickaxePower()
     {
         if (!HasPickaxeEquipped()) return 0;
@@ -1670,6 +1771,48 @@ public class PlayerCombat : MonoBehaviour
             tip.transform.localScale = new Vector3(0.05f, 0.14f, 0.02f);
             RemoveCollider(tip);
             SetMaterialColor(tip, new Color(0.68f, 0.70f, 0.75f));
+            return root;
+        }
+        else if (lowerId.Contains("purifying_knife"))
+        {
+            // --- PURIFYING BUTCHER KNIFE MODEL ---
+            GameObject knifeRoot = new GameObject("PurifyingKnife_Held");
+            knifeRoot.transform.SetParent(root.transform, false);
+            knifeRoot.transform.localPosition = new Vector3(0.02f, -0.02f, 0.04f);
+            knifeRoot.transform.localRotation = Quaternion.Euler(14f, -8f, -6f);
+
+            GameObject grip = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            grip.transform.SetParent(knifeRoot.transform, false);
+            grip.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+            grip.transform.localScale = new Vector3(0.036f, 0.14f, 0.044f);
+            RemoveCollider(grip);
+            SetMaterialColor(grip, new Color(0.28f, 0.16f, 0.09f));
+
+            GameObject bolster = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bolster.transform.SetParent(knifeRoot.transform, false);
+            bolster.transform.localPosition = new Vector3(0f, 0.12f, 0.01f);
+            bolster.transform.localScale = new Vector3(0.050f, 0.024f, 0.078f);
+            RemoveCollider(bolster);
+            SetMaterialColor(bolster, new Color(0.80f, 0.62f, 0.24f));
+
+            GameObject cleaver = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cleaver.transform.SetParent(knifeRoot.transform, false);
+            cleaver.transform.localPosition = new Vector3(0f, 0.25f, 0.03f);
+            cleaver.transform.localScale = new Vector3(0.018f, 0.25f, 0.095f);
+            RemoveCollider(cleaver);
+            SetMaterialColor(cleaver, new Color(0.82f, 0.88f, 0.92f));
+
+            GameObject purifySpine = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            purifySpine.transform.SetParent(knifeRoot.transform, false);
+            purifySpine.transform.localPosition = new Vector3(0f, 0.25f, 0.072f);
+            purifySpine.transform.localScale = new Vector3(0.022f, 0.22f, 0.022f);
+            RemoveCollider(purifySpine);
+            Material pMat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+            Color pCol = new Color(0.22f, 0.92f, 0.86f);
+            pMat.color = pCol;
+            pMat.EnableKeyword("_EMISSION");
+            pMat.SetColor("_EmissionColor", pCol * 1.1f);
+            purifySpine.GetComponent<Renderer>().sharedMaterial = pMat;
             return root;
         }
         else if (lowerId.Contains("sword") || lowerId.Contains("club"))
@@ -2335,11 +2478,14 @@ public class PlayerCombat : MonoBehaviour
             yield return null;
         }
 
-        // Phase 2: Two natural bite / sip pulses with CC0 audio & crumb/splash burst (0.44s)
+        // Phase 2: Natural bite / sip animation with single clean sound (no chaotic clip overlap!)
         for (int bite = 0; bite < 2; bite++)
         {
-            if (isDrink) AshboundAudioManager.PlayDrinkSound();
-            else AshboundAudioManager.PlayEatSound();
+            if (bite == 0)
+            {
+                if (isDrink) AshboundAudioManager.PlayDrinkSound();
+                else AshboundAudioManager.PlayEatSound();
+            }
 
             if (playerCamera != null)
             {

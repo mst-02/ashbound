@@ -25,8 +25,8 @@ public class PlayerMovement : MonoBehaviour
     public float crawlSpeed = 1.2f; // Downed crawl speed
 
     [Header("Inertia & Ground Acceleration")]
-    public float groundAcceleration = 12f;
-    public float groundDeceleration = 16f;
+    public float groundAcceleration = 34f;
+    public float groundDeceleration = 42f;
     [Range(0.05f, 0.8f)] public float airControlMultiplier = 0.25f;
 
     [Header("Jump, Gravity & Slope Physics")]
@@ -396,14 +396,21 @@ public class PlayerMovement : MonoBehaviour
             ? moveAlongSlope * targetSpeed 
             : desiredMove * targetSpeed;
 
-        // Smooth human acceleration & deceleration inertia
-        float currentRate = isGrounded 
-            ? (targetVelocity.sqrMagnitude > 0.01f ? groundAcceleration : groundDeceleration)
+        // Responsive acceleration, crisp direction changes & zero sluggish stopping
+        Vector3 flatTarget = new Vector3(targetVelocity.x, 0f, targetVelocity.z);
+        bool accelerating = flatTarget.sqrMagnitude > 0.01f;
+        float currentRate = isGrounded
+            ? (accelerating ? groundAcceleration : groundDeceleration)
             : (groundAcceleration * airControlMultiplier);
+        if (isGrounded && accelerating && currentHorizontalVelocity.sqrMagnitude > 0.25f)
+        {
+            float align = Vector3.Dot(currentHorizontalVelocity.normalized, flatTarget.normalized);
+            if (align < 0.25f) currentRate *= 1.55f;
+        }
 
         currentHorizontalVelocity = Vector3.MoveTowards(
-            currentHorizontalVelocity, 
-            new Vector3(targetVelocity.x, 0f, targetVelocity.z), 
+            currentHorizontalVelocity,
+            flatTarget,
             currentRate * Time.deltaTime
         );
 
@@ -464,7 +471,7 @@ public class PlayerMovement : MonoBehaviour
         float horizSpd = HorizontalSpeed;
         if (isGrounded && horizSpd > 0.25f)
         {
-            float strideRate = Mathf.Clamp(horizSpd * 1.95f, 0f, 13.5f);
+            float strideRate = Mathf.Clamp(horizSpd * 1.48f, 0f, 11.2f);
             GaitPhase += Time.deltaTime * strideRate;
         }
     }

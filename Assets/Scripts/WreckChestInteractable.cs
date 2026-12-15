@@ -51,6 +51,23 @@ public class WreckChestInteractable : MonoBehaviour, IInteractable
         }
     }
 
+    public bool IsOpened => isOpened;
+
+    public void RestoreSavedState(bool opened, bool lighterClaimed)
+    {
+        EnsureVisualAndCollider();
+        SetOpenState(opened);
+        currentLidAngle = targetLidAngle;
+        if (lidPivot != null) lidPivot.localRotation = Quaternion.Euler(currentLidAngle, 0f, 0f);
+
+        SailorIntroNote sailor = FindAnyObjectByType<SailorIntroNote>();
+        if (sailor != null && lighterClaimed) sailor.lighterClaimed = true;
+
+        Transform insideLighter = transform.Find("Chest_Visual/InsideLighterProp");
+        if (insideLighter != null && lighterClaimed) insideLighter.gameObject.SetActive(false);
+        SyncColliderAccess();
+    }
+
     private void SetOpenState(bool open)
     {
         isOpened = open;

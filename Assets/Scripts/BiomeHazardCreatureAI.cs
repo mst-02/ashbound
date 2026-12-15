@@ -267,7 +267,7 @@ public class BiomeHazardCreatureAI : MonoBehaviour
         if (isDead) return;
         isDead = true;
 
-        bool mutated = nightMutation != null && nightMutation.isNightMutated;
+        bool mutated = nightMutation != null && nightMutation.isNightMutated && !PlayerCombat.IsLocalPlayerHoldingPurifyingKnife();
         MeatSpecies sp = kind == BiomeCreatureKind.Penguin ? MeatSpecies.Poultry : MeatSpecies.Game;
         ItemData meat = mutated
             ? MeatDataHelper.GetMeatItem(sp, MeatState.Corrupted)

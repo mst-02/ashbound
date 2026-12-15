@@ -132,6 +132,11 @@ public class UIManager : MonoBehaviour
     public int selectedSlotIndex = -1;
     private UIDragHandler hoveredSlot = null;
     private bool wasDropHandled = false;
+    private RectTransform hoverTooltipRt;
+    private Text hoverTooltipTitle;
+    private Text hoverTooltipBody;
+    private Text equipmentHealthStatText;
+    private bool equipmentLayoutUpgraded = false;
 
     public bool IsAnyModalOpen => 
         isPaused ||
@@ -610,6 +615,8 @@ public class UIManager : MonoBehaviour
             }
         }
 
+        UpdateHoverTooltip();
+
         if (deathModal != null && deathModal.activeSelf)
         {
             return;
@@ -1029,7 +1036,7 @@ public class UIManager : MonoBehaviour
         if (DiegeticStoryBoardReader.IsOpen) DiegeticStoryBoardReader.CloseBoard();
         DiegeticBackpackController.OpenBackpack(gameObject);
 
-        HideLegacyEquipmentSection();
+        EnsureLeftEquipmentPanelLayout();
         Transform craftTabGuide = inventoryModal.transform.Find("Crafting_Panel/Category_Tabs/Tab_GUIDE");
         if (craftTabGuide != null) craftTabGuide.gameObject.SetActive(false);
 
@@ -1039,11 +1046,13 @@ public class UIManager : MonoBehaviour
         RectTransform invRt = inventoryModal.GetComponent<RectTransform>();
         if (invRt != null)
         {
-            invRt.localScale = Vector3.one;
+            float uiScale = Mathf.Clamp(Mathf.Min(Screen.width / 1500f, Screen.height / 760f), 0.72f, 1f);
+            invRt.localScale = Vector3.one * uiScale;
             invRt.anchoredPosition = new Vector2(0f, 12f);
         }
 
         RefreshRecipeList();
+        RefreshEquipmentUI();
         RefreshInventoryUI();
     }
 
@@ -1092,22 +1101,260 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    private void HideLegacyEquipmentSection()
+    private void EnsureLeftEquipmentPanelLayout()
     {
         if (inventoryModal == null) return;
+
         Transform invTitle = inventoryModal.transform.Find("Inventory_Panel/Title");
         if (invTitle != null)
         {
             Text t = invTitle.GetComponent<Text>();
             if (t != null) t.text = "🎒 EXPEDITION BACKPACK";
         }
-        Transform eqSec = inventoryModal.transform.Find("Inventory_Panel/Equipment_Section");
-        if (eqSec != null && eqSec.gameObject.activeSelf) eqSec.gameObject.SetActive(false);
+
+        if (equipmentLayoutUpgraded)
+        {
+            Transform existingEq = inventoryModal.transform.Find("Equipment_Section");
+            if (existingEq != null && !existingEq.gameObject.activeSelf) existingEq.gameObject.SetActive(true);
+            return;
+        }
+
+        Transform eqSec = inventoryModal.transform.Find("Equipment_Section") ?? inventoryModal.transform.Find("Inventory_Panel/Equipment_Section");
+        if (eqSec == null) return;
+        equipmentLayoutUpgraded = true;
+
+        eqSec.gameObject.SetActive(true);
+        eqSec.SetParent(inventoryModal.transform, false);
+        eqSec.SetAsFirstSibling();
+
+        Transform invPanel = inventoryModal.transform.Find("Inventory_Panel");
+        Transform craftPanel = inventoryModal.transform.Find("Crafting_Panel");
+        if (invPanel != null) invPanel.SetSiblingIndex(1);
+        if (craftPanel != null) craftPanel.SetSiblingIndex(2);
+
+        // Bind Equipment & Paperdoll references safely if not wired in scene
+        if (headSlotIcon == null) headSlotIcon = FindChildRecursive(eqSec, "Head_Slot")?.GetComponent<Image>();
+        if (headSlotText == null) headSlotText = headSlotIcon != null ? headSlotIcon.transform.Find("Label")?.GetComponent<Text>() : null;
+        if (chestSlotIcon == null) chestSlotIcon = FindChildRecursive(eqSec, "Chest_Slot")?.GetComponent<Image>();
+        if (chestSlotText == null) chestSlotText = chestSlotIcon != null ? chestSlotIcon.transform.Find("Label")?.GetComponent<Text>() : null;
+        if (mainHandSlotIcon == null) mainHandSlotIcon = FindChildRecursive(eqSec, "MainHand_Slot")?.GetComponent<Image>();
+        if (mainHandSlotText == null) mainHandSlotText = mainHandSlotIcon != null ? mainHandSlotIcon.transform.Find("Label")?.GetComponent<Text>() : null;
+        if (offHandSlotIcon == null) offHandSlotIcon = FindChildRecursive(eqSec, "OffHand_Slot")?.GetComponent<Image>();
+        if (offHandSlotText == null) offHandSlotText = offHandSlotIcon != null ? offHandSlotIcon.transform.Find("Label")?.GetComponent<Text>() : null;
+        if (characterPreviewImage == null) characterPreviewImage = FindChildRecursive(eqSec, "Character_Image")?.GetComponent<Image>();
+        if (headGearOverlay == null) headGearOverlay = FindChildRecursive(eqSec, "HeadGear_Overlay")?.GetComponent<Image>();
+        if (chestGearOverlay == null) chestGearOverlay = FindChildRecursive(eqSec, "ChestGear_Overlay")?.GetComponent<Image>();
+        if (weaponGearOverlay == null) weaponGearOverlay = FindChildRecursive(eqSec, "WeaponGear_Overlay")?.GetComponent<Image>();
+        if (shieldGearOverlay == null) shieldGearOverlay = FindChildRecursive(eqSec, "ShieldGear_Overlay")?.GetComponent<Image>();
+        if (equipmentDefenseStatText == null) equipmentDefenseStatText = FindChildRecursive(eqSec, "DefenseStat")?.GetComponent<Text>();
+        if (equipmentAttackStatText == null) equipmentAttackStatText = FindChildRecursive(eqSec, "AttackStat")?.GetComponent<Text>();
+
+        // 1. Upgrade Modal Horizontal Spacing & Panel Proportions: [Gear LEFT | Backpack CENTER | Craft RIGHT]
+        RectTransform modalRt = inventoryModal.GetComponent<RectTransform>();
+        if (modalRt != null) modalRt.sizeDelta = new Vector2(1380f, 650f);
+        HorizontalLayoutGroup modalHlg = inventoryModal.GetComponent<HorizontalLayoutGroup>();
+        if (modalHlg != null)
+        {
+            modalHlg.spacing = 14f;
+            modalHlg.childAlignment = TextAnchor.MiddleCenter;
+        }
+
+        // 2. Style Left Equipment Panel as a dedicated tall card matching Inventory & Crafting panels
+        RectTransform eqRt = eqSec.GetComponent<RectTransform>();
+        if (eqRt != null) eqRt.sizeDelta = new Vector2(330f, 630f);
+        Image eqBg = eqSec.GetComponent<Image>();
+        if (eqBg != null)
+        {
+            eqBg.sprite = AshboundUITheme.GetRoundedCardSprite();
+            eqBg.type = Image.Type.Sliced;
+            eqBg.color = new Color(0.10f, 0.12f, 0.16f, 0.97f);
+        }
+
+        HorizontalLayoutGroup oldEqHlg = eqSec.GetComponent<HorizontalLayoutGroup>();
+        if (oldEqHlg != null) DestroyImmediate(oldEqHlg);
+        VerticalLayoutGroup eqVlg = eqSec.GetComponent<VerticalLayoutGroup>() ?? eqSec.gameObject.AddComponent<VerticalLayoutGroup>();
+        eqVlg.padding = new RectOffset(14, 14, 16, 14);
+        eqVlg.spacing = 12f;
+        eqVlg.childAlignment = TextAnchor.UpperCenter;
+        eqVlg.childControlWidth = false;
+        eqVlg.childControlHeight = false;
+
+        Transform armorCol = eqSec.Find("Armor_Column");
+        Transform paperCol = eqSec.Find("Paperdoll_Column");
+        Transform weaponCol = eqSec.Find("Weapon_Column");
+        Transform charFrame = paperCol != null ? paperCol.Find("Character_Preview_Frame") : FindChildRecursive(eqSec, "Character_Preview_Frame");
+        Transform liveStats = paperCol != null ? paperCol.Find("Live_Stats") : FindChildRecursive(eqSec, "Live_Stats");
+
+        Transform eqTitleTr = eqSec.Find("GearTitle");
+        if (eqTitleTr == null)
+        {
+            GameObject titleGo = new GameObject("GearTitle", typeof(RectTransform), typeof(Text));
+            titleGo.transform.SetParent(eqSec, false);
+            titleGo.GetComponent<RectTransform>().sizeDelta = new Vector2(300f, 28f);
+            Text gt = titleGo.GetComponent<Text>();
+            gt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Font.CreateDynamicFontFromOSFont("Arial", 16);
+            gt.fontSize = 18;
+            gt.fontStyle = FontStyle.Bold;
+            gt.alignment = TextAnchor.MiddleCenter;
+            gt.color = new Color(1f, 0.84f, 0.36f);
+            gt.text = "🛡️ GEAR & STATS";
+        }
+
+        // Paperdoll Row inside Left Gear Panel: [Armor Slots L | Character Silhouette Center | Weapon Slots R]
+        Transform gearRow = eqSec.Find("GearPaperdollRow");
+        if (gearRow == null)
+        {
+            GameObject rowGo = new GameObject("GearPaperdollRow", typeof(RectTransform));
+            rowGo.transform.SetParent(eqSec, false);
+            rowGo.GetComponent<RectTransform>().sizeDelta = new Vector2(304f, 280f);
+            HorizontalLayoutGroup rowHlg = rowGo.AddComponent<HorizontalLayoutGroup>();
+            rowHlg.spacing = 8f;
+            rowHlg.childAlignment = TextAnchor.MiddleCenter;
+            rowHlg.childControlWidth = false;
+            rowHlg.childControlHeight = false;
+            gearRow = rowGo.transform;
+        }
+
+        if (armorCol != null)
+        {
+            armorCol.SetParent(gearRow, false);
+            armorCol.SetSiblingIndex(0);
+            armorCol.GetComponent<RectTransform>().sizeDelta = new Vector2(78f, 260f);
+            VerticalLayoutGroup al = armorCol.GetComponent<VerticalLayoutGroup>();
+            if (al != null) { al.spacing = 14f; al.childAlignment = TextAnchor.MiddleCenter; }
+            ResizeEquipSlot(armorCol.Find("Head_Slot"), 76f, 84f);
+            ResizeEquipSlot(armorCol.Find("Chest_Slot"), 76f, 84f);
+        }
+
+        if (charFrame != null)
+        {
+            charFrame.SetParent(gearRow, false);
+            charFrame.SetSiblingIndex(1);
+            charFrame.GetComponent<RectTransform>().sizeDelta = new Vector2(130f, 230f);
+            Transform ci = charFrame.Find("Character_Image");
+            if (ci != null) ci.GetComponent<RectTransform>().sizeDelta = new Vector2(96f, 178f);
+            if (headGearOverlay != null) { headGearOverlay.rectTransform.anchoredPosition = new Vector2(0f, 62f); headGearOverlay.rectTransform.sizeDelta = new Vector2(32f, 32f); }
+            if (chestGearOverlay != null) { chestGearOverlay.rectTransform.anchoredPosition = new Vector2(0f, 12f); chestGearOverlay.rectTransform.sizeDelta = new Vector2(40f, 44f); }
+            if (weaponGearOverlay != null) { weaponGearOverlay.rectTransform.anchoredPosition = new Vector2(40f, -6f); weaponGearOverlay.rectTransform.sizeDelta = new Vector2(28f, 28f); }
+            if (shieldGearOverlay != null) { shieldGearOverlay.rectTransform.anchoredPosition = new Vector2(-40f, -6f); shieldGearOverlay.rectTransform.sizeDelta = new Vector2(28f, 28f); }
+        }
+
+        if (weaponCol != null)
+        {
+            weaponCol.SetParent(gearRow, false);
+            weaponCol.SetSiblingIndex(2);
+            weaponCol.GetComponent<RectTransform>().sizeDelta = new Vector2(78f, 260f);
+            VerticalLayoutGroup wl = weaponCol.GetComponent<VerticalLayoutGroup>();
+            if (wl != null) { wl.spacing = 14f; wl.childAlignment = TextAnchor.MiddleCenter; }
+            ResizeEquipSlot(weaponCol.Find("MainHand_Slot"), 76f, 84f);
+            ResizeEquipSlot(weaponCol.Find("OffHand_Slot"), 76f, 84f);
+        }
+
+        // Re-arrange Live Stats cleanly underneath Paperdoll inside Left Gear Panel
+        if (liveStats != null)
+        {
+            liveStats.SetParent(eqSec, false);
+            liveStats.GetComponent<RectTransform>().sizeDelta = new Vector2(298f, 124f);
+            Image lsBg = liveStats.GetComponent<Image>();
+            if (lsBg != null) lsBg.color = new Color(0.06f, 0.08f, 0.11f, 0.94f);
+
+            HorizontalLayoutGroup oldLsHlg = liveStats.GetComponent<HorizontalLayoutGroup>();
+            if (oldLsHlg != null) DestroyImmediate(oldLsHlg);
+            VerticalLayoutGroup lsVlg = liveStats.GetComponent<VerticalLayoutGroup>() ?? liveStats.gameObject.AddComponent<VerticalLayoutGroup>();
+            lsVlg.padding = new RectOffset(14, 14, 10, 10);
+            lsVlg.spacing = 6f;
+            lsVlg.childAlignment = TextAnchor.MiddleLeft;
+            lsVlg.childControlWidth = true;
+            lsVlg.childControlHeight = false;
+
+            if (equipmentHealthStatText == null)
+            {
+                Transform existingHp = liveStats.Find("HealthStat");
+                if (existingHp != null) equipmentHealthStatText = existingHp.GetComponent<Text>();
+                else
+                {
+                    GameObject hpGo = new GameObject("HealthStat", typeof(RectTransform), typeof(Text));
+                    hpGo.transform.SetParent(liveStats, false);
+                    hpGo.transform.SetAsFirstSibling();
+                    hpGo.GetComponent<RectTransform>().sizeDelta = new Vector2(266f, 28f);
+                    equipmentHealthStatText = hpGo.GetComponent<Text>();
+                    equipmentHealthStatText.font = equipmentDefenseStatText != null ? equipmentDefenseStatText.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    equipmentHealthStatText.fontSize = 15;
+                    equipmentHealthStatText.fontStyle = FontStyle.Bold;
+                    equipmentHealthStatText.alignment = TextAnchor.MiddleLeft;
+                    equipmentHealthStatText.color = new Color(1.0f, 0.42f, 0.46f);
+                }
+            }
+            if (equipmentDefenseStatText != null)
+            {
+                equipmentDefenseStatText.GetComponent<RectTransform>().sizeDelta = new Vector2(266f, 28f);
+                equipmentDefenseStatText.fontSize = 15;
+                equipmentDefenseStatText.alignment = TextAnchor.MiddleLeft;
+            }
+            if (equipmentAttackStatText != null)
+            {
+                equipmentAttackStatText.GetComponent<RectTransform>().sizeDelta = new Vector2(266f, 28f);
+                equipmentAttackStatText.fontSize = 15;
+                equipmentAttackStatText.alignment = TextAnchor.MiddleLeft;
+            }
+        }
+
+        if (paperCol != null) paperCol.gameObject.SetActive(false);
+
+        Transform gearTipTr = eqSec.Find("GearTip");
+        if (gearTipTr == null)
+        {
+            GameObject tipGo = new GameObject("GearTip", typeof(RectTransform), typeof(Text));
+            tipGo.transform.SetParent(eqSec, false);
+            tipGo.GetComponent<RectTransform>().sizeDelta = new Vector2(296f, 44f);
+            Text tipTxt = tipGo.GetComponent<Text>();
+            tipTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Font.CreateDynamicFontFromOSFont("Arial", 12);
+            tipTxt.fontSize = 12;
+            tipTxt.alignment = TextAnchor.MiddleCenter;
+            tipTxt.color = new Color(0.66f, 0.72f, 0.80f);
+            tipTxt.text = "[RMB] or Drag Armor/Shield to Equip\nClick Equipped Slot to Unequip";
+        }
+
+        // Expand Center Backpack grid to fill reclaimed vertical space neatly!
+        if (invPanel != null)
+        {
+            invPanel.GetComponent<RectTransform>().sizeDelta = new Vector2(510f, 630f);
+            Transform grid = invPanel.Find("Slots_Grid");
+            if (grid != null)
+            {
+                grid.GetComponent<RectTransform>().sizeDelta = new Vector2(476f, 450f);
+                GridLayoutGroup glg = grid.GetComponent<GridLayoutGroup>();
+                if (glg != null)
+                {
+                    glg.cellSize = new Vector2(108f, 92f);
+                    glg.spacing = new Vector2(10f, 12f);
+                }
+            }
+            Transform hintTr = invPanel.Find("FooterHint");
+            if (hintTr != null)
+            {
+                Text ht = hintTr.GetComponent<Text>();
+                if (ht != null) ht.text = "Hover: Inspect Stats  •  [RMB]: Equip Armor/Eat/Hotbar  •  [Q]: Drop";
+            }
+        }
+        if (craftPanel != null)
+        {
+            craftPanel.GetComponent<RectTransform>().sizeDelta = new Vector2(490f, 630f);
+        }
+    }
+
+    private static void ResizeEquipSlot(Transform slotTr, float w, float h)
+    {
+        if (slotTr == null) return;
+        RectTransform rt = slotTr.GetComponent<RectTransform>();
+        if (rt != null) rt.sizeDelta = new Vector2(w, h);
     }
 
     public void CloseInventoryUI()
     {
         DiegeticBackpackController.CloseBackpack();
+        hoveredSlot = null;
+        if (hoverTooltipRt != null) hoverTooltipRt.gameObject.SetActive(false);
         if (inventoryModal == null) return;
         inventoryModal.SetActive(false);
         Cursor.lockState = CursorLockMode.Locked;
@@ -1409,6 +1656,7 @@ public class UIManager : MonoBehaviour
 
         bool isToolOrWeapon = cat == ItemCategory.Tool || cat == ItemCategory.Weapon ||
                               id.Contains("pickaxe") || id.Contains("axe") || id.Contains("shovel") ||
+                              id.Contains("knife") || id.Contains("hammer") || id.Contains("rod") ||
                               id.Contains("sword") || id.Contains("spear") || id.Contains("bow") ||
                               id.Contains("arrow") || id.Contains("club") || id.Contains("shield");
 
@@ -1692,9 +1940,22 @@ public class UIManager : MonoBehaviour
                 return;
             }
 
-            // 2. Equipping wearable armor from backpack slots is disabled cleanly in streamlined Backpack mode — transfer directly to Hotbar instead!
+            // 2. Equip wearable Armor (Head / Chest) & Shields (OffHand) directly into the left Equipment panel!
+            EquipmentSlotType resolvedSlot = Inventory.ResolveEquipmentSlot(item);
+            bool isWearable = item.category == ItemCategory.Armor ||
+                              resolvedSlot == EquipmentSlotType.Head ||
+                              resolvedSlot == EquipmentSlotType.Chest ||
+                              resolvedSlot == EquipmentSlotType.OffHand;
+            if (isWearable && Inventory.Instance.EquipFromSlot(isHotbar: false, handler.slotIndex))
+            {
+                ShowTemporaryPrompt($"🛡️ Equipped {item.itemName}!", 1.6f);
+                RefreshEquipmentUI();
+                RefreshInventoryUI();
+                RefreshHotbarUI();
+                return;
+            }
 
-            // 3. All other items (Axe, Pickaxe, Sword, Wood, Table, etc.):
+            // 3. All other items (Axe, Pickaxe, Knife, Wood, Seeds, etc.):
             // Transfer down to Hotbar quick slots so player can hold it!
             int emptyHotbar = Inventory.Instance.GetFirstEmptyHotbarIndex();
             if (emptyHotbar != -1)
@@ -1735,13 +1996,14 @@ public class UIManager : MonoBehaviour
                 return;
             }
 
-            bool isWearable = (item.category == ItemCategory.Armor && (item.equipmentSlot == EquipmentSlotType.Head || item.equipmentSlot == EquipmentSlotType.Chest))
-                || (item.equipmentSlot == EquipmentSlotType.OffHand || (item.itemName != null && item.itemName.ToLower().Contains("shield")));
+            EquipmentSlotType resolvedSlot = Inventory.ResolveEquipmentSlot(item);
+            bool isWearable = item.category == ItemCategory.Armor ||
+                              resolvedSlot == EquipmentSlotType.Head ||
+                              resolvedSlot == EquipmentSlotType.Chest ||
+                              resolvedSlot == EquipmentSlotType.OffHand;
 
-            if (isWearable)
+            if (isWearable && Inventory.Instance.EquipFromSlot(isHotbar: true, handler.slotIndex))
             {
-                Inventory.Instance.EquipItem(item);
-                Inventory.Instance.ConsumeHotbarSlot(handler.slotIndex);
                 ShowTemporaryPrompt($"🛡️ Equipped {item.itemName}!", 1.6f);
                 RefreshEquipmentUI();
                 RefreshInventoryUI();
@@ -1779,8 +2041,19 @@ public class UIManager : MonoBehaviour
         UpdateGearOverlay(shieldGearOverlay, Inventory.Instance.equippedOffHand);
 
         float totalDef = Inventory.Instance.GetTotalArmorDefense();
+        float armorHpBonus = Inventory.Instance.GetTotalArmorHealthBonus();
         float bonusAtk = Inventory.Instance.GetWeaponAttackPower();
         float baseAtk = 10f;
+
+        if (equipmentHealthStatText != null)
+        {
+            PlayerStats ps = PlayerStats.LocalPlayer;
+            float curHp = ps != null ? ps.currentHealth : 100f;
+            float maxHp = ps != null ? ps.maxHealth : (100f + armorHpBonus);
+            equipmentHealthStatText.text = armorHpBonus > 0f
+                ? $"❤️ HP: {curHp:F0} / {maxHp:F0} (+{armorHpBonus:F0})"
+                : $"❤️ HP: {curHp:F0} / {maxHp:F0}";
+        }
 
         if (equipmentDefenseStatText != null)
         {
@@ -1827,20 +2100,55 @@ public class UIManager : MonoBehaviour
     {
         if (label != null)
         {
-            label.text = equipped != null ? equipped.itemName : slotType.ToString();
-            label.color = equipped != null ? new Color(1f, 0.85f, 0.4f) : new Color(0.6f, 0.6f, 0.6f);
+            string slotLabel = slotType switch
+            {
+                EquipmentSlotType.Head => "🪖 Head",
+                EquipmentSlotType.Chest => "🛡️ Chest",
+                EquipmentSlotType.MainHand => "🗡️ Main",
+                EquipmentSlotType.OffHand => "🛡️ Off",
+                _ => slotType.ToString()
+            };
+            label.text = equipped != null ? "" : slotLabel;
+            label.color = new Color(0.72f, 0.78f, 0.86f, 0.90f);
+            label.raycastTarget = false;
         }
 
         if (icon != null)
         {
+            icon.sprite = AshboundUITheme.GetRoundedCardSprite();
+            icon.type = Image.Type.Sliced;
+            icon.color = equipped != null ? new Color(0.16f, 0.22f, 0.28f, 0.98f) : new Color(0.11f, 0.13f, 0.18f, 0.94f);
+
+            Transform itemIconTr = icon.transform.Find("ItemIcon");
+            Image itemImg = itemIconTr != null ? itemIconTr.GetComponent<Image>() : null;
+            if (itemImg == null)
+            {
+                GameObject icGo = new GameObject("ItemIcon", typeof(RectTransform), typeof(Image));
+                icGo.transform.SetParent(icon.transform, false);
+                RectTransform icRt = icGo.GetComponent<RectTransform>();
+                icRt.anchorMin = new Vector2(0.14f, 0.14f);
+                icRt.anchorMax = new Vector2(0.86f, 0.86f);
+                icRt.offsetMin = Vector2.zero;
+                icRt.offsetMax = Vector2.zero;
+                itemImg = icGo.GetComponent<Image>();
+                itemImg.preserveAspect = true;
+                itemImg.raycastTarget = false;
+            }
+
             if (equipped != null && equipped.icon != null)
             {
-                icon.sprite = equipped.icon;
-                icon.color = Color.white;
+                itemImg.gameObject.SetActive(true);
+                itemImg.sprite = equipped.icon;
+                itemImg.color = Color.white;
             }
             else
             {
-                icon.color = new Color(0.25f, 0.25f, 0.28f, 0.8f);
+                itemImg.gameObject.SetActive(false);
+                if (equipped != null && label != null)
+                {
+                    label.text = equipped.itemName;
+                    label.color = new Color(1f, 0.85f, 0.4f);
+                }
             }
 
             UIDragHandler drag = icon.GetComponent<UIDragHandler>() ?? icon.gameObject.AddComponent<UIDragHandler>();
@@ -1858,10 +2166,201 @@ public class UIManager : MonoBehaviour
                         Inventory.Instance.UnequipItem(slotType);
                         RefreshEquipmentUI();
                         RefreshInventoryUI();
+                        RefreshHotbarUI();
                     });
                 }
             }
         }
+    }
+
+    private void EnsureHoverTooltipUI()
+    {
+        if (hoverTooltipRt != null) return;
+        Canvas canvas = GetComponentInParent<Canvas>() ?? (inventoryModal != null ? inventoryModal.GetComponentInParent<Canvas>() : null) ?? FindAnyObjectByType<Canvas>();
+        if (canvas == null) return;
+
+        GameObject tipGo = new GameObject("Ashbound_FloatingHoverTooltip", typeof(RectTransform), typeof(Image));
+        tipGo.transform.SetParent(canvas.transform, false);
+        tipGo.transform.SetAsLastSibling();
+
+        hoverTooltipRt = tipGo.GetComponent<RectTransform>();
+        hoverTooltipRt.anchorMin = Vector2.zero;
+        hoverTooltipRt.anchorMax = Vector2.zero;
+        hoverTooltipRt.pivot = new Vector2(0f, 1f);
+        hoverTooltipRt.sizeDelta = new Vector2(284f, 130f);
+
+        Image bg = tipGo.GetComponent<Image>();
+        bg.sprite = AshboundUITheme.GetRoundedCardSprite();
+        bg.type = Image.Type.Sliced;
+        bg.color = new Color(0.06f, 0.08f, 0.12f, 0.96f);
+        bg.raycastTarget = false;
+
+        Outline border = tipGo.AddComponent<Outline>();
+        border.effectColor = new Color(0.88f, 0.68f, 0.24f, 0.85f);
+        border.effectDistance = new Vector2(1.5f, -1.5f);
+
+        VerticalLayoutGroup vlg = tipGo.AddComponent<VerticalLayoutGroup>();
+        vlg.padding = new RectOffset(12, 12, 10, 10);
+        vlg.spacing = 4f;
+        vlg.childAlignment = TextAnchor.UpperLeft;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = true;
+
+        ContentSizeFitter csf = tipGo.AddComponent<ContentSizeFitter>();
+        csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Font.CreateDynamicFontFromOSFont("Arial", 14);
+
+        GameObject tGo = new GameObject("TooltipTitle", typeof(RectTransform), typeof(Text));
+        tGo.transform.SetParent(tipGo.transform, false);
+        hoverTooltipTitle = tGo.GetComponent<Text>();
+        hoverTooltipTitle.font = font;
+        hoverTooltipTitle.fontSize = 15;
+        hoverTooltipTitle.fontStyle = FontStyle.Bold;
+        hoverTooltipTitle.color = new Color(1f, 0.86f, 0.38f);
+        hoverTooltipTitle.raycastTarget = false;
+
+        GameObject bGo = new GameObject("TooltipBody", typeof(RectTransform), typeof(Text));
+        bGo.transform.SetParent(tipGo.transform, false);
+        hoverTooltipBody = bGo.GetComponent<Text>();
+        hoverTooltipBody.font = font;
+        hoverTooltipBody.fontSize = 12;
+        hoverTooltipBody.color = new Color(0.86f, 0.90f, 0.96f);
+        hoverTooltipBody.supportRichText = true;
+        hoverTooltipBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+        hoverTooltipBody.raycastTarget = false;
+
+        tipGo.SetActive(false);
+    }
+
+    private void UpdateHoverTooltip()
+    {
+        bool canShow = hoveredSlot != null && currentDraggingSource == null &&
+                       (inventoryModal != null && inventoryModal.activeSelf || Cursor.visible);
+        if (!canShow)
+        {
+            if (hoverTooltipRt != null && hoverTooltipRt.gameObject.activeSelf)
+                hoverTooltipRt.gameObject.SetActive(false);
+            return;
+        }
+
+        if (!TryBuildTooltipInfo(hoveredSlot, out string title, out string body))
+        {
+            if (hoverTooltipRt != null && hoverTooltipRt.gameObject.activeSelf)
+                hoverTooltipRt.gameObject.SetActive(false);
+            return;
+        }
+
+        EnsureHoverTooltipUI();
+        if (hoverTooltipRt == null) return;
+
+        if (!hoverTooltipRt.gameObject.activeSelf)
+        {
+            hoverTooltipRt.gameObject.SetActive(true);
+            hoverTooltipRt.transform.SetAsLastSibling();
+        }
+
+        hoverTooltipTitle.text = title;
+        hoverTooltipBody.text = body;
+
+        Canvas.ForceUpdateCanvases();
+        float w = hoverTooltipRt.sizeDelta.x;
+        float h = Mathf.Max(70f, hoverTooltipRt.rect.height);
+
+        Vector2 mp = Input.mousePosition;
+        float x = mp.x + 18f;
+        float y = mp.y - 14f;
+        if (x + w + 12f > Screen.width) x = Mathf.Max(12f, mp.x - w - 16f);
+        if (y - h - 12f < 0f) y = Mathf.Min(Screen.height - 12f, h + 18f);
+        hoverTooltipRt.position = new Vector3(x, y, 0f);
+    }
+
+    private static bool TryBuildTooltipInfo(UIDragHandler slot, out string title, out string body)
+    {
+        title = null;
+        body = null;
+        if (slot == null || Inventory.Instance == null) return false;
+
+        ItemData item = null;
+        int qty = 0;
+        string hint = null;
+
+        if (slot.sourceType == DragSourceType.InventorySlot)
+        {
+            var slots = Inventory.Instance.GetAllSlots();
+            if (slot.slotIndex >= 0 && slot.slotIndex < slots.Count && slots[slot.slotIndex] != null)
+            {
+                item = slots[slot.slotIndex].item;
+                qty = slots[slot.slotIndex].quantity;
+            }
+            if (item != null)
+            {
+                EquipmentSlotType eq = Inventory.ResolveEquipmentSlot(item);
+                bool wearable = item.category == ItemCategory.Armor || eq == EquipmentSlotType.Head || eq == EquipmentSlotType.Chest || eq == EquipmentSlotType.OffHand;
+                bool food = item.isConsumable || item.category == ItemCategory.Consumable || MeatDataHelper.ResolveMeatInfo(item, out _, out _);
+                hint = wearable ? "[RMB] Equip  •  [Q] Drop" : (food ? "[RMB] Consume  •  [Q] Drop" : "[RMB] Move to Hotbar  •  [Q] Drop");
+            }
+        }
+        else if (slot.sourceType == DragSourceType.HotbarSlot)
+        {
+            if (slot.slotIndex >= 0 && slot.slotIndex < 6 && Inventory.Instance.hotbarSlots[slot.slotIndex] != null)
+            {
+                item = Inventory.Instance.hotbarSlots[slot.slotIndex].item;
+                qty = Inventory.Instance.hotbarSlots[slot.slotIndex].quantity;
+            }
+            if (item != null)
+            {
+                EquipmentSlotType eq = Inventory.ResolveEquipmentSlot(item);
+                bool wearable = item.category == ItemCategory.Armor || eq == EquipmentSlotType.Head || eq == EquipmentSlotType.Chest || eq == EquipmentSlotType.OffHand;
+                bool food = item.isConsumable || item.category == ItemCategory.Consumable || MeatDataHelper.ResolveMeatInfo(item, out _, out _);
+                hint = wearable ? "[RMB] Equip  •  [Q] Drop" : (food ? "[RMB] Consume  •  [Q] Drop" : "[LMB] Select  •  [Q] Drop");
+            }
+        }
+        else if (slot.sourceType == DragSourceType.EquipmentSlot)
+        {
+            item = Inventory.Instance.GetEquippedItem(slot.equipmentSlotType);
+            qty = item != null ? 1 : 0;
+            if (item != null) hint = "[Click] Unequip to Backpack  •  Drag out to Drop";
+        }
+        else if (slot.sourceType == DragSourceType.CraftingRecipe && slot.recipe != null && slot.recipe.resultItem != null)
+        {
+            item = slot.recipe.resultItem;
+            qty = Mathf.Max(1, slot.recipe.resultAmount);
+            hint = "Click [Craft] to craft  •  Drag to Backpack/Hotbar";
+        }
+
+        if (item == null) return false;
+        title = qty > 1 ? $"{item.itemName} (x{qty})" : item.itemName;
+
+        var lines = new List<string>();
+        EquipmentSlotType resolvedEq = Inventory.ResolveEquipmentSlot(item);
+        string catLabel = resolvedEq != EquipmentSlotType.None ? $"{item.category} • {resolvedEq}" : item.category.ToString();
+        lines.Add($"<color=#94A3B8>{catLabel}</color>");
+
+        float def = Inventory.GetItemDefenseValue(item);
+        float hpBonus = Inventory.GetItemHealthBonus(item);
+        if (def > 0f) lines.Add($"<color=#5EEAD4>🛡️ Defense +{def:F0}</color>");
+        if (hpBonus > 0f) lines.Add($"<color=#FCA5A5>❤️ Max Health +{hpBonus:F0}</color>");
+        if (item.toolAttackPower > 0f) lines.Add($"<color=#FDBA74>⚔️ Attack +{item.toolAttackPower:F0}</color>");
+        if (item.isConsumable)
+        {
+            var statsParts = new List<string>();
+            if (item.hungerRestored > 0f) statsParts.Add($"+{item.hungerRestored:F0} Hunger");
+            if (item.thirstRestored > 0f) statsParts.Add($"+{item.thirstRestored:F0} Thirst");
+            if (item.healthRestored > 0f) statsParts.Add($"+{item.healthRestored:F0} HP");
+            if (statsParts.Count > 0) lines.Add($"<color=#86EFAC>{string.Join("  •  ", statsParts)}</color>");
+        }
+        if (item.isFuel) lines.Add("<color=#FDE047>🔥 Campfire / Furnace Fuel</color>");
+
+        if (!string.IsNullOrWhiteSpace(item.description))
+            lines.Add(item.description);
+
+        if (!string.IsNullOrEmpty(hint))
+            lines.Add($"<color=#FACC15>{hint}</color>");
+
+        body = string.Join("\n", lines);
+        return true;
     }
 
     // =========================================================================
@@ -2686,21 +3185,12 @@ public class UIManager : MonoBehaviour
 
             if (draggedItem != null)
             {
-                bool matches = false;
-                if (target.equipmentSlotType == EquipmentSlotType.Head && draggedItem.category == ItemCategory.Armor && draggedItem.equipmentSlot == EquipmentSlotType.Head)
-                    matches = true;
-                else if (target.equipmentSlotType == EquipmentSlotType.Chest && draggedItem.category == ItemCategory.Armor && draggedItem.equipmentSlot == EquipmentSlotType.Chest)
-                    matches = true;
-                else if (target.equipmentSlotType == EquipmentSlotType.OffHand && (draggedItem.equipmentSlot == EquipmentSlotType.OffHand || (draggedItem.itemName != null && draggedItem.itemName.ToLower().Contains("shield"))))
-                    matches = true;
+                EquipmentSlotType itemEqSlot = Inventory.ResolveEquipmentSlot(draggedItem);
+                bool matches = (itemEqSlot == target.equipmentSlotType) ||
+                               (target.equipmentSlotType == EquipmentSlotType.MainHand && (draggedItem.category == ItemCategory.Weapon || draggedItem.category == ItemCategory.Tool));
 
-                if (matches)
+                if (matches && Inventory.Instance.EquipFromSlot(currentDraggingSource.sourceType == DragSourceType.HotbarSlot, currentDraggingSource.slotIndex))
                 {
-                    Inventory.Instance.EquipItem(draggedItem);
-                    if (currentDraggingSource.sourceType == DragSourceType.HotbarSlot)
-                    {
-                        Inventory.Instance.ConsumeHotbarSlot(currentDraggingSource.slotIndex);
-                    }
                     ShowTemporaryPrompt($"🛡️ Equipped {draggedItem.itemName} into {target.equipmentSlotType}!", 1.6f);
                 }
                 else

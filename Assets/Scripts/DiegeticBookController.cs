@@ -35,6 +35,7 @@ public class DiegeticBookController : MonoBehaviour
     private bool isOpen = false;
     private GameObject bookRigRoot;
     private Transform bookMeshTransform;
+    private Transform turningPageLeaf;
 
     private BookMode currentMode = BookMode.Build;
     private BuildableCategory currentBuildCat = BuildableCategory.Buildings;
@@ -156,11 +157,27 @@ public class DiegeticBookController : MonoBehaviour
             UpdateRigTransform();
         }
 
-        if (flipAnimTimer > 0f && bookMeshTransform != null)
+        if (flipAnimTimer > 0f)
         {
-            flipAnimTimer = Mathf.Max(0f, flipAnimTimer - Time.unscaledDeltaTime * 4.5f);
-            float t = Mathf.Sin(flipAnimTimer * Mathf.PI);
-            bookMeshTransform.localRotation = Quaternion.Euler(-70f + t * 5f, t * 8f * flipDir, t * 7f * flipDir);
+            flipAnimTimer = Mathf.Max(0f, flipAnimTimer - Time.unscaledDeltaTime * 3.8f);
+            if (bookMeshTransform != null)
+            {
+                bookMeshTransform.localRotation = Quaternion.Euler(-72f, 0f, 0f);
+            }
+            if (turningPageLeaf != null)
+            {
+                if (flipAnimTimer > 0f)
+                {
+                    if (!turningPageLeaf.gameObject.activeSelf) turningPageLeaf.gameObject.SetActive(true);
+                    float prog = 1f - flipAnimTimer;
+                    float arc = flipDir >= 0 ? Mathf.Lerp(-8f, -172f, Mathf.SmoothStep(0f, 1f, prog)) : Mathf.Lerp(-172f, -8f, Mathf.SmoothStep(0f, 1f, prog));
+                    turningPageLeaf.localRotation = Quaternion.Euler(0f, 0f, -arc);
+                }
+                else
+                {
+                    turningPageLeaf.gameObject.SetActive(false);
+                }
+            }
         }
 
         if (Input.GetKeyDown(KeyCode.LeftArrow) || AshboundInput.GetActionDown(GameAction.MoveLeft)) StepPage(-1);
@@ -511,13 +528,35 @@ public class DiegeticBookController : MonoBehaviour
             }
         }
 
-        // Physical player forearms/hands gripping the open book!
+        // Physical player forearms/hands resting cleanly outside lower-back leather book covers (never clipping through parchment!)
         GameObject armPref = AshboundAssetRegistry.GetPrefab("Hero_ForearmHand_3D");
         if (armPref != null)
         {
-            SpawnHand(armPref, "LeftBookHand", new Vector3(-0.24f, -0.17f, -0.06f), Quaternion.Euler(-58f, 20f, -18f));
-            SpawnHand(armPref, "RightBookHand", new Vector3(0.24f, -0.17f, -0.06f), Quaternion.Euler(-58f, -20f, 18f));
+            SpawnHand(armPref, "LeftBookHand", new Vector3(-0.305f, -0.295f, -0.190f), Quaternion.Euler(-122f, 20f, -12f));
+            SpawnHand(armPref, "RightBookHand", new Vector3(0.305f, -0.295f, -0.190f), Quaternion.Euler(-122f, -20f, 12f));
         }
+
+        // Clean animated turning parchment sheet hinged along center spine
+        GameObject leafPivot = new GameObject("TurningPageSpine");
+        leafPivot.transform.SetParent(bookHolder.transform, false);
+        leafPivot.transform.localPosition = new Vector3(0f, 0.036f, 0f);
+        turningPageLeaf = leafPivot.transform;
+        GameObject sheet = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        sheet.name = "TurningSheet";
+        sheet.transform.SetParent(leafPivot.transform, false);
+        sheet.transform.localPosition = new Vector3(0.115f, 0f, 0f);
+        sheet.transform.localScale = new Vector3(0.22f, 0.004f, 0.27f);
+        Collider sc = sheet.GetComponent<Collider>();
+        if (sc != null) { if (Application.isPlaying) Destroy(sc); else DestroyImmediate(sc); }
+        Renderer sr = sheet.GetComponent<Renderer>();
+        if (sr != null)
+        {
+            Shader urp = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material pm = new Material(urp) { color = new Color(0.86f, 0.81f, 0.72f) };
+            pm.SetFloat("_Smoothness", 0.03f);
+            sr.sharedMaterial = pm;
+        }
+        leafPivot.SetActive(false);
 
         Font font = Font.CreateDynamicFontFromOSFont("Georgia", 16) ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         Camera cam = camTransform.GetComponent<Camera>();
@@ -679,7 +718,7 @@ public class DiegeticBookController : MonoBehaviour
         h.name = name;
         h.transform.localPosition = pos;
         h.transform.localRotation = rot;
-        h.transform.localScale = Vector3.one * 0.80f;
+        h.transform.localScale = Vector3.one * 0.58f;
     }
 
     private static Text CreateInkText(Transform parent, Font font, string name, Vector2 pos, Vector2 size, int fontSize, FontStyle style, Color col, TextAnchor align)

@@ -250,18 +250,16 @@ public class PlayerCharacterCustomizer : MonoBehaviour
     {
         if (Inventory.Instance == null) return 0;
         int mask = 0;
-        if (HasItemId("bone_helmet")) mask |= 1 << 0;
-        if (HasItemId("iron_helmet")) mask |= 1 << 1;
-        if (HasItemId("leather_chest")) mask |= 1 << 2;
-        if (HasItemId("iron_chest")) mask |= 1 << 3;
-        if (HasItemId("fur_cloak")) mask |= 1 << 4;
-        return mask;
-    }
+        string headId = Inventory.Instance.equippedHead != null ? (Inventory.Instance.equippedHead.itemId ?? "").ToLowerInvariant() : "";
+        string chestId = Inventory.Instance.equippedChest != null ? (Inventory.Instance.equippedChest.itemId ?? "").ToLowerInvariant() : "";
 
-    private static bool HasItemId(string id)
-    {
-        ItemData item = AshboundAssetRegistry.GetItem(id);
-        return item != null && Inventory.Instance != null && Inventory.Instance.HasItem(item, 1);
+        if (headId == "bone_helmet") mask |= 1 << 0;
+        else if (headId == "iron_helmet") mask |= 1 << 1;
+
+        if (chestId == "leather_chest") mask |= 1 << 2;
+        else if (chestId == "iron_chest") mask |= 1 << 3;
+        else if (chestId == "fur_cloak") mask |= 1 << 4;
+        return mask;
     }
 
     public void BuildOrRefreshVisuals(bool forceRebuild)
@@ -341,10 +339,11 @@ public class PlayerCharacterCustomizer : MonoBehaviour
         {
             MountAI mnt = PlayerMovement.ActiveMount;
             float mountSpd = mnt != null ? mnt.CurrentMountSpeed : 0f;
-            float strideBounce = mountSpd > 0.25f ? Mathf.Sin(Time.time * mountSpd * 1.9f) * 0.025f : Mathf.Sin(Time.time * 2.1f) * 0.008f;
-            float rideLean = mountSpd > 7f ? 18f : (mountSpd > 0.25f ? 11f : 5f);
+            float freq = Mathf.Clamp(mountSpd * (mountSpd > 5.0f ? 2.15f : 1.75f), 3.6f, 16f);
+            float strideBounce = mountSpd > 0.25f ? Mathf.Sin(Time.time * freq) * 0.018f : Mathf.Sin(Time.time * 1.9f) * 0.006f;
+            float rideLean = mountSpd > 7f ? 16f : (mountSpd > 0.25f ? 9f : 4f);
 
-            pelvisPivot.localPosition = new Vector3(0f, 1.04f + strideBounce, -0.02f);
+            pelvisPivot.localPosition = new Vector3(0f, 1.045f + strideBounce, -0.01f);
             pelvisPivot.localRotation = Quaternion.identity;
             if (visualRoot != null) visualRoot.localRotation = Quaternion.identity;
             torsoPivot.localRotation = Quaternion.Euler(rideLean, 0f, 0f);
@@ -352,11 +351,11 @@ public class PlayerCharacterCustomizer : MonoBehaviour
                 ? Mathf.Clamp(cachedMouseLook.CurrentPitch * 0.40f, -22f, 22f) : 0f;
             headPivot.localRotation = Quaternion.Euler(-rideLean * 0.5f + ridePitch, 0f, 0f);
 
-            // Straddle horse flanks cleanly & widen slightly outside horse barrel so legs never clip coat
-            thighLPivot.localRotation = Quaternion.Euler(-48f, -14f, -36f);
-            calfLPivot.localRotation = Quaternion.Euler(56f, 0f, -4f);
-            thighRPivot.localRotation = Quaternion.Euler(-48f, 14f, 36f);
-            calfRPivot.localRotation = Quaternion.Euler(56f, 0f, 4f);
+            // Straddle horse/camel saddle cleanly without floating or clipping ribs
+            thighLPivot.localRotation = Quaternion.Euler(-45f, -12f, -30f);
+            calfLPivot.localRotation = Quaternion.Euler(58f, 0f, -3f);
+            thighRPivot.localRotation = Quaternion.Euler(-45f, 12f, 30f);
+            calfRPivot.localRotation = Quaternion.Euler(58f, 0f, 3f);
 
             // Hands forward holding leather reins
             armLPivot.localRotation = Quaternion.Euler(-46f - rideLean * 0.3f, 8f, 10f);
@@ -450,19 +449,21 @@ public class PlayerCharacterCustomizer : MonoBehaviour
 
         crouchBlendAnim = Mathf.Lerp(crouchBlendAnim, targetCrouch, dt * 12f);
 
-        // Subtle 8-way diagonal body orientation when strafing / moving diagonally in 3rd Person
+        // Smooth continuous diagonal upper/lower-body facing in 3rd Person without abrupt snapping
         if (visualRoot != null)
         {
             float targetYaw = 0f;
             if (PlayerMovement.IsThirdPersonActive && cachedMovement != null && speed > 0.35f && attackAnimTimer <= 0f)
             {
                 Vector2 mv = AshboundInput.GetMoveVector();
-                if (Mathf.Abs(mv.x) > 0.1f)
+                if (mv.sqrMagnitude > 0.02f)
                 {
-                    targetYaw = mv.y >= -0.05f ? mv.x * 34f : -mv.x * 34f;
+                    float fwdMag = Mathf.Max(0.55f, Mathf.Abs(mv.y));
+                    float diag = Mathf.Atan2(mv.x, fwdMag) * Mathf.Rad2Deg;
+                    targetYaw = Mathf.Clamp(mv.y >= -0.1f ? diag * 0.72f : -diag * 0.55f, -28f, 28f);
                 }
             }
-            visualRoot.localRotation = Quaternion.Slerp(visualRoot.localRotation, Quaternion.Euler(0f, targetYaw, 0f), dt * 10f);
+            visualRoot.localRotation = Quaternion.Slerp(visualRoot.localRotation, Quaternion.Euler(0f, targetYaw, 0f), dt * 12f);
         }
 
         // Compute gait phase synced directly with PlayerMovement stride & footsteps
@@ -473,19 +474,19 @@ public class PlayerCharacterCustomizer : MonoBehaviour
         }
         else if (speed > 0.2f && grounded)
         {
-            float strideRate = Mathf.Clamp(speed * 1.95f, 0f, 13.5f);
+            float strideRate = Mathf.Clamp(speed * 1.48f, 0f, 11.2f);
             gaitPhase += dt * strideRate;
         }
-        float moveWeight = Mathf.Clamp01(speed / 4.2f);
+        float moveWeight = Mathf.Clamp01((speed - 0.15f) / 5.0f);
 
-        float swing = Mathf.Sin(gaitPhase) * (34f * moveWeight + (speed > 5.5f ? 14f : 0f));
+        float swing = Mathf.Sin(gaitPhase) * (30f * moveWeight + (speed > 5.8f ? 10f : 0f));
         float swingCos = Mathf.Cos(gaitPhase);
 
-        // Pelvis height & bounce (grounded sit/crouch drops hips by -0.47m so knees/boots stay flush on earth)
-        float runBounce = grounded && speed > 0.25f ? Mathf.Abs(Mathf.Sin(gaitPhase)) * 0.055f * moveWeight : Mathf.Sin(Time.time * 2.2f) * 0.01f;
+        // Pelvis height & bounce (smooth settle into idle when stopping)
+        float runBounce = grounded && speed > 0.25f ? Mathf.Abs(Mathf.Sin(gaitPhase)) * 0.042f * moveWeight : Mathf.Sin(Time.time * 2.0f) * 0.008f;
         float pelvisY = 0.88f - (0.47f * crouchBlendAnim) - landAbsorb + runBounce;
         pelvisPivot.localPosition = new Vector3(0f, pelvisY, -0.05f * crouchBlendAnim);
-        pelvisPivot.localRotation = Quaternion.Euler(0f, swing * 0.14f, 0f);
+        pelvisPivot.localRotation = Quaternion.Euler(0f, swing * 0.10f, 0f);
 
         // Spine leans forward smoothly during run, crouch/sit, or melee combat swing
         float forwardLean = (moveWeight * (speed > 5.5f ? 12f : 5f)) + (22f * crouchBlendAnim) + (landAbsorb * 40f);
@@ -536,22 +537,22 @@ public class PlayerCharacterCustomizer : MonoBehaviour
 
             // Left Leg
             float thighLAng = swing * (1f - 0.35f * crouchBlendAnim) + crouchHip + landHip;
-            float calfLBend = Mathf.Max(0f, -swingCos) * 46f * moveWeight + crouchKnee + landKnee + 5f;
-            thighLPivot.localRotation = Quaternion.Euler(thighLAng, 0f, 2f);
-            calfLPivot.localRotation = Quaternion.Euler(calfLBend, 0f, 0f);
+            float calfLBend = Mathf.Max(0f, -swingCos) * 42f * moveWeight + crouchKnee + landKnee + 4f;
+            thighLPivot.localRotation = Quaternion.Slerp(thighLPivot.localRotation, Quaternion.Euler(thighLAng, 0f, 2f), dt * 18f);
+            calfLPivot.localRotation = Quaternion.Slerp(calfLPivot.localRotation, Quaternion.Euler(calfLBend, 0f, 0f), dt * 18f);
 
             // Right Leg
             float thighRAng = -swing * (1f - 0.35f * crouchBlendAnim) + crouchHip + landHip;
-            float calfRBend = Mathf.Max(0f, swingCos) * 46f * moveWeight + crouchKnee + landKnee + 5f;
-            thighRPivot.localRotation = Quaternion.Euler(thighRAng, 0f, -2f);
-            calfRPivot.localRotation = Quaternion.Euler(calfRBend, 0f, 0f);
+            float calfRBend = Mathf.Max(0f, swingCos) * 42f * moveWeight + crouchKnee + landKnee + 4f;
+            thighRPivot.localRotation = Quaternion.Slerp(thighRPivot.localRotation, Quaternion.Euler(thighRAng, 0f, -2f), dt * 18f);
+            calfRPivot.localRotation = Quaternion.Slerp(calfRPivot.localRotation, Quaternion.Euler(calfRBend, 0f, 0f), dt * 18f);
 
-            // Left & Right Arms (opposite leg swing, slight ready flex)
+            // Left & Right Arms (natural balanced shoulder swing, smooth settle at idle)
             float armReach = crouching ? -20f : 0f;
-            armLPivot.localRotation = Quaternion.Euler(-swing * 0.85f + armReach, 0f, 6f);
-            forearmLPivot.localRotation = Quaternion.Euler(-16f - 28f * moveWeight, 0f, 0f);
-            armRPivot.localRotation = Quaternion.Euler(swing * 0.85f + armReach, 0f, -6f);
-            forearmRPivot.localRotation = Quaternion.Euler(-18f - 28f * moveWeight, 0f, 0f);
+            armLPivot.localRotation = Quaternion.Slerp(armLPivot.localRotation, Quaternion.Euler(-swing * 0.72f + armReach, 0f, 6f), dt * 18f);
+            forearmLPivot.localRotation = Quaternion.Slerp(forearmLPivot.localRotation, Quaternion.Euler(-14f - 24f * moveWeight, 0f, 0f), dt * 18f);
+            armRPivot.localRotation = Quaternion.Slerp(armRPivot.localRotation, Quaternion.Euler(swing * 0.72f + armReach, 0f, -6f), dt * 18f);
+            forearmRPivot.localRotation = Quaternion.Slerp(forearmRPivot.localRotation, Quaternion.Euler(-16f - 24f * moveWeight, 0f, 0f), dt * 18f);
         }
 
         // Right-arm action overrides apply cleanly whether grounded, walking, crouching, or jumping

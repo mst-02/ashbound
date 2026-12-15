@@ -38,6 +38,7 @@ public static class AshboundV160ContentBootstrap
         CrabShell,
         WeaponSpear,
         WeaponBlade,
+        PurifyingKnife,
         Pickaxe,
         ArrowBundle,
         VolcanicCore
@@ -296,6 +297,11 @@ public static class AshboundV160ContentBootstrap
             new Color(0.92f, 0.34f, 0.16f), DropVisualShape.WeaponBlade);
         if (obsidianBlade != null) { obsidianBlade.equipmentSlot = EquipmentSlotType.MainHand; obsidianBlade.toolAttackPower = 46f; }
 
+        ItemData purifyingKnife = EnsureItem("purifying_knife", "Purifying Butcher Knife",
+            "Ash-blessed butcher cleaver. Press [RMB] to purify Corrupted Meat into clean Raw Meat, or carve mutated beasts cleanly (+22 Attack).",
+            ItemCategory.Tool, 1, new Color(0.28f, 0.88f, 0.84f), DropVisualShape.PurifyingKnife);
+        if (purifyingKnife != null) { purifyingKnife.equipmentSlot = EquipmentSlotType.MainHand; purifyingKnife.toolAttackPower = 22f; }
+
         ItemData sunArrow = EnsureItem("sun_arrow", "Sun-Quartz Flare Arrow",
             "Radiant desert-quartz tipped arrows that strike hard (+10 ranged impact).", ItemCategory.Material, 99,
             new Color(0.98f, 0.72f, 0.20f), DropVisualShape.ArrowBundle);
@@ -313,6 +319,11 @@ public static class AshboundV160ContentBootstrap
         if (obsidianBlade != null && rareCrystal != null && ironIngot != null && sulfur != null)
             EnsureRecipe("recipe_obsidian_blade", "Caldera Obsidian Blade", obsidianBlade, 1, CraftingStationType.CraftingTable,
                 (rareCrystal, 2), (ironIngot, 2), (sulfur, 2), (leather ?? rope, 1));
+
+        ItemData stone = AshboundAssetRegistry.GetItem("stone");
+        if (purifyingKnife != null && stick != null && (stone != null || ironIngot != null))
+            EnsureRecipe("recipe_purifying_knife", "Purifying Butcher Knife", purifyingKnife, 1, CraftingStationType.HandCrafting,
+                false, (stone ?? ironIngot, 2), (stick, 1), (coal ?? feather ?? stick, 1));
 
         if (sunArrow != null && stick != null && sunQuartz != null)
             EnsureRecipe("recipe_sun_arrow", "Sun-Quartz Arrows (x6)", sunArrow, 6, CraftingStationType.CraftingTable,
@@ -574,6 +585,17 @@ public static class AshboundV160ContentBootstrap
                 Material grip = MakeMat(new Color(0.40f, 0.24f, 0.12f), 0.04f, 0.12f);
                 AddPart(root.transform, PrimitiveType.Cylinder, "Haft", new Vector3(0f, 0.07f, 0f), new Vector3(0.045f, 0.28f, 0.045f), grip, new Vector3(90f, 0f, 0f));
                 AddPart(root.transform, PrimitiveType.Cube, "Head", new Vector3(0f, 0.08f, 0.24f), new Vector3(0.12f, 0.04f, 0.22f), m);
+                break;
+            case DropVisualShape.PurifyingKnife:
+                Material handleMat = MakeMat(new Color(0.28f, 0.16f, 0.09f), 0.05f, 0.22f);
+                Material steelMat = MakeMat(new Color(0.78f, 0.84f, 0.88f), 0.85f, 0.65f);
+                Material glowFuller = MakeMat(tint, 0.2f, 0.8f);
+                glowFuller.EnableKeyword("_EMISSION");
+                glowFuller.SetColor("_EmissionColor", tint * 0.9f);
+                AddPart(root.transform, PrimitiveType.Cube, "Grip", new Vector3(0f, 0.06f, -0.10f), new Vector3(0.045f, 0.05f, 0.18f), handleMat);
+                AddPart(root.transform, PrimitiveType.Cube, "Guard", new Vector3(0f, 0.06f, 0.00f), new Vector3(0.06f, 0.10f, 0.03f), MakeMat(new Color(0.75f, 0.58f, 0.22f), 0.8f, 0.55f));
+                AddPart(root.transform, PrimitiveType.Cube, "CleaverBlade", new Vector3(0f, 0.08f, 0.16f), new Vector3(0.025f, 0.11f, 0.28f), steelMat);
+                AddPart(root.transform, PrimitiveType.Cube, "PurifyEdge", new Vector3(0f, 0.10f, 0.16f), new Vector3(0.030f, 0.024f, 0.24f), glowFuller);
                 break;
             case DropVisualShape.SeedPouch:
                 AddPart(root.transform, PrimitiveType.Cube, "Pouch", new Vector3(0f, 0.08f, 0f), new Vector3(0.18f, 0.14f, 0.16f), MakeMat(new Color(0.58f, 0.46f, 0.30f), 0.02f, 0.08f));

@@ -47,6 +47,10 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
     private float buckCooldown = 0f;
     private Transform visualRoot;
     private float gaitTimer = 0f;
+    private float smoothedMountSpeed = 0f;
+    private Vector3 smoothedMoveDir = Vector3.forward;
+    private float mountPitchAngle = 0f;
+    private float mountRollAngle = 0f;
 
     private Vector3 wanderHome;
     private Vector3 wanderTarget;
@@ -80,8 +84,8 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         if (species == MountSpecies.Horse)
         {
             walkSpeed = 5.8f;
-            sprintSpeed = 11.2f;
-            saddleLocalOffset = new Vector3(0f, 1.88f, -0.04f);
+            sprintSpeed = 11.4f;
+            saddleLocalOffset = new Vector3(0f, 1.50f, 0.01f);
             transform.localScale = Vector3.one * 0.86f;
             col.radius = 0.56f;
             col.height = 1.65f;
@@ -90,8 +94,8 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         else
         {
             walkSpeed = 5.2f;
-            sprintSpeed = 9.2f;
-            saddleLocalOffset = new Vector3(0f, 2.04f, -0.04f);
+            sprintSpeed = 9.4f;
+            saddleLocalOffset = new Vector3(0f, 1.72f, 0.14f);
             transform.localScale = Vector3.one * 0.90f;
             col.radius = 0.62f;
             col.height = 1.80f;
@@ -162,14 +166,17 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         }
 
         Vector2 mv = AshboundInput.GetMoveVector();
-        float spd = 0f;
+        float targetSpd = 0f;
+        Vector3 desiredDir = transform.forward;
+        bool rotateToInput = false;
         bool sprinting = false;
 
         if (mv.y < -0.05f && Mathf.Abs(mv.x) < 0.05f)
         {
-            // Pure Reverse [S / Down]: step cleanly backward without spinning horse or camera
-            spd = walkSpeed * 0.62f * Mathf.Clamp01(Mathf.Abs(mv.y));
-            MoveMountStep(-transform.forward, spd, ignoreDangerCheck: false, rotateToDir: false);
+            // Pure Reverse [S / Down]: step smoothly backward without spinning horse or camera
+            targetSpd = walkSpeed * 0.62f * Mathf.Clamp01(Mathf.Abs(mv.y));
+            desiredDir = -transform.forward;
+            rotateToInput = false;
         }
         else if (mv.sqrMagnitude > 0.01f)
         {
@@ -184,7 +191,6 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
             if (camRight.sqrMagnitude < 0.001f) camRight = transform.right;
             camRight.Normalize();
 
-            // Clean 8-directional target heading (W, D, A, S+D, W+D, W+A, S+A relative to camera)
             Vector3 worldDir = (camFwd * mv.y + camRight * mv.x);
             worldDir.y = 0f;
             if (worldDir.sqrMagnitude > 0.001f)
@@ -192,21 +198,40 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
                 worldDir.Normalize();
                 sprinting = AshboundInput.IsSprintActive(true) && mv.y > 0.05f;
                 float rawSpd = (mv.y < -0.05f) ? walkSpeed * 0.72f : (sprinting ? sprintSpeed : walkSpeed);
-                // Throttle translational speed briefly while pivoting toward a sharp new heading so it turns crisply instead of running wide circles
                 float facingAlign = Mathf.Clamp01(Vector3.Dot(transform.forward, worldDir));
-                float pivotThrottle = Mathf.Lerp(0.18f, 1.0f, facingAlign * facingAlign);
-                spd = rawSpd * pivotThrottle;
-                MoveMountStep(worldDir, spd, ignoreDangerCheck: false, rotateToDir: true, turnTargetDir: worldDir);
+                float pivotThrottle = Mathf.Lerp(0.52f, 1.0f, facingAlign);
+                targetSpd = rawSpd * pivotThrottle;
+                desiredDir = worldDir;
+                rotateToInput = true;
             }
         }
-        else if (!mountGrounded)
+
+        // Realistic equestrian momentum: smooth acceleration & coasting deceleration
+        float accelRate = targetSpd > smoothedMountSpeed ? (sprinting ? 14f : 18f) : 22f;
+        smoothedMountSpeed = Mathf.MoveTowards(smoothedMountSpeed, targetSpd, accelRate * Time.deltaTime);
+        if (targetSpd > 0.05f)
         {
-            MoveMountStep(transform.forward, 0f, ignoreDangerCheck: false, rotateToDir: false);
+            smoothedMoveDir = Vector3.Slerp(smoothedMoveDir, desiredDir, Time.deltaTime * 10f).normalized;
         }
 
-        CurrentMountSpeed = spd;
-        IsGalloping = sprinting && spd > 0.5f;
-        AnimateGait(spd);
+        if (smoothedMountSpeed > 0.05f || !mountGrounded)
+        {
+            Vector3 moveVec = smoothedMountSpeed > 0.05f ? smoothedMoveDir : transform.forward;
+            MoveMountStep(moveVec, smoothedMountSpeed, ignoreDangerCheck: false, rotateToDir: rotateToInput, turnTargetDir: desiredDir);
+        }
+        else
+        {
+            mountRollAngle = Mathf.Lerp(mountRollAngle, 0f, Time.deltaTime * 8f);
+            mountPitchAngle = Mathf.Lerp(mountPitchAngle, 0f, Time.deltaTime * 8f);
+            if (visualRoot != null)
+            {
+                visualRoot.localRotation = Quaternion.Slerp(visualRoot.localRotation, Quaternion.identity, Time.deltaTime * 8f);
+            }
+        }
+
+        CurrentMountSpeed = smoothedMountSpeed;
+        IsGalloping = sprinting && smoothedMountSpeed > 5.2f;
+        AnimateGait(smoothedMountSpeed);
         SyncRiderOnSaddle();
     }
 
@@ -367,17 +392,32 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
 
         transform.position = next;
         Vector3 lookDir = turnTargetDir ?? dir;
+        float turnBank = 0f;
         if (rotateToDir && lookDir.sqrMagnitude > 0.001f)
         {
             float prevYaw = transform.eulerAngles.y;
-            Quaternion targetRot = Quaternion.LookRotation(lookDir);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, 440f * Time.deltaTime);
+            Vector3 flatLook = new Vector3(lookDir.x, 0f, lookDir.z);
+            if (flatLook.sqrMagnitude > 0.001f)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(flatLook.normalized, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 7.2f);
+            }
+            float deltaYaw = Mathf.DeltaAngle(prevYaw, transform.eulerAngles.y);
             if (IsMounted)
             {
-                float deltaYaw = Mathf.DeltaAngle(prevYaw, transform.eulerAngles.y);
                 riderMouseLook?.CompensateMountYaw(deltaYaw);
             }
+            turnBank = Mathf.Clamp(-deltaYaw / Mathf.Max(0.005f, Time.deltaTime) * 0.032f, -5.5f, 5.5f);
         }
+        mountRollAngle = Mathf.Lerp(mountRollAngle, turnBank, Time.deltaTime * 7f);
+
+        float targetSlopePitch = 0f;
+        if (mountGrounded && Physics.Raycast(transform.position + Vector3.up * 0.6f, Vector3.down, out RaycastHit slopeHit, 2.2f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            float forwardSlope = Vector3.Dot(Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized, slopeHit.normal);
+            targetSlopePitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(forwardSlope, -0.5f, 0.5f)) * Mathf.Rad2Deg * 0.65f, -14f, 14f);
+        }
+        mountPitchAngle = Mathf.Lerp(mountPitchAngle, targetSlopePitch, Time.deltaTime * 8f);
     }
 
     private void SyncRiderOnSaddle()
@@ -563,14 +603,20 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         if (visualRoot == null) return;
         if (speed > 0.25f)
         {
-            gaitTimer += Time.deltaTime * speed * 1.9f;
-            visualRoot.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(gaitTimer)) * 0.11f, 0f);
-            visualRoot.localRotation = Quaternion.Euler(Mathf.Sin(gaitTimer) * 2.5f, 0f, 0f);
+            bool galloping = speed > 5.0f;
+            float freq = Mathf.Clamp(speed * (galloping ? 2.15f : 1.75f), 3.6f, 16f);
+            gaitTimer += Time.deltaTime * freq;
+            float liftAmp = galloping ? 0.075f : 0.038f;
+            float pitchAmp = galloping ? 2.8f : 1.1f;
+            float bobY = (0.5f - 0.5f * Mathf.Cos(gaitTimer * 2f)) * liftAmp;
+            visualRoot.localPosition = new Vector3(0f, bobY, 0f);
+            visualRoot.localRotation = Quaternion.Euler(mountPitchAngle + Mathf.Sin(gaitTimer) * pitchAmp, 0f, mountRollAngle);
         }
         else
         {
-            visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, Vector3.zero, Time.deltaTime * 8f);
-            visualRoot.localRotation = Quaternion.Slerp(visualRoot.localRotation, Quaternion.identity, Time.deltaTime * 8f);
+            float idleBreath = Mathf.Sin(Time.time * 1.9f) * 0.008f;
+            visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, new Vector3(0f, idleBreath, 0f), Time.deltaTime * 7f);
+            visualRoot.localRotation = Quaternion.Slerp(visualRoot.localRotation, Quaternion.Euler(mountPitchAngle, 0f, mountRollAngle), Time.deltaTime * 7f);
         }
     }
 

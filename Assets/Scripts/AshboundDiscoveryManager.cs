@@ -52,6 +52,31 @@ public static class AshboundDiscoveryManager
         Save();
     }
 
+    public static List<string> GetDiscoveredSnapshot()
+    {
+        EnsureLoaded();
+        return new List<string>(discovered);
+    }
+
+    public static void RestoreFromSave(List<string> savedIds)
+    {
+        discovered.Clear();
+        if (savedIds != null)
+        {
+            for (int i = 0; i < savedIds.Count; i++)
+            {
+                string id = savedIds[i];
+                if (!string.IsNullOrWhiteSpace(id)) discovered.Add(id.Trim());
+            }
+        }
+        discovered.Add("torch");
+        discovered.Add("lighter");
+        discovered.Add("campfire");
+        UnreadBadgeCount = 0;
+        loaded = true;
+        Save();
+    }
+
     public static void ClearUnreadBadge()
     {
         UnreadBadgeCount = 0;
@@ -143,7 +168,8 @@ public static class AshboundDiscoveryManager
         if (bd == null) return false;
         EnsureLoaded();
         string id = (bd.buildableId ?? "").ToLowerInvariant();
-        if (id == "campfire" || id == "storage_chest" || id == "wooden_wall" || id == "wooden_floor")
+        if (id == "campfire" || id == "storage_chest" || id == "wooden_wall" || id == "wooden_floor" ||
+            id == "wooden_fence" || id == "wooden_gate" || id == "feeding_trough" || id == "farm_plot")
             return true;
 
         if (bd.requirements == null || bd.requirements.Length == 0) return true;

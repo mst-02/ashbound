@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -6,12 +7,33 @@ using UnityEngine;
 /// </summary>
 public class RainCollectorInteractable : MonoBehaviour, IInteractable
 {
+    public static readonly List<RainCollectorInteractable> AllCollectors = new List<RainCollectorInteractable>();
+
     public int waterCharges = 1;
     public int maxCharges = 5;
     public float fillIntervalSeconds = 22f;
 
     private float fillTimer = 0f;
     private Transform waterDisc;
+
+    private void OnEnable()
+    {
+        if (!AllCollectors.Contains(this)) AllCollectors.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        AllCollectors.Remove(this);
+    }
+
+    public float CurrentFillTimer => fillTimer;
+
+    public void RestoreSavedState(int savedCharges, float savedFillTimer)
+    {
+        waterCharges = Mathf.Clamp(savedCharges, 0, maxCharges);
+        fillTimer = Mathf.Max(0f, savedFillTimer);
+        UpdateWaterVisual();
+    }
 
     private void Awake()
     {

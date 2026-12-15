@@ -449,22 +449,63 @@ public class Inventory : MonoBehaviour
     public IReadOnlyList<InventorySlot> GetAllSlots() => slots;
 
     // --- Equipment Methods ---
+    public static EquipmentSlotType ResolveEquipmentSlot(ItemData item)
+    {
+        if (item == null) return EquipmentSlotType.None;
+        if (item.equipmentSlot != EquipmentSlotType.None) return item.equipmentSlot;
+        string id = (item.itemId ?? "").ToLowerInvariant();
+        string nm = (item.itemName ?? "").ToLowerInvariant();
+        if (id.Contains("helmet") || nm.Contains("helmet")) return EquipmentSlotType.Head;
+        if (id.Contains("chest") || id.Contains("cloak") || id.Contains("tunic") || id.Contains("armor")) return EquipmentSlotType.Chest;
+        if (id.Contains("shield") || nm.Contains("shield")) return EquipmentSlotType.OffHand;
+        if (item.category == ItemCategory.Weapon || item.category == ItemCategory.Tool) return EquipmentSlotType.MainHand;
+        return EquipmentSlotType.None;
+    }
+
+    public static float GetItemDefenseValue(ItemData item)
+    {
+        if (item == null) return 0f;
+        if (item.armorDefense > 0f) return item.armorDefense;
+        string id = (item.itemId ?? "").ToLowerInvariant();
+        if (id == "fur_cloak") return 14f;
+        if (id == "iron_shield") return 25f;
+        if (id == "wooden_shield") return 10f;
+        return 0f;
+    }
+
+    public static float GetItemHealthBonus(ItemData item)
+    {
+        if (item == null) return 0f;
+        string id = (item.itemId ?? "").ToLowerInvariant();
+        if (id == "iron_chest") return 55f;
+        if (id == "leather_chest") return 25f;
+        if (id == "fur_cloak") return 20f;
+        if (id == "iron_helmet") return 30f;
+        if (id == "bone_helmet") return 15f;
+        if (id == "iron_shield") return 15f;
+        if (id == "wooden_shield") return 8f;
+        if (item.category == ItemCategory.Armor && item.armorDefense > 0f)
+            return Mathf.Round(item.armorDefense * 1.5f);
+        return 0f;
+    }
+
     public bool EquipItem(ItemData item)
     {
-        if (item == null || item.equipmentSlot == EquipmentSlotType.None) return false;
+        EquipmentSlotType slot = ResolveEquipmentSlot(item);
+        if (item == null || slot == EquipmentSlotType.None) return false;
 
         // Unequip existing item in that slot back to inventory
-        ItemData previousItem = GetEquippedItem(item.equipmentSlot);
+        ItemData previousItem = GetEquippedItem(slot);
         if (previousItem != null)
         {
             AddItem(previousItem, 1);
         }
 
-        // Consume 1 from inventory
+        // Consume 1 from inventory if present
         RemoveItem(item, 1);
 
         // Assign to slot
-        switch (item.equipmentSlot)
+        switch (slot)
         {
             case EquipmentSlotType.MainHand: equippedMainHand = item; break;
             case EquipmentSlotType.OffHand: equippedOffHand = item; break;
@@ -474,7 +515,55 @@ public class Inventory : MonoBehaviour
 
         OnEquipmentChanged?.Invoke();
         OnInventoryUpdated?.Invoke();
-        Debug.Log($"[Inventory] Equipped {item.itemName} in {item.equipmentSlot}");
+        Debug.Log($"[Inventory] Equipped {item.itemName} in {slot}");
+        return true;
+    }
+
+    public bool EquipFromSlot(bool isHotbar, int slotIndex)
+    {
+        EnsureCapacity();
+        InventorySlot srcSlot = isHotbar
+            ? ((slotIndex >= 0 && slotIndex < hotbarSlots.Length) ? hotbarSlots[slotIndex] : null)
+            : ((slotIndex >= 0 && slotIndex < slots.Count) ? slots[slotIndex] : null);
+        if (srcSlot == null || srcSlot.item == null || srcSlot.quantity <= 0) return false;
+
+        ItemData item = srcSlot.item;
+        EquipmentSlotType slotType = ResolveEquipmentSlot(item);
+        if (slotType == EquipmentSlotType.None) return false;
+
+        ItemData previousItem = GetEquippedItem(slotType);
+        switch (slotType)
+        {
+            case EquipmentSlotType.MainHand: equippedMainHand = item; break;
+            case EquipmentSlotType.OffHand: equippedOffHand = item; break;
+            case EquipmentSlotType.Head: equippedHead = item; break;
+            case EquipmentSlotType.Chest: equippedChest = item; break;
+        }
+
+        srcSlot.quantity--;
+        if (srcSlot.quantity <= 0)
+        {
+            if (previousItem != null)
+            {
+                srcSlot.item = previousItem;
+                srcSlot.quantity = 1;
+                srcSlot.durability = -1f;
+            }
+            else
+            {
+                srcSlot.item = null;
+                srcSlot.quantity = 0;
+            }
+        }
+        else if (previousItem != null)
+        {
+            AddItem(previousItem, 1);
+        }
+
+        OnEquipmentChanged?.Invoke();
+        OnHotbarChanged?.Invoke();
+        OnInventoryUpdated?.Invoke();
+        Debug.Log($"[Inventory] Equipped {item.itemName} in {slotType}");
         return true;
     }
 
@@ -511,10 +600,12 @@ public class Inventory : MonoBehaviour
 
     public float GetTotalArmorDefense()
     {
-        float defense = 0f;
-        if (equippedHead != null) defense += equippedHead.armorDefense;
-        if (equippedChest != null) defense += equippedChest.armorDefense;
-        return defense;
+        return GetItemDefenseValue(equippedHead) + GetItemDefenseValue(equippedChest) + GetItemDefenseValue(equippedOffHand);
+    }
+
+    public float GetTotalArmorHealthBonus()
+    {
+        return GetItemHealthBonus(equippedHead) + GetItemHealthBonus(equippedChest) + GetItemHealthBonus(equippedOffHand);
     }
 
     public float GetWeaponAttackPower()
@@ -609,10 +700,18 @@ public class Inventory : MonoBehaviour
         equippedOffHand = offHand;
         equippedHead = head;
         equippedChest = chest;
+        woodCount = defaultWoodItem != null ? GetItemCount(defaultWoodItem) : 0;
 
         OnEquipmentChanged?.Invoke();
         OnHotbarChanged?.Invoke();
         OnInventoryUpdated?.Invoke();
+        AshboundDiscoveryManager.SeedFromInventory(this);
+        if (UIManager.Instance != null)
+        {
+            UIManager.Instance.RefreshEquipmentUI();
+            UIManager.Instance.RefreshInventoryUI();
+            UIManager.Instance.RefreshHotbarUI();
+        }
     }
 
     public InventorySlot GetActiveHotbarSlot()
@@ -979,7 +1078,8 @@ public class Inventory : MonoBehaviour
         forward.Normalize();
 
         Vector3 basePos = playerT != null ? playerT.position : transform.position;
-        Vector3 spawnPos = customSpawnPos ?? (basePos + forward * 1.4f + Vector3.up * 0.45f);
+        Vector3 candidate = basePos + forward * 1.4f + Vector3.up * 0.45f;
+        Vector3 spawnPos = customSpawnPos ?? WorldDropHelper.ResolveNonOverlappingDropSpot(candidate, 0.65f, playerT != null ? playerT.position : (Vector3?)null);
 
         GameObject drop = null;
 
@@ -1013,6 +1113,7 @@ public class Inventory : MonoBehaviour
             wp.itemData = item;
             wp.amount = amount;
             wp.enableAutoPickup = false;
+            wp.isRuntimeDrop = true;
 
             Collider col = drop.GetComponent<Collider>();
             if (col == null)
@@ -1022,7 +1123,7 @@ public class Inventory : MonoBehaviour
                 sc.isTrigger = true;
             }
 
-            wp.SnapToGround();
+            WorldDropHelper.SnapTransformToGround(drop.transform, 0.04f);
 
             if (item.itemId != null && item.itemId.Equals("wood", StringComparison.OrdinalIgnoreCase) &&
                 drop.GetComponent<WorldLogSplitting>() == null)

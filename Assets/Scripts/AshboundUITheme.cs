@@ -244,14 +244,55 @@ public static class AshboundUITheme
     }
 }
 
-public class AshboundUIHoverRelay : MonoBehaviour, IPointerEnterHandler
+public class AshboundUIHoverRelay : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
 {
     private static float lastHoverTime = -999f;
+    private Vector3 baseScale = Vector3.one;
+    private bool baseCaptured = false;
+    private Outline cachedOutline;
+    private Color baseOutlineColor = new Color(0.28f, 0.31f, 0.30f, 0.45f);
+
+    private void Awake()
+    {
+        CaptureBase();
+    }
+
+    private void CaptureBase()
+    {
+        if (baseCaptured) return;
+        baseScale = transform.localScale;
+        cachedOutline = GetComponent<Outline>();
+        if (cachedOutline != null) baseOutlineColor = cachedOutline.effectColor;
+        baseCaptured = true;
+    }
+
+    private void ApplyFocusVisual(bool focused)
+    {
+        CaptureBase();
+        transform.localScale = focused ? baseScale * 1.035f : baseScale;
+        if (cachedOutline != null)
+        {
+            cachedOutline.effectColor = focused ? AshboundUITheme.EmberGold : baseOutlineColor;
+        }
+    }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (Time.unscaledTime - lastHoverTime < 0.06f) return;
+        ApplyFocusVisual(true);
+        if (Time.unscaledTime - lastHoverTime < 0.055f) return;
         lastHoverTime = Time.unscaledTime;
         AshboundAudioManager.PlayUIHover();
     }
+
+    public void OnPointerExit(PointerEventData eventData) => ApplyFocusVisual(false);
+
+    public void OnSelect(BaseEventData eventData)
+    {
+        ApplyFocusVisual(true);
+        if (Time.unscaledTime - lastHoverTime < 0.055f) return;
+        lastHoverTime = Time.unscaledTime;
+        AshboundAudioManager.PlayUIHover();
+    }
+
+    public void OnDeselect(BaseEventData eventData) => ApplyFocusVisual(false);
 }

@@ -73,7 +73,15 @@ public class BuildingPlacement : MonoBehaviour
     {
         if (!isPlacing) return;
 
-        UpdateGhostPosition();
+        if (isPlacing && currentBuildable != null)
+        {
+            bool snappedOk = IsModularSnapBuildable(currentBuildable.buildableId) && TryUpdateModularSnapGhost();
+            if (!snappedOk) UpdateGhostPosition();
+        }
+        else if (isPlacing)
+        {
+            UpdateGhostPosition();
+        }
 
         // Rotate key or scroll wheel to rotate
         if (AshboundInput.GetActionDown(GameAction.RotateBuild))
@@ -103,9 +111,9 @@ public class BuildingPlacement : MonoBehaviour
                 if (UIManager.Instance != null)
                 {
                     if (hitIsObstacle)
-                        UIManager.Instance.ShowTemporaryPrompt("⚠️ Cannot build on rocks or obstacles! Must build on the ground.", 2.2f);
+                        UIManager.Instance.ShowTemporaryPrompt("⚠️ Cannot build on rocks or obstacles! Must build on solid ground.", 2.2f);
                     else
-                        UIManager.Instance.ShowTemporaryPrompt("⚠️ Aim at valid ground to place structure!", 1.5f);
+                        UIManager.Instance.ShowTemporaryPrompt("⚠️ Needs solid ground or attached foundation (no floating builds)!", 2.0f);
                 }
             }
         }
@@ -338,10 +346,11 @@ public class BuildingPlacement : MonoBehaviour
             ghostObject.transform.position = pos;
             ghostObject.transform.rotation = rot;
 
-            // Must be on terrain (or water for Fish Trap), not obstacle, and slope <= 45 deg
+            // Must be on terrain (or water for Fish Trap), not obstacle, slope <= 45 deg, AND grounded across endpoints (never floating in air!)
+            bool hasSupport = isFishTrap || HasGroundedSupport(pos, rot, ghostObject, ghostBottomOffset);
             isValidPosition = isFishTrap
                 ? (!hitIsObstacle && hitIsTerrain)
-                : (!hitIsObstacle && hitIsTerrain && (validHit.normal.y > 0.40f));
+                : (!hitIsObstacle && hitIsTerrain && (validHit.normal.y > 0.40f) && hasSupport);
         }
         else
         {
@@ -544,5 +553,215 @@ public class BuildingPlacement : MonoBehaviour
 
         // Clamp to avoid negative values (shouldn't happen, but safety)
         return Mathf.Max(offset, 0f);
+    }
+
+    private static bool IsModularSnapBuildable(string buildableId)
+    {
+        if (string.IsNullOrEmpty(buildableId)) return false;
+        string id = buildableId.ToLowerInvariant();
+        return id.Contains("wall") || id.Contains("door") || id.Contains("fence") || id.Contains("gate") ||
+               id.Contains("barricade") || id.Contains("floor") || id.Contains("farm_plot");
+    }
+
+    private static bool IsLinearPerimeterPiece(string buildableId)
+    {
+        if (string.IsNullOrEmpty(buildableId)) return false;
+        string id = buildableId.ToLowerInvariant();
+        return id.Contains("wall") || id.Contains("door") || id.Contains("fence") || id.Contains("gate") || id.Contains("barricade");
+    }
+
+    private static bool IsFloorOrPlotPiece(string buildableId)
+    {
+        if (string.IsNullOrEmpty(buildableId)) return false;
+        string id = buildableId.ToLowerInvariant();
+        return id.Contains("floor") || id.Contains("farm_plot");
+    }
+
+    private bool TryUpdateModularSnapGhost()
+    {
+        if (ghostObject == null || playerCamera == null || currentBuildable == null) return false;
+
+        Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        float dist = Mathf.Max(4f, currentBuildable.placementRange);
+        RaycastHit[] hits = Physics.RaycastAll(ray, dist, ~0, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        Vector3 aimPoint = Vector3.zero;
+        bool foundAim = false;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider c = hits[i].collider;
+            if (c == null || c.transform.root == transform.root) continue;
+            if (c.transform == ghostObject.transform || c.transform.IsChildOf(ghostObject.transform)) continue;
+            if (WorldDropHelper.IsWaterCollider(c)) continue;
+            aimPoint = hits[i].point;
+            foundAim = true;
+            break;
+        }
+        if (!foundAim) return false;
+
+        Vector3 myHalf = GetFootprintHalfSize(ghostObject);
+        float myWidth = Mathf.Clamp(myHalf.x * 2f, 1.4f, 4.2f);
+        float myDepth = Mathf.Clamp(myHalf.z * 2f, 0.35f, 4.2f);
+        bool placingWall = IsLinearPerimeterPiece(currentBuildable.buildableId);
+        bool placingFloor = IsFloorOrPlotPiece(currentBuildable.buildableId);
+
+        BuildableStructure bestNeighbor = null;
+        Vector3 bestPos = aimPoint;
+        Quaternion bestRot = Quaternion.Euler(0f, ghostYRotation, 0f);
+        float bestDist = 2.65f;
+
+        for (int i = 0; i < BuildableStructure.AllStructures.Count; i++)
+        {
+            BuildableStructure bs = BuildableStructure.AllStructures[i];
+            if (bs == null || bs.buildData == null) continue;
+            string nId = bs.buildData.buildableId ?? "";
+
+            bool compatible = (placingWall && (IsLinearPerimeterPiece(nId) || IsFloorOrPlotPiece(nId))) ||
+                              (placingFloor && IsFloorOrPlotPiece(nId));
+            if (!compatible) continue;
+            if (Vector3.Distance(bs.transform.position, aimPoint) > 6.5f) continue;
+
+            Transform nt = bs.transform;
+            Vector3 nHalf = GetFootprintHalfSize(bs.gameObject);
+            float nWidth = Mathf.Clamp(nHalf.x * 2f, 1.4f, 4.2f);
+            float nDepth = Mathf.Clamp(nHalf.z * 2f, 0.35f, 4.2f);
+            float clearance = currentBuildable.groundClearance > 0f ? currentBuildable.groundClearance : groundOffset;
+
+            if (placingWall && IsLinearPerimeterPiece(nId))
+            {
+                float step = (nWidth + myWidth) * 0.495f;
+                Vector3[] sockets =
+                {
+                    nt.position + nt.right * step,
+                    nt.position - nt.right * step,
+                    nt.position + nt.right * (nWidth * 0.48f) + nt.forward * (myWidth * 0.48f),
+                    nt.position - nt.right * (nWidth * 0.48f) + nt.forward * (myWidth * 0.48f),
+                    nt.position + nt.right * (nWidth * 0.48f) - nt.forward * (myWidth * 0.48f),
+                    nt.position - nt.right * (nWidth * 0.48f) - nt.forward * (myWidth * 0.48f)
+                };
+                Quaternion[] rots =
+                {
+                    nt.rotation,
+                    nt.rotation,
+                    nt.rotation * Quaternion.Euler(0f, 90f, 0f),
+                    nt.rotation * Quaternion.Euler(0f, 90f, 0f),
+                    nt.rotation * Quaternion.Euler(0f, 90f, 0f),
+                    nt.rotation * Quaternion.Euler(0f, 90f, 0f)
+                };
+                for (int s = 0; s < sockets.Length; s++)
+                {
+                    float d = Vector2.Distance(new Vector2(sockets[s].x, sockets[s].z), new Vector2(aimPoint.x, aimPoint.z));
+                    if (d < bestDist)
+                    {
+                        Vector3 cand = sockets[s];
+                        if (WorldDropHelper.TrySampleSolidGround(cand + Vector3.up * 1.2f, ghostObject.transform, out Vector3 g))
+                            cand.y = g.y + ghostBottomOffset + clearance;
+                        bestDist = d;
+                        bestPos = cand;
+                        bestRot = rots[s];
+                        bestNeighbor = bs;
+                    }
+                }
+            }
+            else if (IsFloorOrPlotPiece(nId))
+            {
+                float stepX = placingFloor ? (nWidth + myWidth) * 0.50f : nWidth * 0.49f;
+                float stepZ = placingFloor ? (nDepth + myDepth) * 0.50f : nDepth * 0.49f;
+                Vector3[] sockets =
+                {
+                    nt.position + nt.right * stepX,
+                    nt.position - nt.right * stepX,
+                    nt.position + nt.forward * stepZ,
+                    nt.position - nt.forward * stepZ
+                };
+                for (int s = 0; s < sockets.Length; s++)
+                {
+                    float d = Vector2.Distance(new Vector2(sockets[s].x, sockets[s].z), new Vector2(aimPoint.x, aimPoint.z));
+                    if (d < bestDist)
+                    {
+                        Vector3 cand = sockets[s];
+                        if (placingWall)
+                        {
+                            cand.y = nt.position.y + ghostBottomOffset + 0.06f;
+                            Quaternion wallRot = s < 2 ? nt.rotation * Quaternion.Euler(0f, 90f, 0f) : nt.rotation;
+                            bestRot = wallRot;
+                        }
+                        else
+                        {
+                            cand.y = nt.position.y;
+                            bestRot = nt.rotation;
+                        }
+                        bestDist = d;
+                        bestPos = cand;
+                        bestNeighbor = bs;
+                    }
+                }
+            }
+        }
+
+        if (bestNeighbor == null) return false;
+
+        // Avoid placing directly inside an existing structure center
+        bool overlapsExisting = false;
+        for (int i = 0; i < BuildableStructure.AllStructures.Count; i++)
+        {
+            var st = BuildableStructure.AllStructures[i];
+            if (st == null) continue;
+            if (Vector3.Distance(st.transform.position, bestPos) < 0.70f)
+            {
+                overlapsExisting = true;
+                break;
+            }
+        }
+
+        ghostObject.transform.SetPositionAndRotation(bestPos, bestRot);
+        bool grounded = HasGroundedSupport(bestPos, bestRot, ghostObject, ghostBottomOffset);
+        hitIsObstacle = overlapsExisting;
+        isValidPosition = !overlapsExisting && grounded;
+        SetGhostMaterial(isValidPosition ? ghostValidMat : ghostInvalidMat);
+        return true;
+    }
+
+    private bool HasGroundedSupport(Vector3 pos, Quaternion rot, GameObject obj, float bottomOffset)
+    {
+        float bottomY = pos.y - bottomOffset;
+        Vector3 half = GetFootprintHalfSize(obj);
+        Vector3[] probes =
+        {
+            pos,
+            pos + (rot * Vector3.right) * (half.x * 0.85f),
+            pos - (rot * Vector3.right) * (half.x * 0.85f),
+            pos + (rot * Vector3.forward) * (half.z * 0.85f),
+            pos - (rot * Vector3.forward) * (half.z * 0.85f)
+        };
+
+        int supportedCount = 0;
+        for (int i = 0; i < probes.Length; i++)
+        {
+            Vector3 origin = new Vector3(probes[i].x, bottomY + 0.65f, probes[i].z);
+            RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 1.35f, ~0, QueryTriggerInteraction.Ignore);
+            for (int h = 0; h < hits.Length; h++)
+            {
+                Collider c = hits[h].collider;
+                if (c == null || c.transform.root == transform.root) continue;
+                if (ghostObject != null && c.transform.IsChildOf(ghostObject.transform)) continue;
+                if (WorldDropHelper.IsWaterCollider(c)) continue;
+
+                // Allow solid ground/island terrain OR standing on an already placed built floor/deck
+                bool validGround = c is TerrainCollider ||
+                    c.GetComponentInParent<BuildableStructure>() != null ||
+                    c.gameObject.name.ToLowerInvariant().Contains("terrain") ||
+                    c.gameObject.name.ToLowerInvariant().Contains("island") ||
+                    c.gameObject.name.ToLowerInvariant().Contains("landscape") ||
+                    c.transform.root.name.ToLowerInvariant().Contains("island");
+                if (validGround)
+                {
+                    supportedCount++;
+                    break;
+                }
+            }
+        }
+        return supportedCount >= 3;
     }
 }

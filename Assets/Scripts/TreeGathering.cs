@@ -479,19 +479,7 @@ public class TreeGathering : MonoBehaviour
 
     private void SpawnDrop(GameObject prefab, ItemData item, Vector3 origin)
     {
-        // Add small random offset to scatter drops
-        Vector3 scatter = new Vector3(
-            Random.Range(-1.2f, 1.2f),
-            0f,
-            Random.Range(-1.2f, 1.2f)
-        );
-
-        Vector3 spawnPos = origin + scatter;
-        // Project to ground so drops are resting cleanly on the terrain surface
-        if (Physics.Raycast(origin + scatter + Vector3.up * 2f, Vector3.down, out RaycastHit hit, 30f, ~0, QueryTriggerInteraction.Ignore))
-        {
-            spawnPos.y = hit.point.y + 0.06f;
-        }
+        Vector3 spawnPos = WorldDropHelper.ResolveNonOverlappingDropSpot(origin, 0.78f, transform.position);
 
         Quaternion spawnRot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 

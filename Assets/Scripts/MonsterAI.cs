@@ -22,6 +22,7 @@ public enum CreatureBehaviorState
 [RequireComponent(typeof(NavMeshAgent))]
 public class MonsterAI : MonoBehaviour
 {
+    public static readonly List<MonsterAI> AllMonsters = new List<MonsterAI>();
     [Header("Creature Category")]
     public CreatureType creatureType = CreatureType.TransformableWildlife;
     [SerializeField] private CreatureBehaviorState currentState = CreatureBehaviorState.Peaceful;
@@ -82,11 +83,13 @@ public class MonsterAI : MonoBehaviour
     void OnEnable()
     {
         DayNightCycle.OnPhaseChanged += HandlePhaseChanged;
+        if (!AllMonsters.Contains(this)) AllMonsters.Add(this);
     }
 
     void OnDisable()
     {
         DayNightCycle.OnPhaseChanged -= HandlePhaseChanged;
+        AllMonsters.Remove(this);
     }
 
     void Start()
@@ -406,7 +409,8 @@ public class MonsterAI : MonoBehaviour
 
     void DropLoot()
     {
-        List<LevelUpgradeCost> lootToGive = isMutated ? mutatedLootDrops : normalLootDrops;
+        bool dropCorrupted = isMutated && !PlayerCombat.IsLocalPlayerHoldingPurifyingKnife();
+        List<LevelUpgradeCost> lootToGive = dropCorrupted ? mutatedLootDrops : normalLootDrops;
         Vector3 dropOrigin = transform.position + Vector3.up * 0.35f;
 
         if (lootToGive != null && lootToGive.Count > 0)
@@ -417,7 +421,7 @@ public class MonsterAI : MonoBehaviour
                 if (drop.item != null && drop.amount > 0)
                 {
                     ItemData resolved = drop.item;
-                    if (isMutated && MeatDataHelper.ResolveMeatInfo(drop.item, out MeatSpecies sp, out _))
+                    if (dropCorrupted && MeatDataHelper.ResolveMeatInfo(drop.item, out MeatSpecies sp, out _))
                     {
                         resolved = MeatDataHelper.GetMeatItem(sp, MeatState.Corrupted) ?? drop.item;
                     }
@@ -428,7 +432,7 @@ public class MonsterAI : MonoBehaviour
         else
         {
             MeatSpecies sp = meatSpecies == MeatSpecies.None ? MeatSpecies.Game : meatSpecies;
-            ItemData meatDrop = MeatDataHelper.GetMeatItem(sp, isMutated ? MeatState.Corrupted : MeatState.Raw);
+            ItemData meatDrop = MeatDataHelper.GetMeatItem(sp, dropCorrupted ? MeatState.Corrupted : MeatState.Raw);
             if (meatDrop != null)
             {
                 WorldDropHelper.SpawnDrop(meatDrop, 1, dropOrigin, 0.6f);

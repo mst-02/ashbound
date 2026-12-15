@@ -569,6 +569,23 @@ public class PickaxeCaveSeal : MonoBehaviour, IInteractable
     {
     }
 
+    public void RestoreSavedHits(int hits, bool cleared)
+    {
+        EnsureSetup();
+        currentHits = Mathf.Clamp(hits, 0, hitsRequired);
+        isCleared = cleared || currentHits >= hitsRequired;
+        if (isCleared)
+        {
+            if (visualRoot != null) visualRoot.SetActive(false);
+            if (barrierCol != null) barrierCol.enabled = false;
+        }
+        else if (visualRoot != null && currentHits > 0)
+        {
+            float ratio = Mathf.Clamp01(1f - (float)currentHits / hitsRequired);
+            visualRoot.transform.localScale = Vector3.one * Mathf.Lerp(0.65f, 1f, ratio);
+        }
+    }
+
     public void OnPickaxeStrike(Vector3 attackerPos)
     {
         if (isCleared) return;

@@ -43,6 +43,7 @@ public class PlayerStats : MonoBehaviour, IInteractable
     }
 
     [Header("Health")]
+    public float baseMaxHealth = 100f;
     public float maxHealth = 100f;
     public float currentHealth;
 
@@ -105,12 +106,48 @@ public class PlayerStats : MonoBehaviour, IInteractable
         LocalPlayer = this;
     }
 
+    void OnEnable()
+    {
+        Inventory.OnEquipmentChanged += HandleEquipmentChanged;
+    }
+
+    void OnDisable()
+    {
+        Inventory.OnEquipmentChanged -= HandleEquipmentChanged;
+    }
+
+    private void HandleEquipmentChanged()
+    {
+        RecalculateMaxHealthFromEquipment(adjustCurrentHealth: true);
+    }
+
+    public void RecalculateMaxHealthFromEquipment(bool adjustCurrentHealth = true)
+    {
+        if (baseMaxHealth <= 0f) baseMaxHealth = 100f;
+        float armorHpBonus = Inventory.Instance != null ? Inventory.Instance.GetTotalArmorHealthBonus() : 0f;
+        float newMax = Mathf.Max(1f, baseMaxHealth + armorHpBonus);
+        float oldMax = Mathf.Max(1f, maxHealth);
+        maxHealth = newMax;
+
+        if (adjustCurrentHealth && lifeState == PlayerLifeState.Alive && newMax > oldMax)
+        {
+            currentHealth = Mathf.Min(maxHealth, currentHealth + (newMax - oldMax));
+        }
+        else
+        {
+            currentHealth = Mathf.Clamp(currentHealth, 0f, maxHealth);
+        }
+        UpdateUI();
+    }
+
     void Start()
     {
         // Guard against legacy serialized scene overrides (e.g., hungerDepletionRate = 1 draining in 100s)
         if (hungerDepletionRate > 0.35f) hungerDepletionRate = 0.14f;
         if (thirstDepletionRate > 0.25f) thirstDepletionRate = 0.08f;
+        if (baseMaxHealth <= 0f) baseMaxHealth = maxHealth > 0f ? maxHealth : 100f;
 
+        RecalculateMaxHealthFromEquipment(adjustCurrentHealth: false);
         currentHealth = maxHealth;
         currentHunger = maxHunger;
         currentThirst = maxThirst;

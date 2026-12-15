@@ -267,7 +267,7 @@ public class AshboundAudioManager : MonoBehaviour
     private void LoadRealAudioBank()
     {
         stepGrassClips = LoadClipSet("step_grass_0", "step_grass_1", "step_grass_2");
-        stepSandClips = LoadClipSet("step_sand_0", "step_sand_1");
+        stepSandClips = new[] { MakeSandFootstep("Synth_Sand_0", 0.14f, 0.34f), MakeSandFootstep("Synth_Sand_1", 0.14f, 0.42f) };
         stepSnowClips = LoadClipSet("step_snow_0", "step_snow_1");
         stepWoodClips = LoadClipSet("step_wood_0", "step_wood_1");
         stepWaterClips = LoadClipSet("step_water_0");
@@ -279,7 +279,7 @@ public class AshboundAudioManager : MonoBehaviour
         fleshHitClips = LoadClipSet("flesh_hit_0", "flesh_hit_1");
         buildThudClips = LoadClipSet("build_thud_0", "build_thud_1");
 
-        eatClips = LoadClipSet("eat_crunch", "eat_bite_0", "eat_bite_1");
+        eatClips = LoadClipSet("eat_bite_0");
         drinkClips = LoadClipSet("drink_gulp", "drink_bottle");
         monsterRoarClips = LoadClipSet("monster_roar_0", "monster_roar_1");
 
@@ -289,7 +289,7 @@ public class AshboundAudioManager : MonoBehaviour
         igniteFireClip = LoadClip("ignite_fire");
 
         bookOpenClip = LoadClip("book_open");
-        bookFlipClip = LoadClip("book_flip");
+        bookFlipClip = MakeParchmentPageFlip("Synth_ParchmentFlip");
         bookCloseClip = LoadClip("book_close");
         packOpenClip = LoadClip("pack_open");
         packCloseClip = LoadClip("pack_close");
@@ -575,10 +575,20 @@ public class AshboundAudioManager : MonoBehaviour
                 string n = hit.collider.name.ToLowerInvariant();
                 if (n.Contains("bridge") || n.Contains("deck") || n.Contains("plank") || n.Contains("ship") || n.Contains("wood"))
                     return SurfaceAudioType.WoodBridge;
+                if (n.Contains("sand") || n.Contains("beach") || n.Contains("shore"))
+                    return SurfaceAudioType.Sand;
                 if (n.Contains("cave") || n.Contains("vault"))
                     return SurfaceAudioType.Stone;
                 if (hit.point.y >= 16f && hit.normal.y < 0.86f)
                     return SurfaceAudioType.Stone;
+
+                IslandBiome hitBiome = BiomeAtmosphereAndSurvival.DetermineBiome(pos);
+                if ((hitBiome == IslandBiome.Forest || hitBiome == IslandBiome.Desert) &&
+                    hit.point.y > -0.15f && hit.point.y < 2.25f &&
+                    !n.Contains("grass") && !n.Contains("stone") && !n.Contains("rock"))
+                {
+                    return SurfaceAudioType.Sand;
+                }
             }
         }
 
@@ -1019,6 +1029,55 @@ public class AshboundAudioManager : MonoBehaviour
             lp = Mathf.Lerp(lp, (Random.value * 2f - 1f), 0.22f);
             float env = Mathf.Sin(p * Mathf.PI);
             data[i] = Mathf.Clamp(lp * env * gain, -1f, 1f);
+        }
+        AudioClip c = AudioClip.Create(name, len, 1, sr, false);
+        c.SetData(data, 0);
+        return c;
+    }
+
+    private static AudioClip MakeSandFootstep(string name, float dur, float cutoffAlpha)
+    {
+        const int sr = 22050;
+        int len = Mathf.Max(128, Mathf.RoundToInt(sr * Mathf.Max(dur, 0.22f)));
+        float[] data = new float[len];
+        float lp1 = 0f, lp2 = 0f;
+        for (int i = 0; i < len; i++)
+        {
+            float p = i / (float)len;
+            float n = (Random.value * 2f - 1f);
+            lp1 = Mathf.Lerp(lp1, n, cutoffAlpha);
+            lp2 = Mathf.Lerp(lp2, lp1, 0.22f);
+            float grainBand = lp1 - lp2 * 0.55f;
+            // Subtle heel sink + dry sandy bristle tail
+            float heelPress = Mathf.Exp(-Mathf.Pow((p - 0.14f) / 0.08f, 2f)) * 0.72f;
+            float sandSlide = Mathf.Exp(-Mathf.Pow((p - 0.42f) / 0.24f, 2f));
+            float thud = Mathf.Sin(p * 42f * Mathf.PI) * Mathf.Exp(-p * 16f) * 0.14f;
+            float env = (heelPress + sandSlide) * Mathf.Clamp01(p * 16f) * Mathf.Pow(1f - p, 1.35f);
+            data[i] = Mathf.Clamp(grainBand * env * 0.46f + thud, -1f, 1f);
+        }
+        AudioClip c = AudioClip.Create(name, len, 1, sr, false);
+        c.SetData(data, 0);
+        return c;
+    }
+
+    private static AudioClip MakeParchmentPageFlip(string name)
+    {
+        const int sr = 22050;
+        int len = Mathf.RoundToInt(sr * 0.21f);
+        float[] data = new float[len];
+        float lp = 0f, bpPrev = 0f;
+        for (int i = 0; i < len; i++)
+        {
+            float p = i / (float)len;
+            float n = (Random.value * 2f - 1f);
+            lp = Mathf.Lerp(lp, n, 0.34f);
+            float bp = lp - bpPrev * 0.62f;
+            bpPrev = lp;
+            // Two soft paper-fiber brushes (lift + settle), zero metallic resonance
+            float sweep1 = Mathf.Exp(-Mathf.Pow((p - 0.22f) / 0.14f, 2f));
+            float sweep2 = Mathf.Exp(-Mathf.Pow((p - 0.58f) / 0.20f, 2f)) * 0.72f;
+            float grain = 0.75f + 0.25f * Mathf.Sin(p * 95f);
+            data[i] = Mathf.Clamp(bp * (sweep1 + sweep2) * grain * 0.56f, -1f, 1f);
         }
         AudioClip c = AudioClip.Create(name, len, 1, sr, false);
         c.SetData(data, 0);

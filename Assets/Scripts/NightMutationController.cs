@@ -216,7 +216,8 @@ public class NightMutationController : MonoBehaviour
 
     public ItemData GetCurrentMeatDropItem()
     {
-        MeatState state = isNightMutated ? MeatState.Corrupted : MeatState.Raw;
+        bool purified = isNightMutated && PlayerCombat.IsLocalPlayerHoldingPurifyingKnife();
+        MeatState state = (isNightMutated && !purified) ? MeatState.Corrupted : MeatState.Raw;
         return MeatDataHelper.GetMeatItem(species, state);
     }
 }

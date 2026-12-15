@@ -299,6 +299,15 @@ public class ShipCorePickup : MonoBehaviour, IInteractable
     public string itemId = "ship_core_2";
     public string coreTitle = "Solar Dynamo Ship Core #2";
     private bool claimed = false;
+    public string PersistentId => $"ShipCore_{itemId}";
+
+    private void Start()
+    {
+        if (AshboundSaveSystem.IsPersistentPickupCollected(PersistentId))
+        {
+            Destroy(gameObject);
+        }
+    }
 
     public string GetInteractionPrompt()
     {
@@ -315,6 +324,7 @@ public class ShipCorePickup : MonoBehaviour, IInteractable
         if (inv.AddItemReturningAdded(item, 1) > 0)
         {
             claimed = true;
+            AshboundSaveSystem.MarkPersistentPickupCollected(PersistentId);
             UIManager.Instance?.ShowTemporaryPrompt($"⚙️ Collected {coreTitle}! Deliver it to the Arctic Cove Ship Wreck.", 3.5f);
             Destroy(gameObject);
         }

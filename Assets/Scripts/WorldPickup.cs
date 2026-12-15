@@ -1,9 +1,16 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class WorldPickup : MonoBehaviour, IInteractable
 {
+    public static readonly List<WorldPickup> AllPickups = new List<WorldPickup>();
+
     public ItemData itemData;
     public int amount = 1;
+
+    [Header("Persistent World ID (Pre-placed Story Pickups)")]
+    public string persistentPickupId = "";
+    [HideInInspector] public bool isRuntimeDrop = false;
 
     [Header("Manual Pickup [E] Only")]
     public bool enableAutoPickup = false; // Strictly manual pickup via [E] as requested
@@ -22,10 +29,26 @@ public class WorldPickup : MonoBehaviour, IInteractable
     void OnEnable()
     {
         isCollected = false;
+        if (!AllPickups.Contains(this)) AllPickups.Add(this);
+    }
+
+    void OnDisable()
+    {
+        AllPickups.Remove(this);
     }
 
     void Start()
     {
+        if (!isRuntimeDrop && string.IsNullOrEmpty(persistentPickupId) && itemData != null)
+        {
+            Vector3 p = transform.position;
+            persistentPickupId = $"ScenePickup_{itemData.itemId}_{Mathf.RoundToInt(p.x * 10f)}_{Mathf.RoundToInt(p.y * 10f)}_{Mathf.RoundToInt(p.z * 10f)}";
+        }
+        if (!string.IsNullOrEmpty(persistentPickupId) && AshboundSaveSystem.IsPersistentPickupCollected(persistentPickupId))
+        {
+            Destroy(gameObject);
+            return;
+        }
         // Ensure drop has a collider for interaction (clamped to realistic close range)
         Collider col = GetComponent<Collider>();
         if (col == null)
@@ -97,6 +120,10 @@ public class WorldPickup : MonoBehaviour, IInteractable
 
             if (amount <= 0)
             {
+                if (!string.IsNullOrEmpty(persistentPickupId))
+                {
+                    AshboundSaveSystem.MarkPersistentPickupCollected(persistentPickupId);
+                }
                 Destroy(gameObject);
             }
             else
