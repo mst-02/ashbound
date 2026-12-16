@@ -11,6 +11,7 @@ using UnityEngine;
 /// - Air control inertia and realistic jump & landing impact cushioning.
 /// - Continuous smooth stamina drain and crawl/crouch support.
 /// </summary>
+[DefaultExecutionOrder(-40)]
 [RequireComponent(typeof(CharacterController))]
 [RequireComponent(typeof(PlayerStats))]
 public class PlayerMovement : MonoBehaviour
@@ -93,6 +94,7 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 baseControllerCenter = Vector3.zero;
     private float crouchBlend = 0f;
     private float thirdPersonBlend = 0f;
+    private float smoothedTpsDist = -1f;
 
     public bool IsGrounded => isGrounded;
     public bool IsSprinting => isSprinting;
@@ -111,6 +113,9 @@ public class PlayerMovement : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         stats = GetComponent<PlayerStats>();
+        if (groundAcceleration < 34f) groundAcceleration = 34f;
+        if (groundDeceleration < 42f) groundDeceleration = 42f;
+        fovTransitionSpeed = Mathf.Max(fovTransitionSpeed, 10f);
 
         if (playerCamera == null)
         {
@@ -201,6 +206,7 @@ public class PlayerMovement : MonoBehaviour
                     cameraViewMode = (cameraViewMode + 1) % 3;
                     isThirdPersonCamera = cameraViewMode != 0;
                     IsThirdPersonActive = isThirdPersonCamera;
+                    smoothedTpsDist = -1f;
                 }
             }
             else
@@ -225,6 +231,7 @@ public class PlayerMovement : MonoBehaviour
             cameraViewMode = (cameraViewMode + 1) % 3;
             isThirdPersonCamera = cameraViewMode != 0;
             IsThirdPersonActive = isThirdPersonCamera;
+            smoothedTpsDist = -1f;
         }
 
         // 3. Process Realistic Movement (or Swimming when in deep water)
@@ -746,14 +753,29 @@ public class PlayerMovement : MonoBehaviour
                 break;
             }
 
+            Vector3 resolvedDelta = tpsWorld - pivotWorld;
+            float desiredDist = resolvedDelta.magnitude;
+            if (smoothedTpsDist < 0f)
+                smoothedTpsDist = desiredDist;
+            else if (desiredDist < smoothedTpsDist)
+                smoothedTpsDist = Mathf.Lerp(smoothedTpsDist, desiredDist, Mathf.Clamp01(36f * Time.unscaledDeltaTime));
+            else
+                smoothedTpsDist = Mathf.Lerp(smoothedTpsDist, desiredDist, Mathf.Clamp01(14f * Time.unscaledDeltaTime));
+
+            if (desiredDist > 0.001f)
+            {
+                tpsWorld = pivotWorld + (resolvedDelta / desiredDist) * smoothedTpsDist;
+            }
+
             Vector3 tpsLocal = transform.InverseTransformPoint(tpsWorld);
             playerCamera.transform.localPosition = Vector3.Lerp(fpsLocalPos, tpsLocal, thirdPersonBlend);
         }
         else
         {
-            // First-person anti-clip guard: keep camera cleanly inside safe radius against cliff faces & walls
+            smoothedTpsDist = -1f;
+            // First-person anti-clip guard: zero follow lag with instant safe radius against cliff faces & walls
             if (playerCamera.nearClipPlane > 0.05f) playerCamera.nearClipPlane = 0.04f;
-            Vector3 desiredFpsLocal = Vector3.Lerp(playerCamera.transform.localPosition, fpsLocalPos, 14f * Time.deltaTime);
+            Vector3 desiredFpsLocal = fpsLocalPos;
             Vector3 camWorld = transform.TransformPoint(desiredFpsLocal);
             Vector3 headCenter = transform.TransformPoint(new Vector3(0f, cameraInitialLocalPos.y + crouchOffset.y, 0f));
             int colMask = ~(1 << gameObject.layer);
@@ -800,6 +822,7 @@ public class PlayerMovement : MonoBehaviour
         if (controller != null) controller.enabled = false;
         transform.position = position;
         currentHorizontalVelocity = Vector3.zero;
+        smoothedTpsDist = -1f;
         verticalVelocity = 0f;
         isSprinting = false;
         GaitPhase = 0f;

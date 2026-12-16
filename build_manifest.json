@@ -1,15 +1,15 @@
 {
-    "version":  "1.8.1",
-    "tag":  "v1.8.1",
-    "patchFromVersion":  "1.8.0",
-    "patchAsset":  "Ashbound_Patch_v1.8.0_to_v1.8.1.zip",
-    "patchSizeBytes":  12797215,
+    "version":  "1.8.2",
+    "tag":  "v1.8.2",
+    "patchFromVersion":  "1.8.1",
+    "patchAsset":  "Ashbound_Patch_v1.8.1_to_v1.8.2.zip",
+    "patchSizeBytes":  11204559,
     "coreAsset":  "Ashbound_Delta_Core.zip",
-    "coreSizeBytes":  4473529,
+    "coreSizeBytes":  4474256,
     "assetsAsset":  "Ashbound_Delta_Assets.zip",
-    "assetsSizeBytes":  19933452,
+    "assetsSizeBytes":  19933453,
     "fullAsset":  "Ashbound_Standalone_Win64.zip",
-    "fullSizeBytes":  72166724,
+    "fullSizeBytes":  72167452,
     "files":  [
                   {
                       "path":  "Ashbound.exe",
@@ -25,13 +25,13 @@
                   },
                   {
                       "path":  "Ashbound_Data/boot.config",
-                      "sha256":  "B870FA75D8776B2E5D2BBB5FC3B08EE9CDEFC772DB8D613F168371E8051D16B0",
+                      "sha256":  "4CB07E7001540D81139AA4DC37EAE6CC54A78A952F24E7820F6A2F2D72BC3744",
                       "size":  156,
                       "layer":  "core"
                   },
                   {
                       "path":  "Ashbound_Data/globalgamemanagers",
-                      "sha256":  "8E9943EFCDF1EAF83C649830B9A9FB39DB3A5CF50C1CBC13771674AAB03AC0DA",
+                      "sha256":  "A07A52E48011474062C92E66C47C9EC4D65E8BE416393B71A0D7581E2C60B8E8",
                       "size":  492788,
                       "layer":  "core"
                   },
@@ -55,14 +55,14 @@
                   },
                   {
                       "path":  "Ashbound_Data/level1",
-                      "sha256":  "B5900EA501DF88BD41A2DF07EDF50A2049B5AC9E5561389C73DF676535A40B09",
+                      "sha256":  "8360685A56955DA3902B2B34FCF0D841AB1E7AAB953253A87DD50365D7D10D7E",
                       "size":  1656736,
                       "layer":  "core"
                   },
                   {
                       "path":  "Ashbound_Data/Managed/Assembly-CSharp.dll",
-                      "sha256":  "5504C6198F2D9AD81FB6B328269FA4B8FF04CB3C387F3662C20E19486B533CF0",
-                      "size":  937472,
+                      "sha256":  "C585CC011FC4DB6D2A5A20A05EB1F8A851BBCB6D64E1AEB57A36C30064251C89",
+                      "size":  939520,
                       "layer":  "core"
                   },
                   {
@@ -1147,7 +1147,7 @@
                   },
                   {
                       "path":  "Ashbound_Data/resources.assets",
-                      "sha256":  "105AC353C47522C13BD9C97B4D5068A50B7EA0BC64D37FCD7DB0C7354EBC4D80",
+                      "sha256":  "3602C08B851EE9F02C2803A2FA306F30F0EBE439758EE6A5DCB4A06DDBBFB210",
                       "size":  34196608,
                       "layer":  "assets"
                   },

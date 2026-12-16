@@ -94,7 +94,8 @@ public class AshboundAudioManager : MonoBehaviour
     private AudioClip windForestClip, windDesertClip, windArcticClip, caveHumClip, forestBirdAmbienceClip;
     private AudioClip callChicken, callCow, callSheep, callPig, callWolf, callBird, callSeagull, callOwl;
     private AudioClip callBear, callLion, callGoat, callLizard;
-    private AudioClip horseWalkSingleClip, horseGallopSingleClip, horseNeighClip, jumpClip, landClip, pickupClip, swingWhooshClip;
+    private AudioClip[] horseWalkClips, horseGallopClips;
+    private AudioClip horseNeighClip, jumpClip, landClip, pickupClip, swingWhooshClip;
     private AudioClip treeFallClip, rockScrapeClip, woodCreakClip, trapSnapClip, playerHurtClip;
     private AudioClip bridgeCompleteClip, swimStrokeClip, oceanWavesClip;
     private AudioClip fishCastClip, repairPingClip, discoveryChimeClip, nightStingClip;
@@ -317,9 +318,21 @@ public class AshboundAudioManager : MonoBehaviour
         callSeagull = LoadClip("call_seagull");
         callOwl = LoadClip("call_owl");
 
-        // Extract clean single-step slices from long mount audio loops so hooves never drone/echo infinitely
-        horseWalkSingleClip = ExtractSingleTransient(LoadClip("horse_walk"), 0.28f);
-        horseGallopSingleClip = ExtractSingleTransient(LoadClip("horse_gallop"), 0.24f);
+        // Multi-variation acoustic hoofbeat banks (replaces sliced raw MP3 fragments that clipped/chattered)
+        horseWalkClips = new[]
+        {
+            MakeEquineHoofbeat("Synth_HorseWalk_0", isGallop: false, seedFreq: 112f),
+            MakeEquineHoofbeat("Synth_HorseWalk_1", isGallop: false, seedFreq: 124f),
+            MakeEquineHoofbeat("Synth_HorseWalk_2", isGallop: false, seedFreq: 104f),
+            MakeEquineHoofbeat("Synth_HorseWalk_3", isGallop: false, seedFreq: 118f)
+        };
+        horseGallopClips = new[]
+        {
+            MakeEquineHoofbeat("Synth_HorseGallop_0", isGallop: true, seedFreq: 126f),
+            MakeEquineHoofbeat("Synth_HorseGallop_1", isGallop: true, seedFreq: 138f),
+            MakeEquineHoofbeat("Synth_HorseGallop_2", isGallop: true, seedFreq: 118f),
+            MakeEquineHoofbeat("Synth_HorseGallop_3", isGallop: true, seedFreq: 132f)
+        };
         horseNeighClip = LoadClip("horse_neigh");
 
         jumpClip = LoadClip("player_jump");
@@ -420,9 +433,10 @@ public class AshboundAudioManager : MonoBehaviour
                 {
                     lastMountStrideIndex = idx;
                     AudioClip clip = mount.IsGalloping
-                        ? (horseGallopSingleClip ?? PickRandom(stepGrassClips))
-                        : (horseWalkSingleClip ?? PickRandom(stepGrassClips));
-                    PlayHoofStep(clip, mount.IsGalloping ? 0.72f : 0.56f, mount.IsGalloping ? 1.06f : 0.96f);
+                        ? PickRandom(horseGallopClips)
+                        : PickRandom(horseWalkClips);
+                    float vol = Mathf.Clamp(mSpd / 7.5f, 0.36f, 0.64f);
+                    PlayHoofStep(clip, vol, mount.IsGalloping ? 1.02f : 0.96f);
                 }
             }
             else
@@ -821,7 +835,7 @@ public class AshboundAudioManager : MonoBehaviour
         if (Instance == null || PlayerMovement.IsGameplayInputBlocked) return;
         if (mountedHoof)
         {
-            Instance.PlayHoofStep(Instance.horseWalkSingleClip ?? PickRandom(Instance.stepGrassClips), 0.56f, 0.96f);
+            Instance.PlayHoofStep(PickRandom(Instance.horseWalkClips) ?? PickRandom(Instance.stepGrassClips), 0.48f, 0.96f);
             return;
         }
         AudioClip clip = Instance.GetSurfaceStepClip(surface);
@@ -1079,6 +1093,50 @@ public class AshboundAudioManager : MonoBehaviour
             float grain = 0.75f + 0.25f * Mathf.Sin(p * 95f);
             data[i] = Mathf.Clamp(bp * (sweep1 + sweep2) * grain * 0.56f, -1f, 1f);
         }
+        AudioClip c = AudioClip.Create(name, len, 1, sr, false);
+        c.SetData(data, 0);
+        return c;
+    }
+
+    private static AudioClip MakeEquineHoofbeat(string name, bool isGallop, float seedFreq)
+    {
+        const int sr = 22050;
+        float dur = isGallop ? 0.23f : 0.16f;
+        int len = Mathf.RoundToInt(sr * dur);
+        float[] data = new float[len];
+        float lpEarth = 0f, lpShell = 0f;
+
+        for (int i = 0; i < len; i++)
+        {
+            float t = (float)i / sr;
+            float p = i / (float)len;
+            float n = (Random.value * 2f - 1f);
+
+            // Primary hoof thud + soft hollow shell knock
+            float mainFreq = Mathf.Lerp(seedFreq, seedFreq * 0.44f, Mathf.Pow(p, 0.55f));
+            float subBody = Mathf.Sin(2f * Mathf.PI * mainFreq * t) * Mathf.Exp(-p * 9.5f);
+            float shellClick = Mathf.Sin(2f * Mathf.PI * (seedFreq * 3.1f) * t) * Mathf.Exp(-p * 24f) * 0.38f;
+
+            lpEarth = Mathf.Lerp(lpEarth, n, 0.16f);
+            lpShell = Mathf.Lerp(lpShell, n, 0.48f);
+            float turfBrush = (lpEarth * 0.65f + (lpShell - lpEarth) * 0.28f) * Mathf.Exp(-p * 11f);
+            float primaryEnv = Mathf.Clamp01(p * 32f);
+            float sample = (subBody * 0.64f + shellClick + turfBrush * 0.45f) * primaryEnv;
+
+            // Natural close follow-up hind-hoof strike during gallop stride
+            if (isGallop && t > 0.085f)
+            {
+                float t2 = t - 0.085f;
+                float p2 = t2 / Mathf.Max(0.02f, dur - 0.085f);
+                float f2 = Mathf.Lerp(seedFreq * 0.92f, seedFreq * 0.40f, Mathf.Pow(p2, 0.6f));
+                float sub2 = Mathf.Sin(2f * Mathf.PI * f2 * t2) * Mathf.Exp(-p2 * 11f);
+                float click2 = Mathf.Sin(2f * Mathf.PI * (seedFreq * 2.85f) * t2) * Mathf.Exp(-p2 * 26f) * 0.30f;
+                sample += (sub2 * 0.48f + click2 + lpEarth * 0.25f) * Mathf.Clamp01(p2 * 28f) * 0.72f;
+            }
+
+            data[i] = Mathf.Clamp(sample * 0.58f, -1f, 1f);
+        }
+
         AudioClip c = AudioClip.Create(name, len, 1, sr, false);
         c.SetData(data, 0);
         return c;

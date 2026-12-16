@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-60)]
 public class MouseLook : MonoBehaviour
 {
     public float mouseSensitivity = 100f;
@@ -54,8 +55,8 @@ public class MouseLook : MonoBehaviour
 
         mouseSensitivity = AshboundInput.MouseSensitivity;
         float dt = Time.unscaledDeltaTime > 0.1f ? 0.016f : Time.unscaledDeltaTime;
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * dt;
-        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * dt * (AshboundInput.InvertY ? -1f : 1f);
+        float mouseX = Input.GetAxisRaw("Mouse X") * mouseSensitivity * dt;
+        float mouseY = Input.GetAxisRaw("Mouse Y") * mouseSensitivity * dt * (AshboundInput.InvertY ? -1f : 1f);
 
         xRotation -= mouseY;
         xRotation = Mathf.Clamp(xRotation, -90f, 90f);

@@ -13,6 +13,7 @@ public enum MountSpecies
 ///   entering Desert heat triggers an immediate buck-off and panic flee back toward Home Island.
 /// - Camel: Desert-hardy mount with a 6-stack Cargo Saddlebag ([F] to stash active Hotbar stack or retrieve cargo).
 /// </summary>
+[DefaultExecutionOrder(-20)]
 [RequireComponent(typeof(CapsuleCollider))]
 public class MountAI : MonoBehaviour, IInteractable, IUpgradable
 {
@@ -596,18 +597,18 @@ public class MountAI : MonoBehaviour, IInteractable, IUpgradable
         }
     }
 
-    public int MountStrideIndex => Mathf.FloorToInt(gaitTimer / Mathf.PI);
+    public int MountStrideIndex => Mathf.FloorToInt(gaitTimer / (IsGalloping ? Mathf.PI * 1.45f : Mathf.PI));
 
     private void AnimateGait(float speed)
     {
         if (visualRoot == null) return;
         if (speed > 0.25f)
         {
-            bool galloping = speed > 5.0f;
-            float freq = Mathf.Clamp(speed * (galloping ? 2.15f : 1.75f), 3.6f, 16f);
+            bool galloping = speed > 5.2f;
+            float freq = Mathf.Clamp(speed * (galloping ? 1.55f : 1.32f), 3.2f, 13.5f);
             gaitTimer += Time.deltaTime * freq;
-            float liftAmp = galloping ? 0.075f : 0.038f;
-            float pitchAmp = galloping ? 2.8f : 1.1f;
+            float liftAmp = galloping ? 0.068f : 0.035f;
+            float pitchAmp = galloping ? 2.6f : 1.0f;
             float bobY = (0.5f - 0.5f * Mathf.Cos(gaitTimer * 2f)) * liftAmp;
             visualRoot.localPosition = new Vector3(0f, bobY, 0f);
             visualRoot.localRotation = Quaternion.Euler(mountPitchAngle + Mathf.Sin(gaitTimer) * pitchAmp, 0f, mountRollAngle);

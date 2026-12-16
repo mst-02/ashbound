@@ -11,6 +11,7 @@ using UnityEngine.Rendering;
 /// - Drives realistic animations for Idle Breathing, Walk, Sprint, Jump/Airborne, Landing Impact,
 ///   Crouch / Sit-Down & Stand-Up recovery, Combat Swing upper-body assist, and Menu Showcase.
 /// </summary>
+[DefaultExecutionOrder(-10)]
 public class PlayerCharacterCustomizer : MonoBehaviour
 {
     public const string PrefHairStyle = "Ashbound_Char_HairStyle";
